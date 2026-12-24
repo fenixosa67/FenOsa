@@ -61,6 +61,7 @@ namespace Subscription {
         void ImportUrlTo(int gid, const QString &url, const OutcomeFinish &done);
 
     signals:
+        void refreshStateChanged(int gid);
         // A job about this group is over, -1 for the group that the main window shows.
         void asyncUpdateCallback(int gid);
 

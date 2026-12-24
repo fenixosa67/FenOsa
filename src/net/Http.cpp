@@ -12,6 +12,7 @@
 #include <QSaveFile>
 #include <QSslConfiguration>
 #include <QSslError>
+#include <QTimer>
 #include <QStringList>
 
 #include <memory>
@@ -65,7 +66,7 @@ namespace Http {
 
             // Runs until the answer is complete, gone or aborted; onData may read from the reply or abort it.
             template <class OnData>
-            QNetworkReply &run(OnData onData) {
+            QNetworkReply &run(OnData onData, int deadlineMs = 0) {
                 reply.reset(manager.get(request));
                 QObject::connect(reply.get(), &QNetworkReply::sslErrors, reply.get(), [this](const QList<QSslError> &errors) {
                     QStringList reasons;
@@ -75,6 +76,17 @@ namespace Http {
                 QObject::connect(reply.get(), &QNetworkReply::readyRead, reply.get(), onData);
                 QEventLoop loop;
                 QObject::connect(reply.get(), &QNetworkReply::finished, &loop, &QEventLoop::quit);
+                // Qt's transfer timeout restarts on every byte. A slow trickle must
+                // not occupy the serial subscription queue indefinitely.
+                QTimer deadline;
+                deadline.setSingleShot(true);
+                if (deadlineMs > 0) {
+                    QObject::connect(&deadline, &QTimer::timeout, &loop, [this] {
+                        expired = true;
+                        reply->abort();
+                    });
+                    deadline.start(deadlineMs);
+                }
                 if (!reply->isFinished()) loop.exec();
                 return *reply;
             }
@@ -89,6 +101,7 @@ namespace Http {
                 return length.isValid() ? length.toLongLong() : -1;
             }
 
+            bool expired = false;
             QNetworkRequest request;
             std::unique_ptr<QNetworkReply> reply;
         };
@@ -140,12 +153,15 @@ namespace Http {
             tooLong = options.maxBytes > 0 && response.data.size() > options.maxBytes;
             if (tooLong) get.reply->abort();
         };
-        auto &reply = get.run(take);
+        auto &reply = get.run(take, options.subscriptionDownload ? 20000 : 0);
         if (reply.isOpen()) take();
 
         response.headers = reply.rawHeaderPairs();
         response.status = get.status();
-        if (tooLong) {
+        if (get.expired) {
+            response.data.clear();
+            response.error = QObject::tr("Время загрузки подписки истекло. Повторите обновление.");
+        } else if (tooLong) {
             response.data.clear();
             response.error = QObject::tr("Response larger than %1 MB").arg(options.maxBytes / (1024 * 1024));
         } else if (reply.error() != QNetworkReply::NoError) {

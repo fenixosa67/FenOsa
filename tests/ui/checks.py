@@ -376,6 +376,32 @@ def adblock(t):
 
 
 @check
+def refresh_recovery(t):
+    """A slow response must release the queue. Automatic and manual updates must release the tile."""
+    port = t.fx.server()
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder)
+    t.subscribe(app, "slow", "Local", [link(port, "Original")])
+    app.wait(cls="Fenosa::ActionTile", has="Обновить подписку")
+    app.kill()
+    with app.database() as db:
+        db.execute("UPDATE groups SET sub_options_json=json_set(sub_options_json, '$.refresh_on_start',json('true')) WHERE url<>''")
+    t.fx.drip.add("/sub/slow")
+    t.fx.subscriptions["slow"] = ([link(port, "Partial must not replace original")], {})
+    app = t.start(folder)
+    app.until(lambda: t.fx.times("/sub/slow") >= 2, what="automatic refresh started")
+    app.wait(5, cls="Fenosa::ActionTile", has="Обновляем подписку")
+    app.wait(25, cls="Fenosa::ActionTile", has="Обновить подписку")
+    t.expect(names(app) == ["Original"], "the interrupted document was discarded")
+    t.fx.drip.clear()
+    t.fx.subscriptions["slow"] = ([link(port, "Updated")], {})
+    app.click(cls="Fenosa::ActionTile", has="Обновить подписку")
+    app.until(lambda: names(app) == ["Updated"], what="manual retry without restart")
+    app.wait(cls="Fenosa::ActionTile", has="Обновить подписку")
+    t.expect(t.fx.times("/sub/slow") == 3, "the same window accepted a fresh request")
+
+
+@check
 def early_test(t):
     """1. A latency test pressed before the core is ready still measures."""
     port = t.fx.server()

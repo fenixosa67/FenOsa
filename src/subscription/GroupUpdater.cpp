@@ -59,6 +59,7 @@ namespace Subscription {
         // This stays if the update throws something.
         const auto outcome = std::make_shared<UpdateOutcome>(UpdateOutcome::failed(gid, UpdateOutcome::Failure::Internal, QStringLiteral("The update failed unexpectedly.")));
         const auto update = [=, this] {
+            emit refreshStateChanged(gid);
             *outcome = GroupRefresh(gid, surface, testsFor(gid, surface != Surface::Log)).run();
             emit asyncUpdateCallback(gid);
         };
@@ -68,6 +69,9 @@ namespace Subscription {
             const auto waiting = waiters.take(gid);
             if (ofAll) --leftOfAll;
             locker.unlock();
+            // The profile notifications arrive while IsBusy is still true.
+            // Always publish the idle transition, including errors and exceptions.
+            emit refreshStateChanged(gid);
             for (const auto &done : waiting) JobQueue::attempt([&] { done(*outcome); });
         };
         jobs.add({update, finish, end});

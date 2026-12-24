@@ -11,6 +11,7 @@ class Fixtures:
     """Local web server (subscriptions, the latency address, a file for the speed test) and SOCKS5 servers."""
 
     def __init__(self):
+        self.drip = set()
         self.subscriptions = {}  # name -> (list of links or of Xray configurations, dict of headers)
         self.hits = {}  # path -> times of the requests
         self.user_agents = []
@@ -50,7 +51,12 @@ class Fixtures:
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 if self.command == "GET":
-                    self.wfile.write(body)
+                    if path in fixtures.drip:
+                        for byte in body:
+                            self.wfile.write(bytes([byte]))
+                            time.sleep(0.75)
+                    else:
+                        self.wfile.write(body)
 
         class Web(socketserver.ThreadingMixIn, http.server.HTTPServer):
             daemon_threads = True

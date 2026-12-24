@@ -2,6 +2,7 @@
 #include "include/ui/fenosa/EngineBackend.h"
 
 #include "FenOsaVersion.h"
+#include "include/subscription/GroupUpdater.h"
 #include "include/api/RPC.h"
 #include "include/api/remote/Protocol.hpp"
 #include "include/database/DatabaseManager.h"
@@ -145,6 +146,8 @@ namespace Fenosa {
         // The server shown while nothing was picked is the first of the list.
         connect(this, &Backend::serversReset, this, &Backend::statusChanged);
         auto *events = Engine::EngineEvents::instance();
+        connect(::Subscription::updater(), &::Subscription::GroupUpdater::refreshStateChanged, this,
+                [this](int) { emit subscriptionsChanged(); }, Qt::QueuedConnection);
         connect(events, &Engine::EngineEvents::groupsChanged, this, [this] { reset(); });
         connect(events, &Engine::EngineEvents::groupOrderChanged, this, [this](const QList<int> &gids) {
             if (gids.contains(subscription())) emit serversReset();
