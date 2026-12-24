@@ -129,4 +129,12 @@ jobs:
 
           Какой у вас Mac: меню Apple → «Об этом Mac». [Как установить и открыть первый раз](https://github.com/$GH_REPO#установка)
           NOTES
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "FenOsa $GITHUB_REF_NAME" --notes-file notes.md "${files[@]}" SHA256SUMS
+          title="FenOsa ${GITHUB_REF_NAME#v}"
+          # A release made on the GitHub site brings its tag along. Mark it as a pre-release there: it becomes the latest
+          # one only here, when all files are in place.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --clobber "${files[@]}" SHA256SUMS
+            gh release edit "$GITHUB_REF_NAME" --verify-tag --title "$title" --notes-file notes.md --prerelease=false --latest
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$title" --notes-file notes.md "${files[@]}" SHA256SUMS
+          fi
