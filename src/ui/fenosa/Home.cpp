@@ -189,7 +189,7 @@ namespace Fenosa {
             QStringList meta;
             if (s.latency > 0) meta << latencyText(s.latency);
             if (s.since > 0) meta << duration(s.since);
-            w = {Glyph::Check, c.good, s.selectedOnly ? tr("Подключено · только выбранное") : tr("Подключено"), w.title, meta.join(QStringLiteral("  ·  "))};
+            w = {Glyph::Check, c.linked, s.selectedOnly ? tr("Подключено · только выбранное") : tr("Подключено"), w.title, meta.join(QStringLiteral("  ·  "))};
             if (s.mode == Mode::SystemProxy) {
                 if (!w.meta.isEmpty()) w.meta += QLatin1Char('\n');
                 w.meta += tr("Некоторые приложения игнорируют прокси.");

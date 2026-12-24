@@ -416,8 +416,9 @@ namespace Fenosa {
 
     void PowerButton::setLook(Look look) {
         if (look == m_look) return;
+        m_before = m_look;
         m_look = look;
-        slide(m_light, this, m_lit, look == Look::On ? 1 : 0, 420);
+        slide(m_light, this, 0, 1, 420);
         syncTimer();
         update();
     }
@@ -447,37 +448,45 @@ namespace Fenosa {
         const auto disc = [&](qreal r) { return QRectF(o.x() - r * size, o.y() - r * size, 2 * r * size, 2 * r * size); };
 
         const qreal press = isDown() ? 1.5 : 0;
-        p.setPen(Qt::NoPen);
         const QRectF face = disc(65 - press);
-        p.setBrush(isDown() ? c.surface : hot ? c.hover : c.raised);
-        p.drawEllipse(face);
-        if (m_lit > 0) {
-            p.setOpacity(m_lit);
-            p.setBrush(wingBrush(face));
+        // The same in the light and in the dark theme. White on their middle has a contrast of more than 3:1.
+        const auto brush = [&](Look look) -> QBrush {
+            if (look == Look::Busy) return c.raised;
+            QLinearGradient g(face.bottomLeft(), face.topRight());
+            g.setColorAt(0, QColor(look == Look::On ? "#12804a" : look == Look::Doubt ? "#a96400" : "#c4273a"));
+            g.setColorAt(1, QColor(look == Look::On ? "#2bb673" : look == Look::Doubt ? "#e0951a" : "#ef5a5f"));
+            return g;
+        };
+        const auto ink = [&](Look look) { return look == Look::Busy ? c.muted : QColor(Qt::white); };
+        const qreal whole = isEnabled() || m_look == Look::Busy ? 1 : 0.45;
+        p.setPen(Qt::NoPen);
+        // A ring of light around the button, so that not only the colour tells.
+        if (const qreal light = m_look == Look::On ? m_lit : m_before == Look::On ? 1 - m_lit : 0; light > 0) {
+            p.setBrush(alpha(QColor("#2bb673"), 0.24 * light));
+            p.drawEllipse(disc(76));
+        }
+        p.setOpacity(whole);
+        if (m_lit < 1) {
+            p.setBrush(brush(m_before));
             p.drawEllipse(face);
-            if (hot) {
-                p.setBrush(alpha(Qt::white, 0.14));
-                p.drawEllipse(face);
-            }
-            p.setOpacity(1);
+        }
+        p.setOpacity(whole * m_lit);
+        p.setBrush(brush(m_look));
+        p.drawEllipse(face);
+        p.setOpacity(1);
+        if (hot) {
+            p.setBrush(m_look == Look::Busy ? c.hover : isDown() ? alpha(Qt::black, 0.12) : alpha(Qt::white, 0.14));
+            p.drawEllipse(face);
         }
 
-        const QColor doubt = c.fair;
-        const QRectF ring = face;
         if (m_look == Look::Busy) {
             p.setPen(QPen(c.strokeStrong, 3 * size, Qt::SolidLine, Qt::RoundCap));
             p.setBrush(Qt::NoBrush);
-            p.drawEllipse(ring);
+            p.drawEllipse(face);
             p.setPen(QPen(c.accent, 3 * size, Qt::SolidLine, Qt::RoundCap));
-            p.drawArc(ring, qRound((90 - m_turn) * 16), -100 * 16);
-        } else if (m_lit < 1) {
-            p.setPen(QPen(alpha(m_look == Look::Doubt ? doubt : hot ? c.accent : c.strokeStrong, 1 - m_lit), (m_look == Look::Doubt ? 3 : 2) * size));
-            p.setBrush(Qt::NoBrush);
-            p.drawEllipse(ring);
+            p.drawArc(face, qRound((90 - m_turn) * 16), -100 * 16);
         }
-        const QColor ink = !isEnabled() ? c.faint : m_look == Look::Doubt ? doubt : m_look == Look::Busy ? c.muted : hot ? c.accentText : c.text;
-        const QColor lit = c.dark ? c.onAccent : QColor(Qt::white);
-        drawGlyph(p, Glyph::Power, disc(23), mix(ink, lit, m_lit), 4.2 * size);
+        drawGlyph(p, Glyph::Power, disc(23), alpha(mix(ink(m_before), ink(m_look), m_lit), isEnabled() ? 1 : 0.8), 4.2 * size);
         if (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange)) {
             p.setPen(QPen(c.accent, 2));
             p.setBrush(Qt::NoBrush);

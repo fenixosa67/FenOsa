@@ -34,6 +34,7 @@ namespace Fenosa {
         QColor slow;
         QColor bad;
         QColor heart;
+        QColor linked;       // «Подключено», beside the green button
     };
 
     enum class Glyph {

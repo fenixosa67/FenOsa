@@ -153,7 +153,8 @@ namespace Fenosa {
         QTimer *m_timer;
     };
 
-    // The round power button: unlit, a turning arc while something is in progress, lit when the server answered.
+    // The round power button: red without a connection, a turning arc while something is in progress, green when the server answered,
+    // yellow when it does not.
     class PowerButton final : public QAbstractButton {
         Q_OBJECT
 
@@ -174,8 +175,9 @@ namespace Fenosa {
         void syncTimer();
 
         Look m_look = Look::Off;
+        Look m_before = Look::Off;
         QVariantAnimation m_light;
-        qreal m_lit = 0;
+        qreal m_lit = 1; // how far m_look has taken over from m_before
         qreal m_turn = 0;
         QTimer *m_timer;
     };

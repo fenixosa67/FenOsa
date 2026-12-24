@@ -42,6 +42,7 @@ namespace Fenosa {
             c.slow = QColor("#ffaa78");
             c.bad = QColor("#ff929d");
             c.heart = QColor("#ff91b5");
+            c.linked = QColor("#62d99c");
             return c;
         }
 
@@ -67,6 +68,7 @@ namespace Fenosa {
             c.slow = QColor("#b14a13");
             c.bad = QColor("#c12f49");
             c.heart = QColor("#c53567");
+            c.linked = QColor("#14794a");
             return c;
         }
 
