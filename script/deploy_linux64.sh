@@ -23,7 +23,7 @@ bash "$(dirname "$0")/fetch_rulesets.sh" "$DEST/rule-sets" "$GITHUB_WORKSPACE/bu
 #### copy plugins ####
 cp "$QT_PREFIX/plugins/platforms/libqxcb.so" "$QT_PREFIX/plugins/platforms/libqwayland.so" "$DEST/usr/plugins/platforms"
 for dir in platformthemes platforminputcontexts imageformats iconengines wayland-shell-integration wayland-decoration-client tls; do
-    cp -r "$QT_PREFIX/plugins/$dir" "$DEST/usr/plugins"
+    if [ -d "$QT_PREFIX/plugins/$dir" ]; then cp -r "$QT_PREFIX/plugins/$dir" "$DEST/usr/plugins"; fi
 done
 
 #### copy libs: what FenOsa and the plugins load from Qt/lib, followed through DT_NEEDED ####
@@ -38,7 +38,9 @@ for ((i = 0; i < ${#queue[@]}; i++)); do
         esac
         [ -z "${copied[$lib]:-}" ] || continue
         copied[$lib]=1
-        cp -L "$QT_PREFIX/lib/$lib" "$DEST/usr/lib/$lib"
+        src="$QT_PREFIX/lib/$lib"
+        if [[ ! -e "$src" && "$lib" == libxcb-* ]]; then src="/usr/lib/x86_64-linux-gnu/$lib"; fi
+        cp -L "$src" "$DEST/usr/lib/$lib"
         queue+=("$DEST/usr/lib/$lib")
     done
 done

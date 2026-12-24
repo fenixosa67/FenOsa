@@ -79,7 +79,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build patchelf libgl-dev libxkbcommon-dev libxcb-cursor0
+          sudo apt-get install -y ninja-build patchelf libgl-dev libegl1 libxkbcommon-dev libxkbcommon-x11-0 libwayland-client0 libxcb-cursor0
       - name: Package Windows or Linux
         if: runner.os != 'macOS'
         env:
