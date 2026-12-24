@@ -1,5 +1,5 @@
 # Builds FenOsa against the Qt 6 of this system: make, then sudo make install.
-# README.md and TESTING.md list what it needs.
+# docs/dev/TESTING.md lists what it needs.
 
 PREFIX ?= /usr/local
 JOBS ?= $(shell nproc 2>/dev/null || echo 2)
@@ -21,7 +21,7 @@ all: gui core $(if $(filter 1,$(RULESETS)),$(BUILD)/rule-sets)
 check:
 	@[ "$$(uname -s)" = Linux ] || { echo "This Makefile builds FenOsa for Linux" >&2; exit 1; }
 	@for tool in cmake go protoc curl; do \
-		command -v $$tool >/dev/null || { echo "$$tool not found: see README.md for the build requirements" >&2; exit 1; }; \
+		command -v $$tool >/dev/null || { echo "$$tool not found: see docs/dev/TESTING.md for the build requirements" >&2; exit 1; }; \
 	done
 	@v=$$(GOTOOLCHAIN=local go env GOVERSION | sed 's/^go//'); \
 	[ "$$(printf '%s\n' 1.21 "$$v" | sort -V | head -n1)" = 1.21 ] || { echo "Go $$v is too old: Go 1.21 or newer is needed" >&2; exit 1; }

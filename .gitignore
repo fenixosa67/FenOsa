@@ -79,6 +79,7 @@ CMakeLists.txt.user*
 
 # Deploy
 /deployment
+/golang.org/
 /neko*.sh
 /qtsdk
 

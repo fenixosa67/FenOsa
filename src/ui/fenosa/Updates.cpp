@@ -19,6 +19,8 @@ namespace {
     QString package() {
 #if defined(Q_OS_MACOS) && defined(Q_PROCESSOR_ARM_64)
         return QStringLiteral("FenOsa-macos-arm64.zip");
+#elif defined(Q_OS_MACOS) && defined(Q_PROCESSOR_X86_64)
+        return QStringLiteral("FenOsa-macos-amd64.zip");
 #elif defined(Q_OS_WIN) && defined(Q_PROCESSOR_X86_64)
         return QStringLiteral("FenOsa-windows-amd64.zip");
 #elif defined(Q_OS_LINUX) && defined(Q_PROCESSOR_X86_64)

@@ -53,4 +53,4 @@
     </tbody>
 </table>
 
-> **Setup** сам выбирает сборку для вашей версии Windows и процессора; **legacy** — сборки для Windows 7 SP1 / 8 и macOS с 11 до 14.3. **macOS:** программа не подписана, как её открыть — в [TESTING.md](https://github.com/{{REPO}}/blob/{{TAG}}/TESTING.md#упаковка).
+> **Setup** сам выбирает сборку для вашей версии Windows и процессора; **legacy** — сборки для Windows 7 SP1 / 8 и macOS с 11 до 14.3. **macOS:** программа не подписана, как её открыть — в [TESTING.md](https://github.com/{{REPO}}/blob/{{TAG}}/docs/dev/TESTING.md#упаковка).

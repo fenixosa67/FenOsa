@@ -1,5 +1,5 @@
 # FenOsa · 2026-12-22 · GPL-3.0
-"""Checks of a whole built FenOsa, see TESTING.md.  python checks.py <FenOsa executable> [name of a check ...] [--jobs N]"""
+"""Checks of a whole built FenOsa, see docs/dev/TESTING.md.  python checks.py <FenOsa executable> [name of a check ...] [--jobs N]"""
 import atexit, base64, concurrent.futures, json, os, re, shutil, signal, socket, sqlite3, subprocess, sys, tempfile, threading, time, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

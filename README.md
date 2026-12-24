@@ -1,89 +1,119 @@
+<div align="center">
+
+<img src="res/public/FenOsa.png" width="112" alt="Значок FenOsa">
+
 # FenOsa
 
-<img src="res/public/FenOsa.png" width="96" alt="FenOsa">
+**Простой VPN-клиент на русском для Windows, macOS и Linux.**<br>
+Добавьте ссылку на подписку, выберите сервер и нажмите одну кнопку.
 
-## Скачать FenOsa
+[![Скачать для Windows](https://img.shields.io/badge/Windows-10_и_11-0969da?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-windows-amd64.zip)
+[![Скачать для Mac с процессором Apple](https://img.shields.io/badge/Mac-Apple_M1_и_новее-24292f?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-macos-arm64.zip)
+[![Скачать для Mac с процессором Intel](https://img.shields.io/badge/Mac-Intel-57606a?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-macos-amd64.zip)
+[![Скачать для Linux](https://img.shields.io/badge/Linux-x64-157347?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-linux-amd64.zip)
 
-[![Скачать для Windows x64](https://img.shields.io/badge/Скачать-Windows_x64-0969da?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-windows-amd64.zip)
-[![Скачать для macOS Apple Silicon](https://img.shields.io/badge/Скачать-macOS_Apple_Silicon-24292f?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-macos-arm64.zip)
-[![Скачать для Linux x64](https://img.shields.io/badge/Скачать-Linux_x64-157347?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-linux-amd64.zip)
+<img src="res/public/preview.png" width="800" alt="Главное окно FenOsa: выбранный сервер, кнопка подключения и список серверов">
 
-[Все версии и контрольные суммы](https://github.com/fenixosa67/FenOsa/releases) · [Авторство и условия использования](NOTICE.md)
+</div>
 
-Распакуйте архив целиком. На Windows запустите `FenOsa.exe`, на Linux — `FenOsa`. На Mac с Apple Silicon и macOS 14.4 или новее перенесите FenOsa.app в «Программы». Сборки без сертификата издателя. Для работы TUN после обновления может понадобиться повторное подтверждение прав.
+## Какой файл скачать
 
-![FenOsa проверяет задержку на демонстрационной подписке](res/public/preview.png)
+| Компьютер | Что нужно | Файл |
+|:--|:--|:--|
+| Windows | Windows 10 или 11, 64-разрядная | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-windows-amd64.zip) |
+| Mac с процессором Apple: M1, M2 и новее | macOS 14.4 или новее | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-macos-arm64.zip) |
+| Mac с процессором Intel | macOS 11 или новее | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-macos-amd64.zip) |
+| Linux | 64-разрядный процессор Intel или AMD | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-linux-amd64.zip) |
 
-## Возможности
+**Не знаете, какой у вас Mac?** Откройте меню Apple в левом верхнем углу → «Об этом Mac». Если в строке «Чип» написано Apple M1, M2 и так далее, нужен файл для Apple. Если указан процессор Intel, нужен файл для Intel.
 
-Настольный прокси-клиент для Windows, macOS и Linux: Qt 6, C++20, внутри ядра [sing-box](https://github.com/SagerNet/sing-box) и [Xray-core](https://github.com/XTLS/Xray-core).
+## Установка
 
-- **Одно окно.** В разделах «Через VPN» и «Без VPN» переключайтесь между приложениями и сайтами. Если личные правила совпали, действует «Без VPN».
-- **Два способа подключения.** «Системный прокси» и «Все приложения» (Tun).
-- **Подписки** обновляются сами, по умолчанию раз в 5 минут; интервал и расписание можно менять для каждой.
-- **«Самый быстрый»** измеряет ответ через сами серверы (HTTP GET, не ICMP) по всей подписке. Если проверку отменить или никто не ответил, текущее подключение остаётся.
-- **Свои списки** приложений и сайтов: «Напрямую», «Через VPN» и «Блокировка». Они хранятся отдельно и переживают обновление подписки.
-- **В «Настройках»**: защита от утечки DNS и обрыва, DNS, резервные копии, одноразовые пароли, управление по HTTP, диагностика.
-- **Без окна**: на сервере программа работает как служба, `FenOsa --headless`.
+### Windows
 
-### Как настроить маршруты
+1. Распакуйте архив целиком в любую папку, например в «Документы».
+2. Откройте `FenOsa.exe`.
+3. Если Windows покажет синее окно с предупреждением, нажмите «Подробнее» → «Выполнить в любом случае».
 
-1. Чтобы направить весь трафик через сервер, откройте «Через VPN» и выберите «Всё». В «Без VPN» добавьте исключения.
-2. Чтобы использовать сервер только для отдельных сайтов и программ, выберите «Через VPN» → «Только выбранное» и заполните списки.
-3. Для перехвата трафика программ, которые игнорируют настройки системного прокси, включите «Все приложения» на экране подключения.
+### Mac
 
-Если профиль «Авто» провайдера не отвечает как обычная ссылка, включите импорт правил подписки и обновите её. Для совпадающих по имени профилей FenOsa использует доступную полную конфигурацию Xray с выбором по задержке. Кнопка «Самый быстрый» работает независимо от функции провайдера.
+1. Распакуйте архив и перенесите FenOsa в папку «Программы».
+2. Откройте FenOsa. При первом запуске macOS сообщит, что не может проверить разработчика. Закройте это окно.
+3. Разрешите запуск:
+   - **macOS 13 и новее:** «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть».
+   - **macOS 11 и 12:** «Системные настройки» → «Защита и безопасность» → «Основные» → «Всё равно открыть».
 
-## Обновления
+Это нужно сделать один раз.
 
-При открытом окне FenOsa проверяет стабильные выпуски на GitHub при запуске и затем раз в шесть часов. Нажмите «Обновить», чтобы загрузить архив для своей системы, сверить SHA-256 и перезапустить приложение. «Позже» отложит предложение до следующего запуска. Нужна запись в папку установки, на Linux также нужна утилита `unzip`. Проверка отключена при запуске с `-appdata`.
+### Linux
 
-Для выпуска отправьте тег вида `v0.2.2` на GitHub. Процесс FenOsa Release соберёт три архива и опубликует их вместе, когда все сборки будут готовы. Обычный push в main не вызывает обновление.
+Распакуйте архив целиком и запустите файл `FenOsa`.
 
-## Сборка
+> Предупреждения при первом запуске появляются потому, что у программы нет платного сертификата издателя. Скачивайте FenOsa только с этой страницы.
 
-Нужны CMake ≥ 3.20, Ninja, компилятор с C++20, Qt 6 (Widgets, Network, Svg, LinguistTools), Go версии из `core/go.mod` и `protoc`.
+## Как начать
 
-```bash
-# интерфейс
-mkdir -p build && cp script/srslist.h build/
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<путь к Qt>
-cmake --build build --target FenOsa
+1. Скопируйте ссылку на подписку у своего VPN-провайдера. Своих серверов у FenOsa нет.
+2. Нажмите «Добавить» и вставьте ссылку. Появится список серверов.
+3. Выберите сервер сами или нажмите «Самый быстрый».
+4. Нажмите большую круглую кнопку. Готово.
 
-# ядро: GOOS/GOARCH нужной платформы; кладёт FenOsaCore в DEST
-GOOS=windows GOARCH=amd64 DEST=$PWD/build/core bash script/build_go.sh
-```
+## Что умеет
 
-`FenOsaCore` должен лежать рядом с программой. На Linux то же самое делает `make`, затем `sudo make install`. Подробности по платформам и упаковке, а также команды тестов — в [TESTING.md](TESTING.md).
+- **Находит самый быстрый сервер** в вашей подписке.
+- **Пускает через VPN только то, что нужно.** Выбирайте отдельные сайты и программы.
+- **Сама обновляет подписки**, а ваши списки сайтов и программ при этом сохраняются.
+- **Блокирует рекламу и трекеры** и защищает от утечки DNS.
+- **Может отключить интернет, если VPN оборвался**, чтобы ничего не ушло в обход. Включается в «Настройках».
+- **Делает резервные копии** настроек.
+- **Светлая и тёмная тема.**
 
-## Документы
+## Что пускать через VPN
 
-| Файл | О чём |
+| Что хочется | Что сделать |
 |:--|:--|
-| [AUDIT.md](AUDIT.md) | что проверено, какие ошибки найдены и как исправлены |
-| [REWRITE_PLAN.md](REWRITE_PLAN.md) | план переписывания на собственный код |
-| [REWRITE_STATUS.md](REWRITE_STATUS.md) | что уже переписано, что ещё унаследовано |
-| [TESTING.md](TESTING.md) | как собрать, проверить и упаковать |
+| Весь интернет через VPN | «Через VPN» → «Всё» |
+| Всё через VPN, кроме некоторых сайтов или программ | «Через VPN» → «Всё», а исключения добавьте в «Без VPN» |
+| Через VPN только некоторые сайты и программы | «Через VPN» → «Только выбранное» и добавьте их в список |
 
-## Происхождение и лицензия
+Если сайт или программа есть в обоих списках, действует «Без VPN».
 
-FenOsa распространяется по лицензии [GPL-3.0](LICENSE): программу можно передавать и менять, но вместе с исходным кодом и на тех же условиях. Гарантий нет.
+## Частые вопросы
 
-Проект начался с кода [Throne](https://github.com/throneproj/Throne) 1.4.7 (GPL-3.0). Все его части написаны заново, но около 16 % строк по-прежнему совпадают, и новый код писался с оглядкой на прежний. Поэтому авторы Throne сохраняют свои права, а лицензия остаётся той же. Подробности — в [REWRITE_STATUS.md](REWRITE_STATUS.md). FenOsa не связан с командой Throne и ею не поддерживается.
+<details>
+<summary><b>Подключение есть, но какая-то программа не идёт через VPN</b></summary>
 
-### Чужой код в составе программы
+Некоторые программы не учитывают настройки прокси. Включите «Все приложения» на экране «Подключение». Система может спросить пароль или разрешение: оно нужно, чтобы направить весь трафик через VPN.
 
-| Что | Лицензия |
-|:--|:--|
-| [sing-box](https://github.com/SagerNet/sing-box), сейчас в сборке [throneproj](https://github.com/throneproj) | GPL-3.0 или новее |
-| [Xray-core](https://github.com/XTLS/Xray-core), там же | MPL-2.0 |
-| [Qt](https://www.qt.io/) | LGPL-3.0 |
-| WireGuard для Windows: `core/internal/winipcfg`, `core/internal/guard/wfp_windows.go` | MIT, © WireGuard LLC |
-| [SQLiteCpp](https://github.com/SRombauts/SQLiteCpp) и [SQLite](https://www.sqlite.org/) | MIT; общественное достояние |
-| [simple-protobuf](https://github.com/tonda-kriz/simple-protobuf), [fkYAML](https://github.com/fktn-k/fkYAML) | MIT |
-| [quirc](https://github.com/dlbeer/quirc) | ISC |
-| [Monocypher](https://monocypher.org/) | CC0 или BSD-2-Clause |
-| `3rdparty/WinCommander` из UpdateNode Client, © UpdateNode UG | Apache-2.0 или GPL-3.0 |
-| Шрифты эмодзи: [Twemoji](https://github.com/mozilla/twemoji-colr), [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) | CC BY 4.0 (рисунки) и Apache-2.0; OFL 1.1 |
+</details>
 
-Остальные библиотеки ядра перечислены в `core/go.mod`. Тексты лицензий и имена авторов стоят в самих файлах и рядом с ними.
+<details>
+<summary><b>Как обновить FenOsa</b></summary>
+
+Программа сама предложит новую версию, когда она выйдет. Нажмите «Обновить»: FenOsa скачает её, проверит и перезапустится. Настройки и подписки сохранятся. После обновления система может снова спросить разрешение для режима «Все приложения».
+
+</details>
+
+<details>
+<summary><b>Сервер «Авто» от провайдера не отвечает</b></summary>
+
+Включите для подписки правила провайдера и обновите её. Или нажмите «Самый быстрый»: эта кнопка работает с любой подпиской.
+
+</details>
+
+<details>
+<summary><b>На Mac программа не открывается</b></summary>
+
+Проверьте, что скачали файл для своего процессора, и разрешите запуск, как описано в разделе [«Установка»](#установка). Для Mac с процессором Apple нужна macOS 14.4 или новее, для Mac с Intel — macOS 11 или новее.
+
+</details>
+
+## Помощь
+
+Что-то не работает или есть идея? [Напишите нам](https://github.com/fenixosa67/FenOsa/issues/new/choose). Не прикладывайте ссылку на подписку, адреса и ключи серверов: сообщения видят все.
+
+[Все версии](https://github.com/fenixosa67/FenOsa/releases) · [Что нового](CHANGELOG.md)
+
+---
+
+<sub>FenOsa — свободная программа с открытым кодом под лицензией [GPL-3.0](LICENSE), без гарантий. Основана на [Throne](https://github.com/throneproj/Throne). [Авторы и лицензии](NOTICE.md)</sub>

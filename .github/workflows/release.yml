@@ -13,7 +13,7 @@ on:
         description: Платформа для пробной сборки
         type: choice
         default: all
-        options: [all, windows-amd64, linux-amd64, macos-arm64]
+        options: [all, windows-amd64, linux-amd64, macos-arm64, macos-amd64]
 
 permissions:
   contents: read
@@ -23,9 +23,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.target && inputs.target != 'all' && format('["{0}"]', inputs.target) || '["windows-amd64","linux-amd64","macos-arm64"]') }}
+        target: ${{ fromJSON(inputs.target && inputs.target != 'all' && format('["{0}"]', inputs.target) || '["windows-amd64","linux-amd64","macos-arm64","macos-amd64"]') }}
     name: ${{ matrix.target }}
-    runs-on: ${{ matrix.target == 'windows-amd64' && 'windows-2022' || matrix.target == 'linux-amd64' && 'ubuntu-24.04' || 'macos-15' }}
+    runs-on: ${{ matrix.target == 'windows-amd64' && 'windows-2022' || matrix.target == 'linux-amd64' && 'ubuntu-24.04' || matrix.target == 'macos-amd64' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 90
     defaults:
       run:
@@ -45,21 +45,26 @@ jobs:
         with:
           go-version: '1.27.5'
           cache-dependency-path: core/go.sum
+      # The Intel build brings its own Qt and protoc, see script/build_macos_local.sh.
       - name: Qt for Apple Silicon
-        if: runner.os == 'macOS'
+        if: matrix.target == 'macos-arm64'
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: '6.12.1'
           cache: true
       - name: Package macOS
         if: runner.os == 'macOS'
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
-          for tool in cmake ninja protobuf; do brew list "$tool" >/dev/null 2>&1 || brew install "$tool"; done
+          if [[ "$TARGET" == macos-arm64 ]]; then
+            for tool in cmake ninja protobuf; do brew list "$tool" >/dev/null 2>&1 || brew install "$tool"; done
+          fi
           bash script/build_macos_local.sh
           app=../mac-build/FenOsa.app
           test "$("$app/Contents/MacOS/FenOsa" --headless --version)" = "FenOsa $INPUT_VERSION"
           test -x "$app/Contents/MacOS/FenOsaCore"
-          ditto -c -k --keepParent "$app" FenOsa-macos-arm64.zip
+          ditto -c -k --keepParent "$app" "FenOsa-$TARGET.zip"
       - name: Set up MSVC x64
         if: runner.os == 'Windows'
         shell: pwsh
@@ -109,14 +114,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          files=(FenOsa-windows-amd64.zip FenOsa-macos-arm64.zip FenOsa-linux-amd64.zip)
+          files=(FenOsa-windows-amd64.zip FenOsa-macos-arm64.zip FenOsa-macos-amd64.zip FenOsa-linux-amd64.zip)
           for file in "${files[@]}"; do unzip -tq "$file"; done
           sha256sum "${files[@]}" > SHA256SUMS
           url="https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME"
           cat > notes.md <<NOTES
           ## Скачать FenOsa
-          [Windows x64]($url/FenOsa-windows-amd64.zip) · [macOS Apple Silicon]($url/FenOsa-macos-arm64.zip) · [Linux x64]($url/FenOsa-linux-amd64.zip)
+          | Система | Файл |
+          |:--|:--|
+          | Windows 10 и 11 | [Скачать]($url/FenOsa-windows-amd64.zip) |
+          | Mac с процессором Apple (M1 и новее), macOS 14.4 и новее | [Скачать]($url/FenOsa-macos-arm64.zip) |
+          | Mac с процессором Intel, macOS 11 и новее | [Скачать]($url/FenOsa-macos-amd64.zip) |
+          | Linux x64 | [Скачать]($url/FenOsa-linux-amd64.zip) |
 
-          Распакуйте архив целиком. На Mac перенесите FenOsa.app в «Программы». Сборки без подписи издателя. [Контрольные суммы SHA-256]($url/SHA256SUMS).
+          Какой у вас Mac: меню Apple → «Об этом Mac». [Как установить и открыть первый раз](https://github.com/$GH_REPO#установка)
           NOTES
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "FenOsa $GITHUB_REF_NAME" --notes-file notes.md "${files[@]}" SHA256SUMS

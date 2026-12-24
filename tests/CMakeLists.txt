@@ -70,6 +70,6 @@ fenosa_test(tst_subscriptions SOURCES src/subscription/AppLinks.cpp src/subscrip
 target_include_directories(tst_subscriptions PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/stub)
 fenosa_test(tst_quit SOURCES include/ui/fenosa/Quit.h src/ui/fenosa/Quit.cpp LIBS Qt6::Widgets)
 
-# The driver for the checks of the whole program in ui/ (see TESTING.md). ctest does not run those: they need a built FenOsa.
+# The driver for the checks of the whole program in ui/ (see docs/dev/TESTING.md). ctest does not run those: they need a built FenOsa.
 add_library(fenosadriver MODULE ui/driver.cpp ui/driver.json)
 target_link_libraries(fenosadriver PRIVATE Qt6::Test Qt6::Widgets Qt6::Network)

@@ -4,7 +4,7 @@ r"""Measures how much of the code is still the same as in Throne 1.4.7, the proj
 A line counts as inherited when the same text (spaces and the product name ignored) is anywhere in Throne's sources.
 Blank lines, comments, #include lines and lines shorter than 15 characters are left out: they say nothing about
 origin. A changed line counts as own, so renaming things lowers the number without anything being rewritten; read it
-together with REWRITE_STATUS.md. 3rdparty and generated files are not counted.
+together with docs/dev/REWRITE_STATUS.md. 3rdparty and generated files are not counted.
 
 usage: python3 -I script/inherited_share.py <folder with Throne 1.4.7 sources> [--files FOLDER]
 """
