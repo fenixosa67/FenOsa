@@ -4,11 +4,11 @@
 # The build context holds the bundled Linux builds as linux-amd64/ and linux-arm64/ (one is enough for a single platform):
 #   - CI: each FenOsa-<tag>-linux-<arch>.zip unzipped, its FenOsa/ dir renamed to linux-<arch>/;
 #   - locally: deployment/ after a build (Dockerfile.dockerignore sends only those dirs, without FenOsa.debug).
-# FENOSACTL_REF is the throneproj/Throne-api commit fenosactl is built from; CI passes build.yml's FENOSACTL_REF.
+# FENOSACTL_REF is the throneproj/Throne-api commit fenosactl is built from.
 #   docker build -f docker/Dockerfile --build-arg FENOSACTL_REF=<commit> -t fenosa deployment
 #   docker buildx build --platform linux/amd64,linux/arm64 -f docker/Dockerfile --build-arg FENOSACTL_REF=<commit> <context>
 
-# build.yml passes its GO_VERSION; this default is for local builds.
+# Keep it in step with core/go.mod.
 ARG GO_VERSION=1.27.5
 
 FROM --platform=$BUILDPLATFORM golang:${GO_VERSION} AS fenosactl

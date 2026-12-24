@@ -124,7 +124,6 @@ build/preview/preview <папка для снимков>
 
 ```bash
 python script/check_translations.py --lupdate <путь к lupdate>    # переводы совпадают с кодом
-python script/inherited_share.py <исходники Throne 1.4.7>         # сколько строк ещё унаследовано
 ```
 
 Граница между движком и окнами проверяется при каждой сборке (`cmake/EngineBoundary.cmake`).
@@ -151,9 +150,7 @@ python script/inherited_share.py <исходники Throne 1.4.7>         # с�
 
 ## Упаковка
 
-Эти сценарии рассчитаны на сборку на GitHub (`.github/workflows/build.yml.disabled`, выключена) и в этот раз не запускались.
-
-Для Mac есть отдельная сборка на GitHub без чужих репозиториев: `.github/workflows/macos.yml`. Она запускается только вручную («Actions» → «Сборка для Mac» → «Run workflow»), собирает программу для Apple silicon и Intel тем же `script/build_macos_local.sh` и хранит архивы 14 дней. Ещё ни разу не запускалась.
+Архивы для выпуска собирает `.github/workflows/release.yml`. Сценарии ниже нужны для установщиков и пакетов, в выпуск они не входят и ещё не запускались.
 
 | Что | Чем |
 |:--|:--|
@@ -165,4 +162,4 @@ python script/inherited_share.py <исходники Throne 1.4.7>         # с�
 - Сценарий установщика переписан, но ещё не собирался. Проверить руками: установку в обычную и в свою папку, обновление поверх, удаление с сохранением данных и без него, тихое удаление (`/SILENT` должен сохранить данные).
 - Параметры для сборок дистрибутивов: `-DFENOSA_CORE_IN_PATH=1` (ядро ищется в `PATH`), `-DFENOSA_ELEVATION_HINT="…"` (что посоветовать, если права ядру выдать нельзя), `-DFENOSA_DESKTOP_EXEC="…"` (команда для автозапуска и ссылок).
 - Файлы для Windows не подписаны, поэтому возможно предупреждение SmartScreen.
-- Сборка на GitHub берёт Qt, Go и OpenSSL из репозиториев `throneproj`. До включения их надо заменить своими, см. [REWRITE_PLAN.md](REWRITE_PLAN.md).
+- Сборка на GitHub берёт Qt, Go и OpenSSL из репозиториев `throneproj`.
