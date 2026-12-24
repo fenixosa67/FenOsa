@@ -457,11 +457,17 @@ namespace FenosaRouting {
                 text = tr("Только выбранные приложения и сайты идут через VPN. Остальные подключаются напрямую.");
             else
                 text = tr("Весь трафик идёт через VPN, кроме исключений из раздела «Без VPN».");
-            if (!direct && profile && profile->source_gid >= 0)
-                text += tr(" Правила провайдера проверяются первыми.");
-            else if (!direct && enabled && std::any_of(profile->Rules.cbegin(), profile->Rules.cend(),
-                     [](const auto &r) { return !r->disabled && ownedField(*r).isEmpty(); }))
-                text += tr(" Другие правила набора проверяются первыми.");
+            if (enabled && std::any_of(profile->Rules.cbegin(), profile->Rules.cend(), [](const auto &r) { return !r->disabled && ownedField(*r).isEmpty(); })) {
+                const bool isProvider = profile->source_gid >= 0;
+                if (direct)
+                    text += isProvider ? tr(" Для всего остального действуют правила провайдера.") : QString();
+                else if (apps)
+                    text += isProvider ? tr(" Внутри этих приложений действуют и правила провайдера: например, сайты, которые он пускает напрямую.")
+                                       : tr(" Внутри этих приложений действуют и другие правила набора.");
+                else
+                    text += isProvider ? tr(" Сайты из этого списка важнее правил провайдера, для остальных действуют его правила.")
+                                       : tr(" Сайты из этого списка важнее других правил набора.");
+            }
             hint->setText(enabled ? text : problem);
 
             const int pos = list->verticalScrollBar()->value();
@@ -562,7 +568,7 @@ namespace FenosaRouting {
             const bool nothing = profile->source_gid < 0 && entries(*profile, true).isEmpty() && entries(*profile, false).isEmpty();
             Fenosa::ask(window(), tr("Пускать через сервер только выбранное?"),
                         nothing ? tr("Списки приложений и сайтов пока пустые, поэтому через сервер не пойдёт ничего, пока вы их не заполните.")
-                                : profile->source_gid >= 0 ? tr("Правила провайдера сохранят приоритет. Остальной трафик вне ваших списков пойдёт напрямую.")
+                                : profile->source_gid >= 0 ? tr("Правила провайдера продолжат действовать. Остальной трафик вне ваших списков пойдёт напрямую.")
                                 : tr("Через сервер пойдут только приложения и сайты из списков. Остальной трафик пойдёт напрямую, с вашим обычным адресом."),
                         tr("Только выбранное"), false, store, [this] { refresh(); });
         }

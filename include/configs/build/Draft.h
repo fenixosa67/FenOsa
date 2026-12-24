@@ -61,6 +61,10 @@ namespace Configs::Building {
 
     // Servers and rule sets the routing set refers to.
     struct RouteGround {
+        // The sites that the user has put on «Через VPN», as Xray writes them: "full:…", "domain:…".
+        QStringList wantedSites;
+        QStringList wantedAddresses;
+
         struct WayOut {
             QList<int> hopIDs;
             ProfilePtr chain; // the chain profile the rule names, if it names one

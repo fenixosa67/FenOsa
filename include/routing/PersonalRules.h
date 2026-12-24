@@ -37,24 +37,37 @@ namespace FenosaRouting {
 
     inline bool isBypass(const Configs::RouteRule &rule) { return rule.outboundID == Configs::directID && !ownedField(rule).isEmpty(); }
 
-    // The places of the rules in the order that they work in. What the user has put on «Без VPN» comes before every rule that
-    // decides where a connection goes, also before those of a provider. Rules that only prepare a connection stay ahead of it.
+    // A site that the user has put on «Через VPN».
+    inline bool isWantedSite(const Configs::RouteRule &rule) {
+        const auto field = rule.outboundID == Configs::proxyID ? ownedField(rule) : QString();
+        return field == "domain" || field == "domain_suffix" || field == "ip_cidr";
+    }
+
+    // The places of the rules in the order that they work in. The lists of the user and the rules of a provider work together:
+    //  1. what is on «Без VPN», apps and sites;
+    //  2. the sites on «Через VPN»: whoever names a site means that one, whatever the provider says about it;
+    //  3. the other rules, those of the provider, for everything else;
+    //  4. the apps on «Через VPN»: inside such an app the exceptions of the provider still hold.
+    // Rules that only prepare a connection stay ahead of all that.
     inline QList<qsizetype> workingOrder(const Rules &rules) {
-        QList<qsizetype> bypass, order;
+        QList<qsizetype> own, order;
         for (qsizetype i = 0; i < rules.size(); ++i) {
-            if (isBypass(*rules.at(i))) bypass << i;
+            if (isBypass(*rules.at(i))) own << i;
+        }
+        for (qsizetype i = 0; i < rules.size(); ++i) {
+            if (isWantedSite(*rules.at(i))) own << i;
         }
         bool isPlaced = false;
         for (qsizetype i = 0; i < rules.size(); ++i) {
-            if (bypass.contains(i)) continue;
+            if (own.contains(i)) continue;
             const auto action = rules.at(i)->effective_action();
             if (!isPlaced && (action == "route" || action == "bypass" || action == "reject")) {
-                order << bypass;
+                order << own;
                 isPlaced = true;
             }
             order << i;
         }
-        if (!isPlaced) order << bypass;
+        if (!isPlaced) order << own;
         return order;
     }
 

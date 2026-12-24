@@ -72,9 +72,56 @@ namespace Configs::Building {
             config.insert("routing"_L1, routing);
             return {};
         }
+        // Where a provider's configuration sends what none of its rules is about: the name of the key of a rule and its value.
+        std::pair<QString, QString> defaultWay(const QJsonObject &config) {
+            static const QSet<QString> notProxies{u"freedom"_s, u"blackhole"_s, u"dns"_s, u"loopback"_s};
+            const auto outbounds = config.value("outbounds"_L1).toArray();
+            QSet<QString> proxies;
+            for (const auto &item: outbounds) {
+                if (!notProxies.contains(item.toObject().value("protocol"_L1).toString())) proxies.insert(tagOf(item));
+            }
+            const auto wayOf = [&](const QJsonObject &rule) -> std::pair<QString, QString> {
+                if (const auto pool = rule.value("balancerTag"_L1).toString(); !pool.isEmpty()) return {u"balancerTag"_s, pool};
+                const auto tag = rule.value("outboundTag"_L1).toString();
+                return proxies.contains(tag) && !tag.isEmpty() ? std::pair{u"outboundTag"_s, tag} : std::pair<QString, QString>();
+            };
+            const auto rules = config.value("routing"_L1).toObject().value("rules"_L1).toArray();
+            const auto isForAll = [](QJsonObject rule) {
+                for (const auto key: {"type"_L1, "outboundTag"_L1, "balancerTag"_L1, "ruleTag"_L1, "network"_L1, "enabled"_L1}) rule.remove(key);
+                return rule.isEmpty();
+            };
+            for (const auto &item: rules) {
+                if (const auto way = wayOf(item.toObject()); isForAll(item.toObject()) && !way.first.isEmpty()) return way;
+            }
+            // Without such a rule Xray takes the first outbound.
+            if (const auto first = tagOf(outbounds.first()); proxies.contains(first) && !first.isEmpty()) return {u"outboundTag"_s, first};
+            for (const auto &item: rules) {
+                if (const auto way = wayOf(item.toObject()); !way.first.isEmpty()) return way;
+            }
+            return {};
+        }
+
+        // The provider's configuration has the provider's rules inside. A site that the user wants through the VPN must not leave it
+        // there after all.
+        void letWantedThrough(QJsonObject &config, const RouteGround &ground) {
+            if (ground.wantedSites.isEmpty() && ground.wantedAddresses.isEmpty()) return;
+            const auto [key, target] = defaultWay(config);
+            if (key.isEmpty()) return;
+            QJsonArray rules;
+            const auto add = [&, &key = key, &target = target](QLatin1String condition, const QStringList &values) {
+                if (!values.isEmpty()) rules.append(QJsonObject{{"type"_L1, u"field"_s}, {condition, QJsonArray::fromStringList(values)}, {key, target}});
+            };
+            add("domain"_L1, ground.wantedSites);
+            add("ip"_L1, ground.wantedAddresses);
+            auto routing = config.value("routing"_L1).toObject();
+            AppendAll(rules, routing.value("rules"_L1).toArray());
+            routing.insert("rules"_L1, rules);
+            config.insert("routing"_L1, routing);
+        }
     } // namespace
 
     QString WriteXray(Draft &draft) {
+        if (draft.isRun() && !draft.result->xrayConfig.isEmpty()) letWantedThrough(draft.result->xrayConfig, draft.routeGround);
         if (draft.xrayOutbounds.isEmpty()) return {};
         auto &result = *draft.result;
         result.isXrayNeeded = true;

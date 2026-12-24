@@ -18,6 +18,7 @@
 #include "include/database/GroupsRepo.h"
 #include "include/database/RoutesRepo.h"
 #include "include/database/entities/RuleTypes.h"
+#include "include/routing/PersonalRules.h"
 #include "include/routing/ServerRules.h"
 #include "include/validation/ValidationText.h"
 #ifdef Q_OS_LINUX
@@ -316,6 +317,11 @@ namespace Configs::Building {
                 for (qsizetype i = 0; i < route_->Rules.size(); ++i) {
                     const auto &rule = route_->Rules.at(i);
                     if (rule->disabled || rule->type == endpointPreferredBy) continue;
+                    if (!route_->isRaw && FenosaRouting::isWantedSite(*rule)) {
+                        for (const auto &site: std::as_const(rule->domain)) ground_.wantedSites << "full:"_L1 + site;
+                        for (const auto &site: std::as_const(rule->domain_suffix)) ground_.wantedSites << "domain:"_L1 + site;
+                        ground_.wantedAddresses << rule->ip_cidr;
+                    }
                     for (const auto &item: std::as_const(rule->rule_set)) {
                         const auto name = item.trimmed();
                         if (name.isEmpty()) continue;

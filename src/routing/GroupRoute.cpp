@@ -124,9 +124,8 @@ namespace Routing {
                     Engine::EngineEvents::RoutingRestartNeeded();
             }
 
-            // The group had the common profile until now, and what the user has listed there is to hold for it as before. It comes after
-            // the rules of the provider: one that says "directly" then holds for the listed apps as well. Only the list «Без VPN» works
-            // before them, see FenosaRouting::workingOrder().
+            // The group had the common profile until now, and what the user has listed there is to hold for it as before. How the lists
+            // and the rules of the provider work together is in FenosaRouting::workingOrder().
             void takeOverListsOfUser(Configs::RouteProfile &route) const {
                 const auto base = routes.GetRouteProfile(Session::RouteOfGroup(group->id));
                 if (base == nullptr || base->isRaw || base->isRemote || base->source_gid >= 0) return;

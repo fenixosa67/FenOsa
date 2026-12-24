@@ -78,7 +78,8 @@ namespace Configs {
         [[nodiscard]] QStringList get_proxy_sites() const;
         [[nodiscard]] QStringList get_direct_ips() const;
 
-        // The sites of a rule that holds on certain Wi-Fi networks, and those networks as DNS rules take them.
+        // The sites that are to be looked up before all others: first those on the lists of the user, on any network, then those of
+        // rules that hold on certain Wi-Fi networks, and those networks as DNS rules take them.
         struct ConditionalSites {
             int outboundID;
             QJsonObject conditions;

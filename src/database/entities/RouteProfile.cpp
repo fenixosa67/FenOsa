@@ -153,6 +153,14 @@ namespace Configs {
 
     QList<RouteProfile::ConditionalSites> RouteProfile::get_conditional_sites() const {
         QList<ConditionalSites> found;
+        const auto addOwn = [&](bool isOwn(const RouteRule &)) {
+            for (const auto &rule : Rules) {
+                if (rule->disabled || !isOwn(*rule)) continue;
+                if (const auto sites = sitesOf(*rule); !sites.isEmpty()) found << ConditionalSites{rule->outboundID, {}, sites};
+            }
+        };
+        addOwn(FenosaRouting::isBypass);
+        addOwn(FenosaRouting::isWantedSite);
         for (const auto &rule : Rules) {
             if (!holdsForSites(*rule, directID) && !holdsForSites(*rule, proxyID)) continue;
             const auto networks = networksOf(*rule);
