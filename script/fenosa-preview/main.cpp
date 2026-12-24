@@ -91,7 +91,11 @@ public:
             if (ids.contains(s.id)) found.append(s);
         return found;
     }
-    void setFavorite(int, bool) override {}
+    void setFavorite(int id, bool on) override {
+        for (auto &server : list)
+            if (server.id == id) server.favorite = on;
+        emit serversReset();
+    }
     Status status() const override {
         Status s = now;
         if (s.link == Link::Off) {
@@ -198,6 +202,7 @@ int main(int argc, char **argv) {
         fake.list[2].latency = 12;
         fake.list[3].latency = -1;
         fake.list[1].downloadBps = 1.5e9;
+        fake.list[0].favorite = fake.list[1].favorite = false;
         Shell shell(&fake);
         auto *model = shell.home()->findChild<ServerList *>()->servers();
         const auto click = [&](const QString &title) {
@@ -229,6 +234,21 @@ int main(int argc, char **argv) {
         if (!click("Проверить скорость") || fake.running.kind != Test::Kind::Speed || fake.tested != QList<int>{fake.pick}
             || QApplication::activeModalWidget() || QApplication::activePopupWidget()) qFatal("Speed did not start directly");
         fake.stopTest();
+
+        // Favourites are pinned on top at once, whatever the results and the order.
+        fake.list[3].latency = -1;
+        emit fake.serversReset();
+        auto *view = shell.home()->findChild<ServerList *>();
+        emit view->favoriteToggled(4, true);
+        if (model->shownIds() != QList<int>{4, 3, 1, 2}) qFatal("A favourite is not above lower latency");
+        model->setOrder(ServerModel::Order::Download);
+        if (model->shownIds() != QList<int>{4, 2, 1, 3}) qFatal("A favourite is not above higher speed");
+        emit view->favoriteToggled(1, true);
+        model->setOrder(ServerModel::Order::Latency);
+        if (model->shownIds() != QList<int>{1, 4, 3, 2}) qFatal("Favourites are not sorted among themselves");
+        emit view->favoriteToggled(1, false);
+        emit view->favoriteToggled(4, false);
+        if (model->shownIds() != QList<int>{3, 1, 2, 4}) qFatal("A former favourite stayed on top");
         log << "Server actions and sorting OK" << Qt::endl;
     }
     {

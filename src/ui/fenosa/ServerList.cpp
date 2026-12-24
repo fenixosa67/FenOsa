@@ -47,7 +47,8 @@ namespace Fenosa {
         std::ranges::stable_sort(m_rows, [&](int a, int b) {
             const auto &x = m_servers[a];
             const auto &y = m_servers[b];
-            // Keep provider order for ties. Favourites cannot outrank a better result.
+            // Favourites are pinned above the rest in any order, sorted among themselves. Ties keep the provider's order.
+            if (x.favorite != y.favorite) return x.favorite;
             if (m_order == Order::Download)
                 return std::max(0.0, x.downloadBps) > std::max(0.0, y.downloadBps);
             return weight(x.latency) < weight(y.latency);
