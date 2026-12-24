@@ -26,9 +26,9 @@ namespace Fenosa {
     void openLocalAccess(QWidget *window) {
         const auto &now = Configs::Settings();
         auto *sheet = new Sheet(window, QObject::tr("Локальный доступ"),
-                                QObject::tr("Программы на этом компьютере могут ходить через FenOsa сами, если указать им этот адрес прокси. Он подходит и для SOCKS5, и для HTTP."));
+                                QObject::tr("Программы на этом компьютере могут ходить через Feno сами, если указать им этот адрес прокси. Он подходит и для SOCKS5, и для HTTP."));
 
-        sheet->group(QObject::tr("Прокси FenOsa"));
+        sheet->group(QObject::tr("Прокси Feno"));
         sheet->readable(QObject::tr("На этом компьютере"), withPort(localAddress(), now.inbound_socks_port));
         if (LocalNetwork::LanInboundEnabled()) {
             if (const auto lan = LocalNetwork::LanAddress(); !lan.isEmpty())

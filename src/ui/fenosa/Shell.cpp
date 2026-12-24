@@ -49,7 +49,7 @@ namespace Fenosa {
                 if (folded) return;
                 p.setPen(c.text);
                 p.setFont(Fenosa::font(21, QFont::Bold));
-                p.drawText(QRectF(71, 18, width() - 76, 36), Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("FenOsa"));
+                p.drawText(QRectF(71, 18, width() - 76, 36), Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("Feno"));
             }
         };
     } // namespace

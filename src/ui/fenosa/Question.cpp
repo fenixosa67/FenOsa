@@ -28,7 +28,7 @@ namespace Fenosa {
     Question::Question(QWidget *parent, const Text &text, std::function<void(Answer)> answered)
         : QDialog(parent), m_answered(std::move(answered)) {
         setAttribute(Qt::WA_DeleteOnClose);
-        setWindowTitle(QStringLiteral("FenOsa"));
+        setWindowTitle(QStringLiteral("Feno"));
         dressDialog(this);
 
         auto *box = new QVBoxLayout(this);

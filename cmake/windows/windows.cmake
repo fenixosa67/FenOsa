@@ -9,11 +9,11 @@ include(cmake/windows/generate_product_version.cmake)
 generate_product_version(
         WINDOWS_VERSION_RC
         ICON "${CMAKE_SOURCE_DIR}/res/FenOsa.ico"
-        NAME "FenOsa"
-        BUNDLE "FenOsa"
-        COMPANY_NAME "FenOsa"
-        COMPANY_COPYRIGHT "Throne and FenOsa contributors"
-        FILE_DESCRIPTION "FenOsa"
+        NAME "Feno"
+        BUNDLE "Feno"
+        COMPANY_NAME "Feno"
+        COMPANY_COPYRIGHT "Throne and Feno contributors"
+        FILE_DESCRIPTION "Feno"
         ORIGINAL_FILENAME "FenOsa.exe"
         VERSION_MAJOR ${FENOSA_VERSION_MAJOR}
         VERSION_MINOR ${FENOSA_VERSION_MINOR}

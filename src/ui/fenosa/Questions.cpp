@@ -134,7 +134,7 @@ namespace Fenosa {
 
     void Questions::strictRouteUnavailable(const QString &error) {
         tell(QStringLiteral("strictRoute"), tr("Windows не включила защиту от утечек DNS"),
-             withError(tr("Поэтому FenOsa не подключилась. Перезагрузите компьютер и попробуйте ещё раз.\n\n"
+             withError(tr("Поэтому Feno не подключилась. Перезагрузите компьютер и попробуйте ещё раз.\n\n"
                           "Если не поможет, выключите «Защиту от утечек DNS» в настройках. Тогда адреса сайтов, которые вы открываете, "
                           "может увидеть ваш провайдер."),
                        error));
@@ -167,7 +167,7 @@ namespace Fenosa {
             const bool isStart = kind == Engine::SlowOperationKind::Start;
             *question = new Question(m_window,
                                      {.title = isStart ? tr("Подключение идёт слишком долго") : tr("Отключение идёт слишком долго"),
-                                      .body = tr("Можно подождать ещё или перезапустить FenOsa."),
+                                      .body = tr("Можно подождать ещё или перезапустить Feno."),
                                       .yes = tr("Перезапустить"),
                                       .no = tr("Подождать"),
                                       .danger = true},
@@ -207,7 +207,7 @@ namespace Fenosa {
             offerRestartAsAdministrator(why);
             return false;
         }
-        why += tr(" Их нужно дать один раз, Windows спросит подтверждение. Сама FenOsa останется без них.");
+        why += tr(" Их нужно дать один раз, Windows спросит подтверждение. Сама Feno останется без них.");
 #elif defined(Q_OS_MACOS)
         struct stat core{};
         if (::stat(QFile::encodeName(Core::ProgramPath()).constData(), &core) == 0 && (core.st_mode & S_ISUID) != 0) {
@@ -217,7 +217,7 @@ namespace Fenosa {
         why += tr(" Их нужно дать один раз: откроется терминал, который спросит пароль.");
 #else
         if (!Linux_HavePkexec()) {
-            tell(QStringLiteral("rights"), tr("Нужны права администратора"), tr("Установите pkexec: FenOsa просит права через него."));
+            tell(QStringLiteral("rights"), tr("Нужны права администратора"), tr("Установите pkexec: Feno просит права через него."));
             return false;
         }
         why += tr(" Их нужно дать один раз.");
@@ -294,7 +294,7 @@ namespace Fenosa {
     void Questions::offerVpnSignInRestart(const QString &endpointName, const QString &error, std::function<void(bool restart)> answered) {
         ask(QStringLiteral("signInAgain"),
             {.title = tr("%1 не принял вход").arg(endpointName),
-             .body = withError(tr("Всё, что идёт через него, не работает. Если подключиться заново, FenOsa войдёт с новым кодом, "
+             .body = withError(tr("Всё, что идёт через него, не работает. Если подключиться заново, Feno войдёт с новым кодом, "
                                   "но открытые соединения закроются."),
                                error),
              .yes = tr("Подключиться заново"),
@@ -315,7 +315,7 @@ namespace Fenosa {
 
     bool Questions::confirmRestartProgram() {
         ask(QStringLiteral("restart"),
-            {.title = tr("Перезапустить FenOsa?"), .body = tr("Новые настройки заработают после перезапуска."), .yes = tr("Перезапустить"), .no = tr("Позже")},
+            {.title = tr("Перезапустить Feno?"), .body = tr("Новые настройки заработают после перезапуска."), .yes = tr("Перезапустить"), .no = tr("Позже")},
             [](bool agreed) {
                 if (agreed) AskWindow(WindowRequest::RestartProgram, {});
             });

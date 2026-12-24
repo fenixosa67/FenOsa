@@ -21,7 +21,7 @@ namespace Fenosa {
              std::function<void()> refused) {
         auto *dialog = new QDialog(parent);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
-        dialog->setWindowTitle(QStringLiteral("FenOsa"));
+        dialog->setWindowTitle(QStringLiteral("Feno"));
         dressDialog(dialog);
         auto *box = new QVBoxLayout(dialog);
         box->setContentsMargins(26, 24, 26, 22);

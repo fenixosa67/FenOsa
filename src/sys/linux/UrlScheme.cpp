@@ -48,7 +48,7 @@ namespace {
     QStringList handlerLines(const QStringList &types, const QString &icon) {
         return {QStringLiteral("[Desktop Entry]"),
                 QStringLiteral("Type=Application"),
-                QStringLiteral("Name=FenOsa"),
+                QStringLiteral("Name=Feno"),
                 QStringLiteral("Icon=") + icon,
                 handlerExec(),
                 QStringLiteral("MimeType=") + types.join(u';') + u';',

@@ -98,8 +98,8 @@ namespace {
         std::fputs(qPrintable(QStringLiteral("%1 [%2]\n").arg(text, path)), stderr);
         // Started with the system, the program must not greet the user with a message.
         if (quiet) return;
-        if (headless) QMessageBox::information(nullptr, QStringLiteral("FenOsa"), text);
-        else QMessageBox::warning(nullptr, QStringLiteral("FenOsa"), text);
+        if (headless) QMessageBox::information(nullptr, QStringLiteral("Feno"), text);
+        else QMessageBox::warning(nullptr, QStringLiteral("Feno"), text);
     }
 
     int runWindow(QApplication &app) {
@@ -138,7 +138,7 @@ namespace {
             const auto text = QStringLiteral("Failed to start the instance server %1: %2").arg(channelName, channel.error());
             std::fputs(qPrintable(text + u'\n'), stderr);
             Fenosa::warnLostRequest(request);
-            QMessageBox::critical(nullptr, QStringLiteral("FenOsa"), text);
+            QMessageBox::critical(nullptr, QStringLiteral("Feno"), text);
             return 1;
         }
 #ifdef Q_OS_UNIX

@@ -339,7 +339,7 @@ namespace Fenosa {
         const auto group = groups().GetGroup(id);
         if (group == nullptr || !editable(this, id)) return;
         const auto running = connection()->runningSnapshot();
-        QString text = tr("«%1» и её серверы исчезнут из FenOsa. У провайдера ничего не изменится, ссылку можно добавить снова.").arg(subscriptionLabel(*group));
+        QString text = tr("«%1» и её серверы исчезнут из Feno. У провайдера ничего не изменится, ссылку можно добавить снова.").arg(subscriptionLabel(*group));
         if (running != nullptr && running->gid == id) text += QStringLiteral("\n\n") + tr("Сейчас вы подключены через неё, соединение остановится.");
         ask(m_window, tr("Удалить подписку?"), text, tr("Удалить"), true, [this, id] {
             if (groups().GetGroup(id) == nullptr) return;
@@ -982,7 +982,7 @@ namespace Fenosa {
             case ShieldItem::KillSwitch:
                 if (!on) return store([](auto &v) { v.kill_switch = false; });
                 return ask(m_window, tr("Включить защиту от обрыва?"),
-                           tr("Пока она включена, интернет на этом компьютере работает только через FenOsa. Если вы отключитесь, сеть остановится, пока вы не выключите защиту.\n\n"
+                           tr("Пока она включена, интернет на этом компьютере работает только через Feno. Если вы отключитесь, сеть остановится, пока вы не выключите защиту.\n\n"
                               "Нужны права администратора."),
                            tr("Включить"), false,
                            [this, store] {
@@ -1030,7 +1030,7 @@ namespace Fenosa {
             case ShieldItem::Animations: return store([on](auto &v) { v.ui_animations = on; });
             case ShieldItem::StartHidden:
                 if (on && (settings().disable_tray || !QSystemTrayIcon::isSystemTrayAvailable())) {
-                    emit notice(tr("Для запуска в фоне нужен значок FenOsa в области уведомлений."), Tone::Neutral);
+                    emit notice(tr("Для запуска в фоне нужен значок Feno в области уведомлений."), Tone::Neutral);
                     emit shieldChanged();
                     return;
                 }

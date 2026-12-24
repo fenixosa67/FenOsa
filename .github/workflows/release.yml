@@ -1,4 +1,4 @@
-name: FenOsa Release
+name: Feno Release
 
 on:
   push:
@@ -119,17 +119,17 @@ jobs:
           sha256sum "${files[@]}" > SHA256SUMS
           url="https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME"
           cat > notes.md <<NOTES
-          ## Скачать FenOsa
+          ## Скачать Feno
           | Система | Файл |
           |:--|:--|
           | Windows 10 и 11 | [Скачать]($url/FenOsa-windows-amd64.zip) |
-          | Mac с процессором Apple (M1 и новее), macOS 14.4 и новее | [Скачать]($url/FenOsa-macos-arm64.zip) |
-          | Mac с процессором Intel, macOS 11 и новее | [Скачать]($url/FenOsa-macos-amd64.zip) |
+          | macOS 14.4 и новее, Mac с процессором Apple (M1 и новее) | [Скачать]($url/FenOsa-macos-arm64.zip) |
+          | macOS 11 и новее, Mac с процессором Intel | [Скачать]($url/FenOsa-macos-amd64.zip) |
           | Linux x64 | [Скачать]($url/FenOsa-linux-amd64.zip) |
 
           Какой у вас Mac: меню Apple → «Об этом Mac». [Как установить и открыть первый раз](https://github.com/$GH_REPO#установка)
           NOTES
-          title="FenOsa ${GITHUB_REF_NAME#v}"
+          title="Feno ${GITHUB_REF_NAME#v}"
           # A release made on the GitHub site brings its tag along. Mark it as a pre-release there: it becomes the latest
           # one only here, when all files are in place.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then

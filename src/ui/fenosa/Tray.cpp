@@ -69,7 +69,7 @@ namespace Fenosa {
     QIcon Tray::picture(Look look, bool forTaskbar) const {
         static const QHash<Look, QString> names{{Look::Off, QStringLiteral("Off")},
                                                 {Look::Connecting, QStringLiteral("Connecting")},
-                                                {Look::Running, QStringLiteral("FenOsa")},
+                                                {Look::Running, QStringLiteral("Feno")},
                                                 {Look::Proxy, QStringLiteral("Proxy")},
                                                 {Look::Tun, QStringLiteral("Tun")}};
         const auto &settings = *Configs::dataManager->settingsRepo;
@@ -106,7 +106,7 @@ namespace Fenosa {
         }
 
         const auto status = m_backend->status();
-        QStringList lines{QStringLiteral("FenOsa")};
+        QStringList lines{QStringLiteral("Feno")};
         if (status.blocked) lines[0] += tr(" · сеть заблокирована");
         else if (status.link == Link::Connecting) lines[0] += tr(" · подключаемся");
         else if (status.link == Link::Stopping) lines[0] += tr(" · отключаемся");
@@ -150,8 +150,8 @@ namespace Fenosa {
 
         m_menu.addSeparator();
         addCodes();
-        m_menu.addAction(tr("Открыть FenOsa"), this, &Tray::showAsked);
-        m_menu.addAction(tr("Выйти из FenOsa"), this, &Tray::exitAsked);
+        m_menu.addAction(tr("Открыть Feno"), this, &Tray::showAsked);
+        m_menu.addAction(tr("Выйти из Feno"), this, &Tray::exitAsked);
     }
 
     void Tray::addServers() {

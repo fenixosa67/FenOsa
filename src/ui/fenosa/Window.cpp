@@ -54,7 +54,7 @@ namespace Fenosa {
     Window::Window() {
         mainwindow = this; // dialogs of the engine's code look for it
         setObjectName("fenosaWindow");
-        setWindowTitle(QStringLiteral("FenOsa"));
+        setWindowTitle(QStringLiteral("Feno"));
         setMinimumSize(620, 560);
         setAcceptDrops(true);
 
@@ -71,7 +71,7 @@ namespace Fenosa {
         connect(m_tray, &Tray::showAsked, this, [this] { ActivateWindow(this); });
 
         // On macOS this is the item of the application menu; elsewhere it has no place of its own.
-        auto *quit = new QAction(tr("Выйти из FenOsa"), this);
+        auto *quit = new QAction(tr("Выйти из Feno"), this);
         quit->setObjectName("quit");
         quit->setMenuRole(QAction::QuitRole);
         connect(quit, &QAction::triggered, this, [this] { leave(Engine::ExitReason::None, false); });

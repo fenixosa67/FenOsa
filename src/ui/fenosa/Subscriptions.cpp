@@ -214,7 +214,7 @@ namespace {
         SubscriptionDialog(QWidget *parent, const QString &prefill, const QString &title, std::function<void(int)> started, Completion done)
             : QDialog(parent) {
             setAttribute(Qt::WA_DeleteOnClose);
-            setWindowTitle(tr("FenOsa"));
+            setWindowTitle(tr("Feno"));
             Fenosa::dressDialog(this);
             setMinimumWidth(420);
             auto *layout = new QVBoxLayout(this);

@@ -39,16 +39,16 @@ namespace {
         const QString command = openWithUs();
         if (what == Association::Links) {
             const auto scheme = QStringLiteral("fenosa");
-            return {{scheme, {}, QStringLiteral("URL:FenOsa Protocol")},
+            return {{scheme, {}, QStringLiteral("URL:Feno Protocol")},
                     {scheme, QStringLiteral("URL Protocol"), {}},
                     {scheme + kOpenCommand, {}, command}};
         }
         const QString profile = QString::fromLatin1(kProfileClass);
         const QString program = programKey();
-        QList<ClassText> texts{{profile, {}, QStringLiteral("FenOsa profile")},
+        QList<ClassText> texts{{profile, {}, QStringLiteral("Feno profile")},
                                {profile + QStringLiteral("\\DefaultIcon"), {}, programPath() + QStringLiteral(",0")},
                                {profile + kOpenCommand, {}, command},
-                               {program, QStringLiteral("FriendlyAppName"), QStringLiteral("FenOsa")},
+                               {program, QStringLiteral("FriendlyAppName"), QStringLiteral("Feno")},
                                {program + kOpenCommand, {}, command}};
         for (const auto *extension : kProfileFiles) {
             // Adds us to the list of programs that open such files. Which one opens them by default stays the user's choice.

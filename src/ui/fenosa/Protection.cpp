@@ -188,7 +188,7 @@ namespace Fenosa {
 
         begin(tr("Соединение"));
         row(ShieldItem::DnsGuard, Glyph::Drop, tr("Защита от утечки DNS"),
-            tr("В режиме «Все приложения» запросы адресов сайтов идут через FenOsa."));
+            tr("В режиме «Все приложения» запросы адресов сайтов идут через Feno."));
         row(ShieldItem::BlockAds, Glyph::Block, tr("Блокировать рекламу и трекеры"),
             tr("Отсекает запросы к известным рекламным сетям и службам отслеживания."));
         row(ShieldItem::KillSwitch, Glyph::Lock, tr("Блокировать интернет без VPN"),
@@ -198,11 +198,11 @@ namespace Fenosa {
 
         begin(tr("Запуск"));
         row(ShieldItem::StartWithSystem, Glyph::Power, tr("Запускать при входе в систему"),
-            tr("FenOsa будет запускаться вместе с компьютером."));
+            tr("Feno будет запускаться вместе с компьютером."));
         row(ShieldItem::StartHidden, Glyph::Screen, tr("Запускать в фоне"),
-            tr("Окно можно открыть через значок FenOsa в области уведомлений."));
+            tr("Окно можно открыть через значок Feno в области уведомлений."));
         row(ShieldItem::Resume, Glyph::Refresh, tr("Восстанавливать подключение"),
-            tr("При запуске FenOsa подключится к последнему активному серверу."));
+            tr("При запуске Feno подключится к последнему активному серверу."));
 
         begin(tr("Интерфейс"));
         row(ShieldItem::Animations, Glyph::Bolt, tr("Плавные анимации"),
@@ -241,7 +241,7 @@ namespace Fenosa {
             tr("Разрешает загружать подписки только по HTTPS."));
         row(ShieldItem::CheckCertificates, Glyph::Check, tr("Проверять сертификаты"),
             tr("Проверяет подлинность сервера при загрузке подписки."));
-        row(ShieldItem::Ipv6, Glyph::Globe, tr("IPv6 через FenOsa"),
+        row(ShieldItem::Ipv6, Glyph::Globe, tr("IPv6 через Feno"),
             tr("Для сетей с адресами IPv6. Сервер должен поддерживать этот протокол."));
 
         begin(tr("Локальный доступ"));
@@ -252,7 +252,7 @@ namespace Fenosa {
         row(ShieldItem::LanOpen, Glyph::Lan, tr("Открыть прокси для домашней сети"),
             tr("Разрешает устройствам в локальной сети использовать этот прокси."));
         row(ShieldItem::RemoteControl, Glyph::Screen, tr("Управление из других программ"),
-            tr("Программы на этом компьютере смогут управлять FenOsa по ключу."));
+            tr("Программы на этом компьютере смогут управлять Feno по ключу."));
         section(Section::LocalAccess, Glyph::Plug, tr("Порты и ключи"),
                 tr("Порт прокси, логин и пароль, доступ из домашней сети, ключ для других программ."));
 
@@ -294,7 +294,7 @@ namespace Fenosa {
         form->setHorizontalSpacing(16);
         layout->addLayout(form);
         auto *method = makeLabel(tr("HTTP GET через сервер"), "strong", dialog);
-        method->setToolTip(tr("FenOsa запрашивает небольшой сайт через каждый сервер и измеряет полное время до ответа. "
+        method->setToolTip(tr("Feno запрашивает небольшой сайт через каждый сервер и измеряет полное время до ответа. "
                               "ICMP-пинг проверяет только адрес и не подтверждает, что через сервер работает интернет."));
         method->setAccessibleDescription(method->toolTip());
         form->addRow(tr("Способ"), method);
@@ -466,7 +466,7 @@ namespace Fenosa {
         put(ShieldItem::RemoteControl, s.remoteControl);
         put(ShieldItem::StartWithSystem, s.startWithSystem);
         put(ShieldItem::Resume, s.resume);
-        put(ShieldItem::StartHidden, s.startHidden, s.trayAvailable ? QString() : tr("Значок FenOsa недоступен."), true);
+        put(ShieldItem::StartHidden, s.startHidden, s.trayAvailable ? QString() : tr("Значок Feno недоступен."), true);
         put(ShieldItem::Animations, s.animations);
         m_rows[static_cast<int>(ShieldItem::StartHidden)].toggle->setEnabled(s.trayAvailable || s.startHidden);
     }

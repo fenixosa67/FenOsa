@@ -242,11 +242,11 @@ namespace {
     void showCrash(const wchar_t *folder, const EXCEPTION_POINTERS *crash) {
         const auto *record = crash != nullptr ? crash->ExceptionRecord : nullptr;
         FixedText<wchar_t, MAX_PATH + 512> text;
-        text << "FenOsa " << FENOSA_VERSION << " (" << crashArch << ") crashed.\n\nException: ";
+        text << "Feno " << FENOSA_VERSION << " (" << crashArch << ") crashed.\n\nException: ";
         text.hex(record != nullptr ? record->ExceptionCode : 0, 8) << "\nAddress: ";
         text.hex(record != nullptr ? record->ExceptionAddress : nullptr) << "\n\nA crash report was saved to:\n" << folder
             << "\n\nPlease attach the .txt file (and the .dmp if you can) to a bug report.";
-        MessageBoxW(nullptr, text.text(), L"FenOsa crashed", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+        MessageBoxW(nullptr, text.text(), L"Feno crashed", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
     }
 
     void saveCrash(EXCEPTION_POINTERS *crash) {

@@ -74,6 +74,8 @@ if [ -d ../program/rule-sets ]; then
 else
     bash script/fetch_rulesets.sh "$APP/Contents/Resources/rule-sets" script/srslist.h
 fi
+mkdir -p "$APP/Contents/Resources/ru.lproj"
+cp res/ru.lproj/InfoPlist.strings "$APP/Contents/Resources/ru.lproj/"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp NOTICE.md "$APP/Contents/Resources/"
 
@@ -108,3 +110,4 @@ codesign --verify --deep "$APP"
 rm -rf "$OUT/FenOsa.app"
 mv "$APP" "$OUT/FenOsa.app"
 echo "Ready: $OUT/FenOsa.app"
+echo "Finder shows it as: $(osascript -l JavaScript -e "ObjC.import('Foundation'); ObjC.unwrap(\$.NSFileManager.defaultManager.displayNameAtPath('$(cd "$OUT" && pwd)/FenOsa.app'))" || true)"

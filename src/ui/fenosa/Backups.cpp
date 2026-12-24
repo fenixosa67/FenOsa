@@ -49,9 +49,9 @@ namespace Fenosa {
             {"Failed to read database snapshot.", QT_TR_NOOP("Не удалось прочитать базу данных.")},
             {"Cannot write to: %1", QT_TR_NOOP("Не удалось записать файл: %1")},
             {"Cannot open backup file: %1", QT_TR_NOOP("Не удалось открыть файл: %1")},
-            {"Not a valid FenOsa backup file.", QT_TR_NOOP("Это не резервная копия FenOsa.")},
+            {"Not a valid FenOsa backup file.", QT_TR_NOOP("Это не резервная копия Feno.")},
             {"Unsupported backup format version: %1.\nThis backup may have been created with a newer version of the application.",
-             QT_TR_NOOP("Копия сделана более новой версией FenOsa (формат %1). Обновите программу.")},
+             QT_TR_NOOP("Копия сделана более новой версией Feno (формат %1). Обновите программу.")},
             {"The backup file is damaged or incomplete.", QT_TR_NOOP("Файл копии повреждён или записан не до конца.")},
             {"This backup file does not contain any restorable data.", QT_TR_NOOP("В этой копии нечего восстанавливать.")},
             {"Failed to create temporary file for restore.", QT_TR_NOOP("Не удалось создать временный файл.")},
@@ -153,7 +153,7 @@ namespace Fenosa {
             auto *sheet = new Sheet(parent, QObject::tr("Восстановить из копии"), origin.join(u' '));
             sheet->group(QObject::tr("Что восстановить"));
             const PartTicks ticks(sheet, info.available, info.available);
-            sheet->hint(QObject::tr("Отмеченное заменит то, что есть сейчас, и вернуть прежнее будет нельзя. VPN отключится, а FenOsa перезапустится."));
+            sheet->hint(QObject::tr("Отмеченное заменит то, что есть сейчас, и вернуть прежнее будет нельзя. VPN отключится, а Feno перезапустится."));
             auto *restore = sheet->footerButton(QObject::tr("Восстановить"));
             restore->setObjectName("danger");
             sheet->closeOnly();
@@ -170,9 +170,9 @@ namespace Fenosa {
                     if (const auto error = Archive::Apply(path, parts, {}, &result); !error.isEmpty()) return sheet->say(inRussian(error));
                     (void) cleanup; // keeps the file until now
 
-                    auto done = QObject::tr("FenOsa сейчас перезапустится, чтобы прочитать восстановленное.");
+                    auto done = QObject::tr("Feno сейчас перезапустится, чтобы прочитать восстановленное.");
                     if (result.skippedRules > 0)
-                        done += u'\n' + QObject::tr("Пропущено: %1. Эта версия FenOsa не знает их условий.")
+                        done += u'\n' + QObject::tr("Пропущено: %1. Эта версия Feno не знает их условий.")
                                             .arg(plural(result.skippedRules, QObject::tr("правило"), QObject::tr("правила"), QObject::tr("правил")));
                     auto *question = new Question(sheet, {.title = QObject::tr("Готово"), .body = done, .yes = QObject::tr("Перезапустить"), .onlyTell = true},
                                                   [](Question::Answer) { AskWindow(WindowRequest::RestartProgram, {}); });
@@ -394,8 +394,8 @@ namespace Fenosa {
             const auto parts = chosen();
             if (!parts) return;
             const auto folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-            chooseNewFile(sheet, QObject::tr("Сохранить копию"), QObject::tr("Копия FenOsa (*.fenosabackup)"),
-                          QDir(folder).filePath(QStringLiteral("FenOsa-backup.fenosabackup")), [=](const QString &path) {
+            chooseNewFile(sheet, QObject::tr("Сохранить копию"), QObject::tr("Копия Feno (*.fenosabackup)"),
+                          QDir(folder).filePath(QStringLiteral("Feno-backup.fenosabackup")), [=](const QString &path) {
                               save->setEnabled(false);
                               sheet->say(QObject::tr("Сохраняю…"), false);
                               runOnNewThread([=, sheet = QPointer(sheet), save = QPointer(save)] {
@@ -410,7 +410,7 @@ namespace Fenosa {
                           });
         });
         QObject::connect(restore, &QPushButton::clicked, sheet, [sheet] {
-            chooseFiles(sheet, QObject::tr("Выберите копию"), QObject::tr("Копия FenOsa (*.fenosabackup *.thrbackup)"), false,
+            chooseFiles(sheet, QObject::tr("Выберите копию"), QObject::tr("Копия Feno (*.fenosabackup *.thrbackup)"), false,
                         [sheet](const QStringList &files) { restoreFrom(sheet, files.first(), false); });
         });
 

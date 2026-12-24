@@ -116,9 +116,9 @@ namespace Fenosa {
             }
         } else {
             say(address, challenge.url);
-            say(m_message, kind == u"browser" ? tr("Этот сервер пускает только через вход в браузере, а FenOsa так пока не умеет. "
+            say(m_message, kind == u"browser" ? tr("Этот сервер пускает только через вход в браузере, а Feno так пока не умеет. "
                                                   "Попросите у администратора вход по имени и паролю.")
-                                              : tr("Сервер просит то, чего FenOsa не умеет: %1").arg(kind));
+                                              : tr("Сервер просит то, чего Feno не умеет: %1").arg(kind));
             row->addStretch(1);
             connect(button(tr("Отмена")), &QPushButton::clicked, this, &QDialog::reject);
         }

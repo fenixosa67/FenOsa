@@ -37,7 +37,7 @@ namespace {
         bool offered = false;
 
         void failed() {
-            tell(window, "updateError", tr("Не удалось обновить FenOsa"),
+            tell(window, "updateError", tr("Не удалось обновить Feno"),
                  tr("Проверьте соединение и права на запись в папку приложения. Текущая версия сохранена."));
         }
 
@@ -58,7 +58,7 @@ namespace {
                 const auto release = newerRelease(QJsonDocument::fromJson(reply->readAll()).object(), FENOSA_VERSION, package());
                 if (release.version.isEmpty()) return;
                 offered = true;
-                auto *ask = new Question(window, {.title = tr("Доступна FenOsa %1").arg(release.version),
+                auto *ask = new Question(window, {.title = tr("Доступна Feno %1").arg(release.version),
                     .body = tr("Загрузить обновление с GitHub? Приложение перезапустится, соединение на время прервётся. Настройки сохранятся."),
                     .yes = tr("Обновить"), .no = tr("Позже")}, [this, release](Question::Answer answer) {
                         if (answer == Question::Answer::Yes) download(release);
@@ -80,7 +80,7 @@ namespace {
             if (!stage->isValid()) return failed();
             auto file = std::make_shared<QFile>(stage->filePath("update.zip"));
             if (!file->open(QIODevice::WriteOnly)) return failed();
-            auto *progress = new QProgressDialog(tr("Загрузка FenOsa %1…").arg(release.version), tr("Отмена"), 0, int(release.size), window);
+            auto *progress = new QProgressDialog(tr("Загрузка Feno %1…").arg(release.version), tr("Отмена"), 0, int(release.size), window);
             progress->setWindowModality(Qt::WindowModal);
             progress->setAutoClose(false);
             progress->setAutoReset(false);

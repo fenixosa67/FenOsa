@@ -1,5 +1,5 @@
 name: Ошибка
-description: Что-то в FenOsa работает не так
+description: Что-то в Feno работает не так
 body:
   - type: markdown
     attributes:
@@ -24,13 +24,13 @@ body:
   - type: input
     id: version
     attributes:
-      label: Версия FenOsa
+      label: Версия Feno
     validations:
       required: true
   - type: dropdown
     id: mode
     attributes:
-      label: Что включено на вкладке «Подключение»
+      label: Что включено на экране «Подключение»
       options:
         - Системный прокси
         - Все приложения
@@ -44,7 +44,7 @@ body:
     attributes:
       label: Как повторить
       placeholder: |
-        1. Открыть вкладку «Сайты»
+        1. Открыть раздел «Без VPN»
         2. …
     validations:
       required: true

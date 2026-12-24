@@ -170,7 +170,7 @@ namespace Fenosa {
         Words w;
         w.title = s.server.isEmpty() ? tr("Нет доступных серверов") : s.server;
         if (s.blocked) {
-            w = {Glyph::Lock, c.bad, tr("Доступ к сети заблокирован"), w.title, tr("Соединение оборвалось. Трафик не выпускается в обход FenOsa.")};
+            w = {Glyph::Lock, c.bad, tr("Доступ к сети заблокирован"), w.title, tr("Соединение оборвалось. Трафик не выпускается в обход Feno.")};
         } else if (s.link == Link::Connecting) {
             w = {Glyph::Bolt, c.accentText, tr("Подключаемся"), w.title, tr("Запускаем соединение…")};
         } else if (s.link == Link::Stopping) {
@@ -859,7 +859,7 @@ namespace Fenosa {
         auto *ping = check(Home::tr("Проверять пинг при запуске"), initial.pingOnStart);
         auto *after = check(Home::tr("Проверять пинг после каждого обновления"), initial.pingAfterRefresh);
         auto *rules = check(Home::tr("Обновлять правила провайдера"), initial.importRules);
-        rules->setToolTip(Home::tr("Если правила не пришли со списком серверов, FenOsa запросит их отдельно у провайдера. При отключении сохранятся загруженные правила."));
+        rules->setToolTip(Home::tr("Если правила не пришли со списком серверов, Feno запросит их отдельно у провайдера. При отключении сохранятся загруженные правила."));
         for (auto *option : {refresh, ping, after, rules}) box->addWidget(option);
         if (initial.removesUnavailable) {
             auto *warning = makeLabel(Home::tr("Серверы, которые не ответят на проверку, удалятся из списка: так настроена эта подписка."), "muted", dialog);

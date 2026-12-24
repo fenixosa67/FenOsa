@@ -14,13 +14,13 @@ body:
   - type: input
     id: version
     attributes:
-      label: Версия FenOsa
+      label: Версия Feno
     validations:
       required: true
   - type: dropdown
     id: mode
     attributes:
-      label: Что включено на вкладке «Подключение»
+      label: Что включено на экране «Подключение»
       options:
         - Системный прокси
         - Все приложения
@@ -33,8 +33,8 @@ body:
     attributes:
       label: Где задано правило
       options:
-        - Вкладка «Приложения»
-        - Вкладка «Сайты»
+        - Раздел «Через VPN»
+        - Раздел «Без VPN»
         - Правила из подписки
         - Набор правил из файла или по ссылке
     validations:
