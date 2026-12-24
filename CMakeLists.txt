@@ -365,6 +365,7 @@ set(PROJECT_SOURCES
         include/ui/fenosa/Quit.h
         include/ui/fenosa/Routes.h
         include/ui/fenosa/RoutesModel.h
+        include/routing/PersonalRules.h
         include/ui/fenosa/ServerList.h
         include/ui/fenosa/Shell.h
         include/ui/fenosa/Style.h

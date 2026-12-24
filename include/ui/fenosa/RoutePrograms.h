@@ -35,7 +35,7 @@ namespace FenosaRouting {
             const auto resolved = !main.isEmpty() && QFileInfo(source).fileName() == QFileInfo(main).fileName()
                 ? main : source;
             paths.insert(e.key(), resolved);
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
             if (e.attr == "process_name")
                 paths.insert("process_name:" + QFileInfo(source).fileName(), resolved);
 #endif
@@ -79,7 +79,7 @@ namespace FenosaRouting {
                 const auto selected = path(e);
                 if (e.attr == "process_path" && !root.isEmpty() && e.value.endsWith(".app", Qt::CaseInsensitive))
                     e.value = root;
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
                 if (e.attr == "process_name" && !path(e).isEmpty())
                     e.value = QFileInfo(path(e)).fileName();
 #endif

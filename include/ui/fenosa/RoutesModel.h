@@ -2,6 +2,7 @@
 #pragma once
 
 #include "include/database/entities/RouteProfile.h"
+#include "include/routing/PersonalRules.h"
 
 #include <algorithm>
 #include <QHostAddress>
@@ -46,25 +47,7 @@ namespace FenosaRouting {
         return {exact ? "domain" : "domain_suffix", ace};
     }
 
-    // One rule per field and state. Mixing process and destination fields inside one
-    // rule would require BOTH to match. Unmatched traffic uses defaultOutboundID.
-    inline QString ruleName(const Entry &entry, bool direct) {
-        return "FenOsa / " + entry.attr + (direct ? " / direct" : "") + (entry.enabled ? "" : " / off");
-    }
-
-    // Rules that came from elsewhere, or were changed there, are left alone. A name does not make a rule ours.
-    inline QString ownedField(Configs::RouteRule &rule) {
-        if (rule.type != Configs::custom || rule.remote ||
-            (rule.outboundID != Configs::proxyID && rule.outboundID != Configs::directID) ||
-            rule.action != "route" || !rule.name.startsWith("FenOsa / ")) return {};
-        const QString field = rule.name.section(" / ", 1, 1);
-        static const QSet<QString> fields = {
-            "domain", "domain_suffix", "ip_cidr", "process_name", "process_path", "process_path_regex"
-        };
-        if (!fields.contains(field) || rule.name != ruleName({field, {}, !rule.disabled}, rule.outboundID == Configs::directID)) return {};
-        const auto json = rule.get_rule_json();
-        return json.size() == 3 && json.contains(field) ? field : QString();
-    }
+    inline QString ruleName(const Entry &entry, bool direct) { return ruleName(entry.attr, entry.enabled, direct); }
 
     inline QList<Entry> entries(const Configs::RouteProfile &profile, bool apps, bool direct = false) {
         QList<Entry> result;

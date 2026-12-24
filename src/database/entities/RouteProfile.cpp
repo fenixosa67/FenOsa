@@ -7,6 +7,7 @@
 #include "include/database/DatabaseManager.h"
 #include "include/database/ProfilesRepo.h"
 #include "include/database/entities/RawRoute.h"
+#include "include/routing/PersonalRules.h"
 
 #include <QObject>
 #include <QSet>
@@ -94,7 +95,7 @@ namespace Configs {
         };
 
         bool adblock = Settings().adblock_enable; // still to be added: after the rules that only prepare a connection, before any that sends it
-        for (qsizetype i = 0; i < Rules.size(); ++i) {
+        for (const auto i : FenosaRouting::workingOrder(Rules)) {
             const auto &rule = *Rules.at(i);
             if (rule.disabled || (rule.type != custom && rule.isEmpty())) continue;
             if (rule.build_skips()) {
@@ -117,6 +118,9 @@ namespace Configs {
                 adblock = false;
             }
             add(json, i);
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+            if (const auto anySpelling = FenosaRouting::withAnySpelling(json); !anySpelling.isEmpty()) add(anySpelling, i);
+#endif
         }
         if (adblock) add(adblockRule(), -1);
         if (sourceIndexes) *sourceIndexes = indexes;

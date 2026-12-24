@@ -658,6 +658,55 @@ def route_lists(t):
 
 
 @check
+def bypass_first(t):
+    """"Без VPN" is stronger than the rules of the provider and than "Через VPN", for sites and for apps, and it works
+    in a running connection without a press on "Применить"."""
+    port = t.fx.server()
+    app = t.start(t.data(sub_auto_update="-5"))
+    provider = ["messenger.test", "site.test", "both.test"]
+    t.subscribe(app, "json", "Локальная", [whole(port, "Сервер А", proxy=provider, block=["blocked.test"])])
+    connect(t, app)
+    hosts = provider + ["other.test"]
+    got = paths(t, app, port, hosts)
+    t.expect(all(got.values()), f"at first all goes through the server: {got}")
+
+    def settles(want, what):
+        got = {}
+        end = time.time() + 30
+        while time.time() < end:
+            got = paths(t, app, port, list(want))
+            if got == want:
+                break
+            time.sleep(0.5)
+        t.expect(got == want, f"{what}: {got}")
+
+    open_sites(app, "Без VPN")
+    app.type("site.test\nboth.test", a11y="Адреса сайтов, по одному на строку")
+    app.click(cls="QPushButton", text="Добавить")
+    app.wait(cls="QListWidget", a11y="Сайты без VPN")
+    settles({"site.test": False, "both.test": False, "messenger.test": True, "other.test": True}, "sites of the list go directly")
+    open_sites(app, "Через VPN")
+    app.type("both.test", a11y="Адреса сайтов, по одному на строку")
+    app.click(cls="QPushButton", text="Добавить")
+    app.wait(cls="QListWidget", a11y="Сайты, которые идут через сервер")
+    time.sleep(4)
+    settles({"both.test": False, "messenger.test": True}, "a site on both lists goes directly")
+
+    # The connections of these checks come from this very program.
+    for direction, apps in (("Через VPN", "Приложения, которые идут через сервер"), ("Без VPN", "Приложения без VPN")):
+        app.click(cls="Fenosa::NavButton", text=direction)
+        app.key("Left", cls="Fenosa::Segments", a11y="Тип правила")
+        app.type(sys.executable, a11y="Имя программы или полный путь")
+        app.click(cls="QPushButton", text="Добавить")
+        app.wait(30, cls="QListWidget", a11y=apps)
+        shot(app, "bypass-" + ("apps" if direction == "Без VPN" else "vpn"))
+        if direction == "Через VPN":
+            time.sleep(4)
+            settles({"messenger.test": True, "other.test": True, "site.test": False}, "the app is on the list of the VPN")
+    settles({host: False for host in hosts}, "an app on both lists goes directly, also where the provider says otherwise")
+
+
+@check
 def routes(t):
     """Rules of the provider for each server apart, in the route and in DNS; the own lists outlive an update."""
     a, b = t.fx.server(), t.fx.server()

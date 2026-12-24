@@ -145,6 +145,15 @@ namespace FenosaRouting {
                 for (auto it = lookup.cbegin(); it != lookup.cend(); ++it)
                     if (it.key().compare(exe, Qt::CaseInsensitive) == 0) { path = it.value(); break; }
             }
+#elif defined(Q_OS_MACOS)
+            // «telegram», «Telegram.app» and the name in the Finder all mean the program inside the bundle.
+            if (path.isEmpty()) {
+                const auto typed = e.value.endsWith(".app", Qt::CaseInsensitive) ? e.value.chopped(4) : e.value;
+                for (const auto &[name, binary] : installed)
+                    if (name.compare(typed, Qt::CaseInsensitive) == 0) { path = binary; break; }
+                for (auto it = lookup.cbegin(); path.isEmpty() && it != lookup.cend(); ++it)
+                    if (it.key().compare(typed, Qt::CaseInsensitive) == 0) path = it.value();
+            }
 #endif
             const auto name = QFileInfo(path).fileName().toCaseFolded();
             catalog.discover(e, path, observed.value(name));
@@ -255,6 +264,8 @@ namespace FenosaRouting {
         ProgramCatalog catalog;
         QHash<QString, QList<Entry>> groups;
         QSet<QString> opened;
+        QTimer *applier;
+        bool isWaiting = false; // a change that the running server does not have yet
         quint64 scanSerial = 0;
         bool adding = false;
         int indexedProfile = -1;
@@ -283,6 +294,7 @@ namespace FenosaRouting {
             if (p->isRaw || p->preventModifications || p->isRemote ||
                 (p->defaultOutboundID != Configs::directID && p->defaultOutboundID != Configs::proxyID))
                 return tr("Сейчас действуют правила «%1», которые здесь не меняются. Выбрать другой набор можно в настройках: «Правила и DNS».").arg(p->name);
+            if (direct) return {}; // works before all other rules, so none of them can take its traffic
             for (const auto &r : p->Rules) {
                 if (r->disabled || r->type == Configs::endpointPreferredBy ||
                     (r->effective_action() != "route" && r->effective_action() != "bypass")) continue;
@@ -440,14 +452,14 @@ namespace FenosaRouting {
             if (provider) provider->setVisible(!providerEntries(profile).isEmpty());
             QString text;
             if (direct)
-                text = tr("Эти приложения и сайты подключаются напрямую, даже если они есть в списке «Через VPN».");
+                text = tr("Эти приложения и сайты всегда подключаются напрямую, даже если они есть в списке «Через VPN» или в правилах провайдера.");
             else if (split)
                 text = tr("Только выбранные приложения и сайты идут через VPN. Остальные подключаются напрямую.");
             else
                 text = tr("Весь трафик идёт через VPN, кроме исключений из раздела «Без VPN».");
-            if (profile && profile->source_gid >= 0)
+            if (!direct && profile && profile->source_gid >= 0)
                 text += tr(" Правила провайдера проверяются первыми.");
-            else if (enabled && std::any_of(profile->Rules.cbegin(), profile->Rules.cend(),
+            else if (!direct && enabled && std::any_of(profile->Rules.cbegin(), profile->Rules.cend(),
                      [](const auto &r) { return !r->disabled && ownedField(*r).isEmpty(); }))
                 text += tr(" Другие правила набора проверяются первыми.");
             hint->setText(enabled ? text : problem);
@@ -487,7 +499,38 @@ namespace FenosaRouting {
             empty->setVisible(rows.isEmpty());
         }
 
-        bool change(const std::function<bool(RouteProfile &)> &apply) {
+        // What the user changes works at once: the server that runs starts again with the new lists. Changes that follow each other
+        // closely share one start.
+        void applySoon() {
+            using State = Engine::ConnectionState;
+            const auto state = Engine::host()->connection()->connectionState();
+            if (state == State::Idle) return feedback(tr("Сохранено."));
+            if (const int running = Session::RunningRouteId(); state == State::Running && running != shownId)
+                return feedback(tr("Сохранено. Сейчас подключён сервер другой подписки, у неё свои списки. Эти сработают, когда вы подключитесь к серверу из выбранной."));
+            feedback(tr("Сохранено. Применяем…"));
+            isWaiting = true;
+            applier->start(1200);
+        }
+
+        void applyNow() {
+            using State = Engine::ConnectionState;
+            auto *link = Engine::host()->connection();
+            const auto state = link->connectionState();
+            if (state == State::Idle) {
+                isWaiting = false;
+                return feedback(tr("Сохранено."));
+            }
+            if (state == State::Running) {
+                if (!isWaiting) return feedback(tr("Сохранено и уже работает."));
+                isWaiting = false;
+                link->noteRestartNeeded(Engine::RestartReason::Routing); // a start that was under way may have read the old lists
+                link->applyPendingRestart();
+            }
+            applier->start(400);
+        }
+
+        // byUser: not for services that were found by themselves. Those wait for the next start, or for «Применить».
+        bool change(const std::function<bool(RouteProfile &)> &apply, bool byUser = true) {
             const auto profile = current();
             auto fail = [this](const QString &text) {
                 refresh();
@@ -501,7 +544,7 @@ namespace FenosaRouting {
             if (!apply(*copy)) return fail(tr("Это правило изменила другая программа. Здесь его не поменять."));
             if (Engine::RouteService::Save(copy)) return fail(tr("Не удалось сохранить. Проверьте, есть ли место на диске."));
             refresh();
-            feedback(Session::RunningRouteId() >= 0 ? tr("Сохранено. Чтобы сработало, нажмите «Применить» на странице «Подключение».") : tr("Сохранено."));
+            if (byUser) applySoon();
             return true;
         }
 
@@ -601,7 +644,7 @@ namespace FenosaRouting {
                             return !Configs::RouteRule::check_value(e.attr, e.value).message.isEmpty();
                         });
                         if (!extra.isEmpty() && page->issue(page->current()).isEmpty()) {
-                            page->change([&](RouteProfile &profile) { return append(profile, extra, page->direct); });
+                            page->change([&](RouteProfile &profile) { return append(profile, extra, page->direct); }, false);
                         } else page->refresh();
                         return;
                     }
@@ -689,7 +732,7 @@ namespace FenosaRouting {
             auto *layout = new QVBoxLayout(&dialog);
             layout->setContentsMargins(20, 18, 20, 18);
             layout->setSpacing(10);
-            layout->addWidget(Fenosa::makeLabel(tr("Какие программы пускать через сервер?"), "heading"));
+            layout->addWidget(Fenosa::makeLabel(direct ? tr("Какие программы пускать без VPN?") : tr("Какие программы пускать через сервер?"), "heading"));
             auto *search = new QLineEdit;
             search->setPlaceholderText(tr("Найти программу"));
             search->setClearButtonEnabled(true);
@@ -927,6 +970,9 @@ namespace FenosaRouting {
                 form->addLayout(fields);
             }
             connect(addButton, &QPushButton::clicked, this, &Page::addTyped);
+            applier = new QTimer(this);
+            applier->setSingleShot(true);
+            connect(applier, &QTimer::timeout, this, &Page::applyNow);
             layout->addWidget(editor);
             message = label({});
             message->hide();
