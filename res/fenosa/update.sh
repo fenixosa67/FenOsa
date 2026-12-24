@@ -32,7 +32,7 @@ else
         (cd "$target" && ./FenOsa) &
     }
     trap rollback EXIT
-    for name in FenOsa FenOsaCore usr libcronet.so rule-sets qt.conf FenOsa.png LICENSE.txt; do
+    for name in FenOsa FenOsaCore usr libcronet.so rule-sets qt.conf FenOsa.png NOTICE.md LICENSE.txt; do
         [ -e "FenOsa/$name" ] || continue
         if [ -e "$target/$name" ]; then mv "$target/$name" previous/; fi
         mv "FenOsa/$name" "$target/"

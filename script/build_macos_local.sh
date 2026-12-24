@@ -49,6 +49,7 @@ else
     bash script/fetch_rulesets.sh "$APP/Contents/Resources/rule-sets" script/srslist.h
 fi
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
+cp NOTICE.md "$APP/Contents/Resources/"
 
 echo "4/4 signing for this Mac"
 # Last: changing any file after this breaks the signature.

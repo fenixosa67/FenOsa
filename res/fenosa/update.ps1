@@ -6,7 +6,7 @@ $old = Get-Process -Id ([int]$env:FENOSA_PID) -ErrorAction SilentlyContinue
 if ($old -and !$old.WaitForExit(90000)) { throw 'FenOsa is still running' }
 $backup = New-Item -ItemType Directory -Path (Join-Path $stage 'previous')
 try {
-    foreach ($name in 'FenOsa.exe','FenOsaCore.exe','libcronet.dll','rule-sets','LICENSE.txt') {
+    foreach ($name in 'FenOsa.exe','FenOsaCore.exe','libcronet.dll','rule-sets','NOTICE.md','LICENSE.txt') {
         $path = Join-Path $target $name
         $new = Join-Path $stage "FenOsa\$name"
         if (Test-Path -LiteralPath $path) { Move-Item -LiteralPath $path -Destination $backup.FullName }
