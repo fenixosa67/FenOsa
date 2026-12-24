@@ -5,6 +5,7 @@
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFontDatabase>
+#include <QOperatingSystemVersion>
 #include <QSessionManager>
 
 #include <utility>

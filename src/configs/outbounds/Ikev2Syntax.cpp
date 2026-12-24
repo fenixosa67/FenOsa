@@ -34,7 +34,7 @@ namespace Configs::Checks {
                 const QList<QPair<unsigned, QString>> kinds{
                     {Encryption, u"aes aes128 aes192 aes256"_s},
                     {SelfChecking, u"aes128gcm aes128gcm16 aes128gcm128 aes192gcm aes192gcm16 aes192gcm128 "
-                                   "aes256gcm aes256gcm16 aes256gcm128 chacha20poly1305"_s},
+                                   u"aes256gcm aes256gcm16 aes256gcm128 chacha20poly1305"_s},
                     {Integrity, u"sha sha1 sha256 sha2_256 sha384 sha2_384 sha512 sha2_512"_s},
                     {KeyDerivation, u"prfsha1 prfsha256 prfsha384 prfsha512"_s},
                     {KeyExchange, u"modp1024 modp2048 modp3072 modp4096 ecp256 ecp384 ecp521 curve25519 x25519"_s},
