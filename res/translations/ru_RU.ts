@@ -343,6 +343,10 @@
 <context>
     <name>QObject</name>
     <message>
+        <source>The subscription settings changed during the update.</source>
+        <translation>Настройки подписки изменились во время обновления.</translation>
+    </message>
+    <message>
         <source>Deep link is invalid</source>
         <translation>Ссылка записана с ошибкой.</translation>
     </message>
@@ -4787,7 +4791,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
 <context>
     <name>FenosaSubscriptions</name>
     <message>
-        <source>FenOsa</source>
+        <source>Feno</source>
         <translation>Feno</translation>
     </message>
 </context>
