@@ -1,0 +1,388 @@
+// FenOsa · 2026-12-24 · GPL-3.0
+
+package mobile
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+const (
+	telegram = "org.telegram.messenger"
+	browser  = "com.android.chrome"
+	bank     = "ru.bank"
+	feno     = "io.github.fenixosa67.feno"
+)
+
+// vpnServer is a SOCKS server that notes which hosts were asked for and answers every request itself.
+type vpnServer struct {
+	port int
+	mu   sync.Mutex
+	seen []string
+}
+
+func newVPNServer(t *testing.T) *vpnServer {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { listener.Close() })
+	s := &vpnServer{port: listener.Addr().(*net.TCPAddr).Port}
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go s.serve(conn)
+		}
+	}()
+	return s
+}
+
+func (s *vpnServer) serve(conn net.Conn) {
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+	in := bufio.NewReader(conn)
+	head := make([]byte, 2)
+	if _, err := io.ReadFull(in, head); err != nil {
+		return
+	}
+	_, _ = in.Discard(int(head[1]))
+	_, _ = conn.Write([]byte{5, 0})
+	ask := make([]byte, 5)
+	if _, err := io.ReadFull(in, ask); err != nil {
+		return
+	}
+	host := ""
+	switch ask[3] {
+	case 1:
+		rest := make([]byte, 3)
+		_, _ = io.ReadFull(in, rest)
+		host = net.IPv4(ask[4], rest[0], rest[1], rest[2]).String()
+	case 3:
+		name := make([]byte, ask[4])
+		_, _ = io.ReadFull(in, name)
+		host = string(name)
+	}
+	_, _ = in.Discard(2)
+	_, _ = conn.Write([]byte{5, 0, 0, 1, 127, 0, 0, 1, 0, 1})
+	request, err := http.ReadRequest(in)
+	if err != nil {
+		return
+	}
+	s.mu.Lock()
+	s.seen = append(s.seen, strings.Split(request.Host, ":")[0], host)
+	s.mu.Unlock()
+	_, _ = io.WriteString(conn, "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+}
+
+func (s *vpnServer) saw(host string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Contains(s.seen, host)
+}
+
+// testPhone stands for Android. The app that asks is whatever the test says.
+type testPhone struct {
+	app    string
+	engine *Engine
+	names  sync.Map
+}
+
+func (*testPhone) OpenTun(string) (int32, error) { return 0, fmt.Errorf("no tunnel in tests") }
+func (*testPhone) Protect(int32) bool            { return true }
+func (*testPhone) OwnerOf(int32, string, int32, string, int32) int32 {
+	return 10123
+}
+func (p *testPhone) PackagesOf(int32) string { return p.app }
+func (p *testPhone) WatchNetwork(on bool) {
+	if on {
+		p.engine.NetworkChanged(1)
+	}
+}
+func (*testPhone) Interfaces() string {
+	return `[{"index":1,"mtu":1500,"name":"wlan0","addresses":["127.0.0.1/8"],"flags":4163,"kind":"wifi","dns":["127.0.0.1"]}]`
+}
+func (p *testPhone) Lookup(family int32, host string) (string, error) {
+	p.names.Store(host, true)
+	if family == 6 {
+		return "", nil
+	}
+	return "127.0.0.1", nil
+}
+
+func freePort(t *testing.T) int {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	return listener.Addr().(*net.TCPAddr).Port
+}
+
+// ask opens http://host:port/ through the local port of the engine.
+func ask(port int, host string, target int) error {
+	conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 3*time.Second)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+	_, _ = conn.Write([]byte{5, 1, 0})
+	in := bufio.NewReader(conn)
+	_, _ = in.Discard(2)
+	_, _ = conn.Write(append(append([]byte{5, 1, 0, 3, byte(len(host))}, host...), byte(target>>8), byte(target)))
+	if _, err := in.Discard(10); err != nil {
+		return err
+	}
+	_, _ = fmt.Fprintf(conn, "GET / HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", host)
+	_, err = http.ReadResponse(in, nil)
+	return err
+}
+
+// directly is a web server that stands for all sites without a VPN.
+func directly(t *testing.T) (port int, saw func(string) bool) {
+	var seen sync.Map
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen.Store(strings.Split(r.Host, ":")[0], true)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+	return server.Listener.Addr().(*net.TCPAddr).Port, func(host string) bool { _, ok := seen.Load(host); return ok }
+}
+
+type way_ struct{ app, host, want string }
+
+func checkWays(t *testing.T, r request, vpn *vpnServer, ways []way_) {
+	t.Helper()
+	web, direct := directly(t)
+	r.Port = freePort(t)
+	p := &testPhone{}
+	p.engine = NewEngine(p)
+	if err := p.engine.Start(string(mustJSON(r))); err != nil {
+		t.Fatal(err)
+	}
+	defer p.engine.Stop()
+	for i, w := range ways {
+		p.app = w.app
+		host := fmt.Sprintf("n%d.%s", i, w.host)
+		err := ask(r.Port, host, web)
+		got := toBlock
+		switch {
+		case direct(host):
+			got = toDirect
+		case vpn.saw(host):
+			got = toProxy
+		}
+		if got != w.want {
+			t.Errorf("%s of %s went to %s, not to %s (%v)", host, w.app, got, w.want, err)
+		}
+	}
+	var log []connection
+	if err := json.Unmarshal([]byte(p.engine.Connections()), &log); err != nil || len(log) < len(ways)/2 {
+		t.Errorf("the journal: %v, %d lines", err, len(log))
+	}
+}
+
+func socksServer(port int) *Server {
+	return (&Server{Name: "s", Type: "SOCKS"}).setOutbound(object{"type": "socks", "server": "127.0.0.1", "server_port": port})
+}
+
+// What the user is told: "Без VPN" wins over everything, for apps and for sites.
+func TestWays(t *testing.T) {
+	if err := Setup(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	vpn := newVPNServer(t)
+	provider := &Routing{Rules: []Rule{
+		{To: toProxy, Suffix: []string{"telegram.test", "both.test"}}, {To: toDirect, Suffix: []string{"ru.test", "work.test"}}, {To: toBlock, Suffix: []string{"ads.test"}},
+	}}
+	direct := lists{Apps: []string{telegram, bank}, Sites: []string{"domain_suffix:both.test", "domain_suffix:mine.test"}}
+	proxy := lists{Apps: []string{telegram, browser}, Sites: []string{"domain_suffix:both.test", "domain_suffix:work.test"}}
+
+	t.Run("all through the VPN", func(t *testing.T) {
+		checkWays(t, request{Server: socksServer(vpn.port), Direct: direct, Proxy: proxy, Routing: provider, OwnPackage: feno}, vpn, []way_{
+			{telegram, "telegram.test", toDirect}, // on both lists and in the rules of the provider
+			{telegram, "any.test", toDirect}, {bank, "any.test", toDirect}, {bank, "telegram.test", toDirect},
+			{browser, "any.test", toProxy}, {browser, "both.test", toDirect}, {browser, "mine.test", toDirect}, {browser, "ru.test", toDirect},
+			{browser, "ads.test", toBlock}, {"other.app", "any.test", toProxy}, {"other.app", "telegram.test", toProxy},
+			{"other.app", "work.test", toProxy}, // the user's site against the provider's "directly"
+		})
+	})
+	t.Run("only what is chosen", func(t *testing.T) {
+		checkWays(t, request{Server: socksServer(vpn.port), Direct: direct, Proxy: proxy, Routing: provider, OnlySelected: true, OwnPackage: feno}, vpn, []way_{
+			{telegram, "any.test", toDirect}, {browser, "any.test", toProxy}, {browser, "both.test", toDirect}, {"other.app", "any.test", toDirect},
+			{browser, "ru.test", toDirect}, // the provider's exceptions hold inside a chosen app
+			{"other.app", "work.test", toProxy}, {"other.app", "telegram.test", toProxy}, {bank, "work.test", toDirect},
+		})
+	})
+	t.Run("through Xray", func(t *testing.T) {
+		d := readDocument(mustJSON(xrayServer(vpn.port, "x", object{"type": "field", "outboundTag": "direct", "domain": []string{"domain:own.test", "domain:work.test"}})))
+		checkWays(t, request{Server: d.Servers[0], Direct: direct, Proxy: proxy, OwnPackage: feno}, vpn, []way_{
+			{browser, "work.test", toProxy},
+			{browser, "any.test", toProxy}, {browser, "own.test", toDirect}, {browser, "both.test", toDirect}, {telegram, "any.test", toDirect},
+		})
+	})
+}
+
+// The set of a provider that cannot be downloaded must not keep the connection from starting.
+func TestSetsDoNotHoldUp(t *testing.T) {
+	if err := Setup(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	vpn := newVPNServer(t)
+	routing := &Routing{Rules: []Rule{{To: toDirect, Sets: []string{"geosite-category-ru", "geoip-ru"}}}}
+	began := time.Now()
+	checkWays(t, request{Server: socksServer(vpn.port), Routing: routing, BlockAds: true}, vpn, []way_{{browser, "any.test", toProxy}})
+	if took := time.Since(began); took > 8*time.Second {
+		t.Errorf("took %s", took)
+	}
+}
+
+func TestTunnelApps(t *testing.T) {
+	inbound := func(r request) map[string]any {
+		t.Helper()
+		r.Server, r.OwnPackage, r.LAN = socksServer(1080), feno, true
+		text, err := NewEngine(nil).ShowConfig(string(mustJSON(r)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := checkConfig([]byte(text)); err != nil {
+			t.Fatalf("the core refuses it: %v\n%s", err, text)
+		}
+		var config struct{ Inbounds []map[string]any }
+		_ = json.Unmarshal([]byte(text), &config)
+		return config.Inbounds[0]
+	}
+	both := lists{Apps: []string{telegram, browser}}
+	in := inbound(request{Direct: lists{Apps: []string{telegram}}, Proxy: both})
+	if fmt.Sprint(in["exclude_package"]) != fmt.Sprint([]string{telegram, feno}) || in["include_package"] != nil {
+		t.Errorf("all through the VPN: %v", in)
+	}
+	in = inbound(request{Direct: lists{Apps: []string{telegram}}, Proxy: both, OnlySelected: true})
+	if fmt.Sprint(in["include_package"]) != fmt.Sprint([]string{browser}) || in["exclude_package"] != nil {
+		t.Errorf("only what is chosen: %v", in)
+	}
+	// With sites among the chosen the other apps have to be inside too.
+	in = inbound(request{Proxy: lists{Apps: []string{browser}, Sites: []string{"domain_suffix:a.com"}}, OnlySelected: true, IPv6: true})
+	if in["include_package"] != nil || fmt.Sprint(in["exclude_package"]) != fmt.Sprint([]string{feno}) {
+		t.Errorf("apps and sites: %v", in)
+	}
+}
+
+type measured struct {
+	mu sync.Mutex
+	ms map[int32]int32
+}
+
+func (m *measured) Measured(index, ms int32) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.ms[index] = ms
+}
+
+func (*measured) Speed(int32, float64, float64) {}
+
+func TestMegabits(t *testing.T) {
+	for text, want := range map[string]float64{"12.50Mbps": 12.5, "1.50Gbps": 1500, "500.00Kbps": 0.5, "": 0, "N/A": 0} {
+		if got := megabits(text); got != want {
+			t.Errorf("%q: %v", text, got)
+		}
+	}
+}
+
+func TestLatency(t *testing.T) {
+	vpn := newVPNServer(t)
+	xray := readDocument(mustJSON(xrayServer(vpn.port, "x"))).Servers[0]
+	broken := (&Server{Name: "broken"}).setOutbound(object{"type": "vless", "server": "a", "server_port": 1, "uuid": "x", "flow": "nonsense"})
+	servers := []*Server{socksServer(vpn.port), xray, socksServer(1), broken}
+	got := &measured{ms: map[int32]int32{}}
+	if err := Setup(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	// It has to work beside a connection.
+	p := &testPhone{}
+	p.engine = NewEngine(p)
+	if err := p.engine.Start(string(mustJSON(request{Server: socksServer(vpn.port), Port: freePort(t)}))); err != nil {
+		t.Fatal(err)
+	}
+	defer p.engine.Stop()
+	if ms, err := p.engine.Ping("http://192.0.2.1/generate_204", 3000); err != nil || ms < 1 {
+		t.Errorf("the connection itself: %d, %v", ms, err)
+	}
+	if err := NewServerTest().Latency(p, string(mustJSON(servers)), "http://192.0.2.1/generate_204", 3000, false, got); err != nil && err.Error() != "context canceled" {
+		t.Fatal(err)
+	}
+	if len(got.ms) != 4 || got.ms[0] < 1 || got.ms[1] < 1 || got.ms[2] != 0 || got.ms[3] != 0 {
+		t.Errorf("%v", got.ms)
+	}
+}
+
+func TestSubscription(t *testing.T) {
+	var headers http.Header
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		headers = r.Header
+		switch r.URL.Path {
+		case "/page":
+			_, _ = io.WriteString(w, "<!DOCTYPE html><html></html>")
+		case "/limit":
+			w.Header().Set("x-hwid-max-devices-reached", "true")
+		case "/away":
+			http.Redirect(w, r, "http://192.0.2.1/x", http.StatusFound)
+		case "/none":
+			w.WriteHeader(http.StatusNotFound)
+		default:
+			w.Header().Set("profile-title", "Имя")
+			w.Header().Set("subscription-userinfo", "upload=5; download=5; total=100; expire=0")
+			w.Header().Set("routing", "happ://routing/add/"+pack(object{"DirectSites": []string{"domain:a.ru"}}))
+			_, _ = io.WriteString(w, "trojan://p@a.example.com:443#1\n")
+		}
+	}))
+	defer server.Close()
+	fetch := func(path string) (a answer) {
+		a.document = &document{}
+		if err := json.Unmarshal([]byte(FetchSubscription(server.URL+path, `{"User-Agent":"FenOsa/1.1.0","x-hwid":"abc"}`, false)), &a); err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	if a := fetch("/"); a.Error != "" || len(a.Servers) != 1 || a.Total != 100 || a.Routing == nil || a.Title != "Имя" {
+		t.Errorf("%s", mustJSON(a))
+	}
+	if headers.Get("User-Agent") != "FenOsa/1.1.0" || headers.Get("x-hwid") != "abc" {
+		t.Errorf("%v", headers)
+	}
+	for _, path := range []string{"/page", "/limit", "/away", "/none"} {
+		if a := fetch(path); a.Error == "" || strings.Contains(a.Error, server.URL) || len(a.Servers) != 0 {
+			t.Errorf("%s: %q", path, a.Error)
+		}
+	}
+	if text := FetchSubscription("http://example.com/secret", "{}", false); !strings.Contains(text, "не защищена") || strings.Contains(text, "secret") {
+		t.Error(text)
+	}
+}
+
+func TestDownload(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "hello") }))
+	defer server.Close()
+	path := filepath.Join(t.TempDir(), "f")
+	const sha = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+	if err := Download(server.URL, path, sha, false, nil); err != nil {
+		t.Error(err)
+	}
+	if err := Download(server.URL, path, strings.Repeat("0", 64), false, nil); err == nil {
+		t.Error("a file with another checksum must not stay")
+	}
+}
