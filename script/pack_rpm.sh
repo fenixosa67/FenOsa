@@ -1,0 +1,133 @@
+#!/bin/bash
+set -e
+
+TAG="$1"
+ARCH="$2"
+
+RPM_VERSION="${TAG#v}"
+RPM_VERSION="${RPM_VERSION#V}"
+#RPM Version and Release fields both reject '-'
+RPM_VERSION="${RPM_VERSION//-/_}"
+
+# rpm and this project name arches differently from the amd64/arm64 used elsewhere.
+RPM_ARCH=$([[ "$ARCH" == "amd64" ]] && echo "x86_64" || echo "aarch64")
+
+SRC_DIR="$PWD/linux-$ARCH"
+DIST="$(cd "$(dirname "$0")/../dist/linux" && pwd)"
+[ -x "$SRC_DIR/fenosactl" ] || { echo "$SRC_DIR has no fenosactl" >&2; exit 1; }
+
+# Every library a packed ELF file links that the package does not carry, as the soname capability Fedora, RHEL and
+# openSUSE all provide under their own package names. glibc's libraries come with the floor below, and the GTK theme
+# plugin stays optional: Qt skips it where GTK is missing.
+DEPENDS="Requires: ca-certificates"
+for lib in $( (find "$SRC_DIR" -type f ! -name FenOsa.debug ! -name libqgtk3.so -exec readelf -d -W {} + 2>/dev/null || true) \
+    | sed -n 's/.*(NEEDED).*\[\(.*\)\]$/\1/p' | sort -u); do
+    case "$lib" in ld-linux* | libc.so.* | libm.so.* | libdl.so.* | libpthread.so.* | librt.so.* | libresolv.so.* | libutil.so.*) continue ;; esac
+    [ -e "$SRC_DIR/usr/lib/$lib" ] || DEPENDS+=$'\n'"Requires: $lib()(64bit)"
+done
+
+# AutoReqProv is off, so the glibc floor comes from the highest GLIBC_ symbol version any packed ELF file needs (readelf
+# skips the rest).
+GLIBC_NEED=$( (find "$SRC_DIR" -type f ! -name FenOsa.debug -exec readelf -V -W {} + 2>/dev/null || true) \
+    | { grep -o 'GLIBC_[0-9][0-9.]*' || true; } | sed 's/^GLIBC_//' | sort -Vu | tail -n1)
+if [ -n "$GLIBC_NEED" ]; then
+    DEPENDS="Requires: glibc >= $GLIBC_NEED
+$DEPENDS"
+fi
+
+# Private work dir so pack_release.sh can build every package concurrently.
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+mkdir -p "$WORK"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS}
+
+cat >"$WORK/FenOsa.desktop" <<-EOF
+[Desktop Entry]
+Name=FenOsa
+Comment=Qt based cross-platform GUI proxy configuration manager (backend: sing-box)
+Exec=sh -c "PATH=/opt/FenOsa:\$PATH /opt/FenOsa/FenOsa -appdata"
+Icon=/opt/FenOsa/FenOsa.png
+Terminal=false
+Type=Application
+Categories=Network;Application;
+EOF
+
+# Scriptlets: POSIX sh, never fail the transaction, never enable or start fenosa.service or fenosa-web.service, and
+# touch systemd only when it is running (not in a chroot or container). On upgrade the new %post runs after the new
+# files are in place.
+cat >"$WORK/FenOsa.spec" <<-EOF
+Name: fenosa
+Version: ${RPM_VERSION}
+Release: 1
+Summary: Qt based cross-platform GUI proxy configuration manager (backend: sing-box)
+License: GPL-3.0-or-later
+# rpm's own dependency generator couldn't be trusted when packing the other arch; the script lists them instead.
+AutoReqProv: no
+%define debug_package %{nil}
+%define __os_install_post %{nil}
+${DEPENDS}
+Requires(post): desktop-file-utils
+Requires(postun): desktop-file-utils
+
+%description
+Qt based cross-platform GUI proxy configuration manager (backend: sing-box).
+
+%install
+rm -rf %{buildroot}
+mkdir -p %{buildroot}/opt/FenOsa
+cp -a ${SRC_DIR}/. %{buildroot}/opt/FenOsa/
+rm -f %{buildroot}/opt/FenOsa/FenOsa.debug
+mkdir -p %{buildroot}/usr/share/applications
+cp ${WORK}/FenOsa.desktop %{buildroot}/usr/share/applications/FenOsa.desktop
+mkdir -p %{buildroot}/usr/bin
+ln -s /opt/FenOsa/fenosactl %{buildroot}/usr/bin/fenosactl
+mkdir -p %{buildroot}/usr/lib/systemd/system %{buildroot}/etc/fenosa
+install -m 0644 ${DIST}/fenosa.service %{buildroot}/usr/lib/systemd/system/fenosa.service
+install -m 0644 ${DIST}/fenosa-web.service %{buildroot}/usr/lib/systemd/system/fenosa-web.service
+install -m 0644 ${DIST}/fenosa.env %{buildroot}/etc/fenosa/fenosa.env
+install -m 0644 ${DIST}/fenosa-web.env %{buildroot}/etc/fenosa/web.env
+
+%files
+/opt/FenOsa
+/usr/bin/fenosactl
+/usr/share/applications/FenOsa.desktop
+/usr/lib/systemd/system/fenosa.service
+/usr/lib/systemd/system/fenosa-web.service
+%dir /etc/fenosa
+%config(noreplace) /etc/fenosa/fenosa.env
+%config(noreplace) /etc/fenosa/web.env
+
+%post
+update-desktop-database >/dev/null 2>&1 || :
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || :
+    if [ "\$1" -gt 1 ]; then
+        systemctl try-restart fenosa.service fenosa-web.service >/dev/null 2>&1 || :
+    fi
+fi
+
+%preun
+if [ "\$1" -eq 0 ]; then
+    if [ -d /run/systemd/system ]; then
+        systemctl stop fenosa-web.service fenosa.service >/dev/null 2>&1 || :
+    fi
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --no-reload disable fenosa-web.service >/dev/null 2>&1 || :
+        systemctl --no-reload disable fenosa.service >/dev/null 2>&1 || :
+    fi
+fi
+
+%postun
+update-desktop-database >/dev/null 2>&1 || :
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || :
+fi
+EOF
+
+# zstd -19, which RHEL 8's rpm reads too; T0 lets rpm use one worker per core.
+rpmbuild -bb \
+  --define "_topdir $WORK" \
+  --define "_binary_payload w19T0.zstdio" \
+  --target "$RPM_ARCH" \
+  "$WORK/FenOsa.spec"
+
+mv "$WORK/RPMS/$RPM_ARCH/fenosa-${RPM_VERSION}-1.${RPM_ARCH}.rpm" "FenOsa-$TAG-fedora-$ARCH.rpm"

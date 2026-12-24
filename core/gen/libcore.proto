@@ -1,0 +1,485 @@
+// FenOsa · 2026-12-23 · GPL-3.0
+//
+// What the program and its core say to each other. A call is a frame with the name of the method and one message
+// (internal/rpc on this side, src/api/RPC.cpp on the other). Both sides ship together, but a number that was once in
+// use is not given to another field.
+
+syntax = "proto2";
+
+package libcore;
+option go_package = "./;gen";
+
+service LibcoreService {
+  // The connection
+  rpc Start(LoadConfigReq) returns (ErrorResp);
+  rpc Stop(EmptyReq) returns (ErrorResp);
+  rpc CheckConfig(LoadConfigReq) returns (ErrorResp);
+
+  // What passes through it
+  rpc QueryStats(EmptyReq) returns (QueryStatsResp);
+  rpc QueryConnections(QueryConnectionsReq) returns (QueryConnectionsResp);
+  rpc CloseConnections(CloseConnectionsRequest) returns (CloseConnectionsResponse);
+  rpc QueryAutoSelectors(EmptyReq) returns (QueryAutoSelectorsResponse);
+  rpc UpdateRuleSets(EmptyReq) returns (UpdateRuleSetsResponse);
+
+  // Signing in to OpenVPN and OpenConnect
+  rpc QueryVPNStatus(VPNStatusRequest) returns (VPNStatusResponse);
+  rpc SubmitVPNChallenge(SubmitVPNChallengeRequest) returns (ErrorResp);
+  rpc CancelVPNChallenge(SubmitVPNChallengeRequest) returns (ErrorResp);
+
+  // Tests of servers. Each answers when everything is done; its Query method hands out what is ready before that.
+  rpc Test(TestReq) returns (TestResp);
+  rpc QueryURLTest(EmptyReq) returns (QueryURLTestResponse);
+  rpc IPTest(IPTestRequest) returns (IPTestResp);
+  rpc QueryIPTest(EmptyReq) returns (QueryIPTestResponse);
+  rpc SpeedTest(SpeedTestRequest) returns (SpeedTestResponse);
+  rpc QuerySpeedTest(EmptyReq) returns (QuerySpeedTestResponse);
+  rpc StopTest(EmptyReq) returns (EmptyResp);
+
+  // This computer
+  rpc IsPrivileged(EmptyReq) returns (IsPrivilegedResponse);
+  rpc GetDefaultInterface(EmptyReq) returns (GetDefaultInterfaceResponse);
+  rpc ListProcesses(EmptyReq) returns (ListProcessesResponse);
+
+  // Making keys
+  rpc WarpRegister(WarpRegisterRequest) returns (WarpRegisterResponse);
+  rpc GenQuicSignature(GenQuicSignatureRequest) returns (GenQuicSignatureResponse);
+}
+
+message EmptyReq {}
+
+message EmptyResp {}
+
+// An empty error means that it went well.
+message ErrorResp {
+  optional string error = 1 [default = ""];
+}
+
+// ---- The connection ----
+
+message LoadConfigReq {
+  optional string core_config = 1 [default = ""];
+  optional bool disable_stats = 2 [default = false];
+
+  // A program that runs beside the core, such as one for a protocol that the core does not speak.
+  optional bool need_extra_process = 3 [default = false];
+  optional string extra_process_path = 4 [default = ""];
+  optional string extra_process_args = 5 [default = ""];
+  optional string extra_process_conf = 6 [default = ""];
+  optional bool extra_no_out = 8 [default = false];
+
+  optional string tun_ipv4_cidr = 11 [default = ""];
+
+  optional bool need_xray = 9 [default = false];
+  optional string xray_config = 10 [default = ""];
+  // How Xray looks up names, e.g. "UseIP". It then asks the "dns-direct" server of the box; when this is empty, it asks
+  // the system.
+  optional string xray_outbound_dns_strategy = 13 [default = ""];
+  // Starts Xray only when the box connects to one of its ports. An auto selector may hold servers of Xray that are
+  // tested once in a while and not used otherwise.
+  optional bool xray_lazy_start = 14 [default = false];
+  // Such an Xray ends after this many seconds without traffic. With 0 it stays.
+  optional int32 xray_idle_seconds = 15 [default = 0];
+  // Complete configurations of servers that bring their own. Each runs in an Xray of its own, behind a socks outbound of
+  // core_config.
+  repeated string xray_full_configs = 16;
+  // The same as xray_idle_seconds, for these.
+  optional int32 xray_full_idle_seconds = 17 [default = 0];
+
+  reserved 7, 12;
+}
+
+// ---- What passes through it ----
+
+// Bytes since the last question, by the tag of the outbound.
+message QueryStatsResp {
+  map<string, int64> ups = 1;
+  map<string, int64> downs = 2;
+}
+
+message QueryConnectionsReq {
+  // closed_seq of the answer before; 0 asks for all closed connections that the core remembers.
+  optional uint64 closed_after = 1 [default = 0];
+}
+
+// The core remembers a closed connection for about ten seconds, so that its last bytes are not lost between two
+// questions. One that closes while the core answers is in neither list, and comes with the next answer. The same one can
+// come twice.
+message QueryConnectionsResp {
+  repeated ConnectionMetaData active = 1;
+  repeated ConnectionMetaData closed = 2;
+  optional uint64 closed_seq = 3 [default = 0];
+}
+
+message ConnectionMetaData {
+  optional string id = 1 [default = ""];
+  optional int64 created_at = 2 [default = 0];
+  optional int64 closed_at = 13 [default = 0]; // 0 while it is open
+  optional int64 upload = 3 [default = 0];
+  optional int64 download = 4 [default = 0];
+  optional string outbound = 5 [default = ""];
+  repeated string chain = 12; // all outbounds that it passes
+  optional string network = 6 [default = ""];
+  optional string source = 14 [default = ""]; // address and port, when known
+  optional string dest = 7 [default = ""];
+  optional string protocol = 8 [default = ""];
+  optional string domain = 9 [default = ""];
+  optional string process = 10 [default = ""]; // the name of the file
+  optional string process_path = 11 [default = ""];
+  optional string rule = 15 [default = ""]; // as sing-box writes it; empty when no rule matched
+  optional string rule_item = 16 [default = ""]; // the part that matched, e.g. "domain_suffix=github.com"
+}
+
+// Connections that are closed already do no harm here.
+message CloseConnectionsRequest {
+  repeated string ids = 1;
+}
+
+message CloseConnectionsResponse {
+  optional int32 closed = 1 [default = 0];
+  optional string error = 2 [default = ""];
+}
+
+// Asking for this changes nothing in the core, unlike QueryStats.
+message QueryAutoSelectorsResponse {
+  repeated AutoSelectorStatus groups = 1;
+}
+
+message AutoSelectorStatus {
+  optional string tag = 1 [default = ""];
+  optional string phase = 2 [default = ""]; // starting, probing, ready or suspended
+
+  optional string selected = 3 [default = ""];
+  optional string selected_udp = 4 [default = ""];
+  optional string pinned = 21 [default = ""]; // chosen by hand; it is not the selected one while it does not work
+  optional int64 last_switch_ms = 18 [default = 0];
+  optional string last_switch_reason = 19 [default = ""];
+
+  optional string strategy = 22 [default = ""]; // latency or priority
+  // What a better tier has to pass before the group returns to it.
+  optional int32 failback_checks = 23 [default = 0];
+  optional int64 failback_delay_ms = 24 [default = 0];
+  optional bool balance = 5 [default = false];
+  optional string balance_mode = 6 [default = ""];
+  // The real connections count too, not only the checks. The sites are those that some member has answered for.
+  optional bool passive = 25 [default = false];
+  optional int32 sites_remembered = 26 [default = 0];
+
+  // This computer has no network, so the checks rest. What they said about the members no longer holds.
+  optional bool suspended = 7 [default = false];
+  optional int64 suspended_since_ms = 8 [default = 0];
+
+  optional int32 members_total = 9 [default = 0];
+  optional int32 members_probed = 10 [default = 0];
+  optional int32 members_alive = 11 [default = 0];
+  optional int32 members_qualified = 12 [default = 0];
+  optional int32 members_cooldown = 13 [default = 0];
+  optional int32 probes_in_flight = 14 [default = 0];
+  optional int32 rounds_completed = 15 [default = 0];
+  optional int64 last_round_ms = 16 [default = 0];
+  optional int64 next_round_ms = 17 [default = 0];
+  repeated AutoSelectorMember members = 20;
+}
+
+// Moments are milliseconds since 1970, and 0 when there was none.
+message AutoSelectorMember {
+  optional string tag = 1 [default = ""];
+  optional int32 rank = 2 [default = 0];
+  optional int32 priority = 21 [default = 0]; // the tier, from 0 on
+  optional string state = 3 [default = ""]; // ok, degraded, suspect, untested, dead or cooldown
+  optional bool selected = 4 [default = false];
+  optional bool selected_udp = 5 [default = false];
+  optional bool qualified = 6 [default = false];
+  optional bool active = 7 [default = false]; // checked more often than the others
+
+  optional int32 average_ms = 8 [default = 0];
+  optional int32 deviation_ms = 9 [default = 0];
+  optional int32 min_ms = 10 [default = 0];
+  optional int32 max_ms = 11 [default = 0];
+  optional int32 samples = 12 [default = 0];
+
+  optional int32 probes = 14 [default = 0];
+  optional int32 failures = 13 [default = 0];
+  optional int32 streak = 22 [default = 0]; // good checks since the last bad one
+  optional int32 dial_total = 15 [default = 0];
+  optional int32 dial_fail = 16 [default = 0];
+  optional int64 last_ok_ms = 17 [default = 0];
+  optional int64 last_probe_ms = 18 [default = 0];
+  optional int64 last_failure_ms = 23 [default = 0];
+  optional int64 cooldown_until_ms = 19 [default = 0];
+  optional string last_error = 20 [default = ""];
+
+  // From the real connections: how long the first byte takes on average, and how many were answered. Older ones weigh
+  // less in the recent numbers; those decide whether the member is a suspect, which is not chosen for a while.
+  optional int32 first_byte_ms = 24 [default = 0];
+  optional int32 passive_answered = 25 [default = 0];
+  optional int32 passive_failed = 26 [default = 0];
+  optional int32 recent_answered = 27 [default = 0];
+  optional int32 recent_failed = 28 [default = 0];
+  optional int64 suspect_until_ms = 29 [default = 0];
+}
+
+message UpdateRuleSetsResponse {
+  optional int32 updated = 1 [default = 0];
+  optional string error = 2 [default = ""];
+}
+
+// ---- Signing in ----
+
+message VPNStatusRequest {
+  repeated string endpoint_tags = 1;
+  optional int32 timeout_ms = 2 [default = 0]; // how long to wait for a tunnel that is on its way
+}
+
+message VPNStatusResponse {
+  repeated VPNEndpointStatus results = 1;
+}
+
+message VPNEndpointStatus {
+  optional string tag = 1 [default = ""];
+  optional string state = 2 [default = ""]; // connecting, auth-pending, connected or error
+  optional string error = 3 [default = ""];
+  optional bool auth_failed = 17 [default = false]; // error says that the name or the password is wrong
+  optional VPNChallenge challenge = 16;
+
+  // Known once the tunnel is up.
+  optional bool connected = 4 [default = false];
+  optional int64 connected_since = 9 [default = 0];
+  optional string server = 10 [default = ""];
+  optional string network = 11 [default = ""]; // OpenConnect: its transport
+  optional string cipher = 15 [default = ""]; // OpenVPN only
+  optional int32 mtu = 8 [default = 0];
+  repeated string ipv4 = 5;
+  repeated string ipv6 = 6;
+  repeated string dns = 7;
+  // What a rule with "preferred_by" sends into this tunnel.
+  repeated string routes = 12;
+  repeated string excluded_routes = 13;
+  repeated string search_domains = 14;
+}
+
+// A question to the user. The tunnel waits until it is answered or cancelled.
+message VPNChallenge {
+  optional string endpoint_tag = 1 [default = ""];
+  optional string id = 2 [default = ""];
+  // OpenVPN: credentials, secret, message or open-url. OpenConnect: form or browser.
+  optional string kind = 3 [default = ""];
+  optional string username = 4 [default = ""];
+  optional string message = 5 [default = ""];
+  optional string banner = 6 [default = ""];
+  optional string error = 7 [default = ""];
+  optional string url = 8 [default = ""];
+  optional bool echo = 9 [default = false]; // the answer may be shown while it is typed
+  optional int64 deadline = 10 [default = 0];
+  repeated VPNChallengeField fields = 11;
+}
+
+message VPNChallengeField {
+  optional string submission_key = 1 [default = ""];
+  optional string name = 2 [default = ""];
+  optional string label = 3 [default = ""];
+  optional string kind = 4 [default = ""]; // text, password or select
+  optional string value = 5 [default = ""];
+  repeated VPNChallengeChoice options = 6;
+}
+
+message VPNChallengeChoice {
+  optional string value = 1 [default = ""];
+  optional string label = 2 [default = ""];
+}
+
+message SubmitVPNChallengeRequest {
+  optional string endpoint_tag = 1 [default = ""];
+  optional string challenge_id = 2 [default = ""];
+  // For OpenVPN
+  optional string username = 3 [default = ""];
+  optional string password = 4 [default = ""];
+  optional string secret = 5 [default = ""];
+  // For OpenConnect, by submission_key
+  map<string, string> form_values = 6;
+}
+
+// ---- Tests ----
+
+message TestReq {
+  optional string config = 1 [default = ""];
+  repeated string outbound_tags = 2;
+  optional bool use_default_outbound = 3 [default = false];
+  optional bool test_current = 5 [default = false]; // the running connection, and not config
+  optional string url = 4 [default = ""];
+  optional int32 max_concurrency = 6 [default = 0];
+  optional int32 test_timeout_ms = 7 [default = 0];
+  // VPN endpoints to describe when their test fails, because the box is gone after the answer.
+  repeated string vpn_endpoint_tags = 11;
+
+  // As in LoadConfigReq. While a Tun is on, the system's own lookups go through that.
+  optional bool need_xray = 8 [default = false];
+  optional string xray_config = 9 [default = ""];
+  repeated string xray_full_configs = 10;
+  optional string xray_outbound_dns_strategy = 14 [default = ""];
+
+  reserved 12, 13;
+}
+
+message TestResp {
+  repeated URLTestResp results = 1;
+  repeated VPNEndpointStatus vpn_status = 2;
+}
+
+message QueryURLTestResponse {
+  repeated URLTestResp results = 1;
+}
+
+message URLTestResp {
+  optional string outbound_tag = 1 [default = ""];
+  optional int32 latency_ms = 2 [default = 0];
+  optional string error = 3 [default = ""];
+  optional bool inconclusive = 4 [default = false]; // the network of this computer failed, not the server
+
+  reserved 5;
+}
+
+message IPTestRequest {
+  optional string config = 1 [default = ""];
+  repeated string outbound_tags = 2;
+  optional bool use_default_outbound = 3 [default = false];
+  optional int32 max_concurrency = 4 [default = 0];
+  optional int32 test_timeout_ms = 5 [default = 0];
+  // The service to ask: ip2location, ip-api, ipwho, ipinfo, ipapi-co, freeipapi or cloudflare. With "auto" or nothing,
+  // several of them are asked in turn until one answers.
+  optional string provider = 11 [default = ""];
+
+  // As in TestReq
+  optional bool need_xray = 6 [default = false];
+  optional string xray_config = 7 [default = ""];
+  repeated string xray_full_configs = 8;
+  optional string xray_outbound_dns_strategy = 10 [default = ""];
+
+  reserved 9;
+}
+
+message IPTestResp {
+  repeated IPTestRes results = 1;
+}
+
+message QueryIPTestResponse {
+  repeated IPTestRes results = 1;
+}
+
+message IPTestRes {
+  optional string outbound_tag = 1 [default = ""];
+  optional string ip = 2 [default = ""];
+  optional string country_code = 3 [default = ""];
+  optional string error = 4 [default = ""];
+}
+
+message SpeedTestRequest {
+  optional string config = 1 [default = ""];
+  repeated string outbound_tags = 2;
+  optional bool test_current = 3 [default = false];
+  optional bool use_default_outbound = 4 [default = false];
+  optional bool test_download = 5 [default = false];
+  optional bool test_upload = 6 [default = false];
+  // Loads one address, without looking for a server of Speedtest.
+  optional bool simple_download = 7 [default = false];
+  optional string simple_download_addr = 8 [default = ""];
+  optional int32 timeout_ms = 9 [default = 0];
+
+  // As in TestReq
+  optional bool need_xray = 12 [default = false];
+  optional string xray_config = 13 [default = ""];
+  repeated string xray_full_configs = 14;
+  optional string xray_outbound_dns_strategy = 16 [default = ""];
+
+  reserved 10, 11, 15;
+}
+
+message SpeedTestResponse {
+  repeated SpeedTestResult results = 1;
+}
+
+message QuerySpeedTestResponse {
+  optional SpeedTestResult result = 1;
+  optional bool is_running = 2 [default = false];
+}
+
+message SpeedTestResult {
+  optional string outbound_tag = 4 [default = ""];
+  optional string error = 5 [default = ""];
+  optional bool cancelled = 8 [default = false];
+  optional string dl_speed = 1 [default = ""];
+  optional string ul_speed = 2 [default = ""];
+  optional int64 dl_bytes = 9 [default = 0]; // the test costs traffic, which is counted for the server
+  optional int64 ul_bytes = 10 [default = 0];
+  optional int32 latency = 3 [default = 0];
+  optional string server_name = 6 [default = ""];
+  optional string server_country = 7 [default = ""];
+}
+
+// ---- This computer ----
+
+message IsPrivilegedResponse {
+  optional bool has_privilege = 1 [default = false];
+  // Linux: /dev/net/tun can be opened, and the core holds CAP_NET_ADMIN. Not set on other systems.
+  optional bool tun_device = 2;
+  optional bool net_admin = 3;
+  // Linux and macOS: the core may write firewall rules, for which it has to be root. Not set on Windows.
+  optional bool kill_switch_privilege = 4;
+  optional string detail = 5; // the first thing that is missing
+  optional int32 core_pid = 6; // on Windows an elevated core is not the process that the program has started
+}
+
+message GetDefaultInterfaceResponse {
+  optional string name = 1 [default = ""];
+  optional int32 index = 2 [default = 0];
+}
+
+message ListProcessesResponse {
+  repeated ProcessEntry processes = 1;
+  optional string error = 2 [default = ""];
+}
+
+// The name and the path are spelled as the rules with process_name and process_path compare them. The path is empty when
+// the core may not read it.
+message ProcessEntry {
+  optional uint32 pid = 1 [default = 0];
+  optional string name = 2 [default = ""];
+  optional string path = 3 [default = ""];
+  // Windows: the title of a service inside svchost. The name and the path are those of its library then.
+  optional string service = 4 [default = ""];
+}
+
+// ---- Making keys ----
+
+message WarpRegisterRequest {
+  optional string tunnel_type = 1 [default = ""]; // wireguard or masque
+  optional string proxy = 2 [default = ""]; // http://user:password@host:port, or nothing
+  repeated string api_hosts = 3; // tried one after the other; Cloudflare's own when there are none
+  // Without a proxy only.
+  optional bool tls_fragment = 4 [default = false];
+  optional bool tls_record_fragment = 5 [default = false];
+  optional string tls_fragment_fallback_delay = 6 [default = ""]; // as Go writes it; 500ms when empty
+}
+
+message WarpRegisterResponse {
+  optional string error = 1 [default = ""];
+  optional string device_id = 2 [default = ""];
+  optional string token = 3 [default = ""];
+  optional string license = 4 [default = ""];
+  optional string ipv4 = 5 [default = ""];
+  optional string ipv6 = 6 [default = ""];
+  // In Base64. WireGuard: the keys as they are. MASQUE: SEC 1 for the private key and SPKI for the public one, in DER.
+  optional string private_key = 7 [default = ""];
+  optional string peer_public_key = 8 [default = ""];
+  optional string endpoint = 9 [default = ""]; // host:port
+  repeated int32 reserved = 10; // the three bytes that WireGuard sends to Cloudflare as the client's number
+}
+
+message GenQuicSignatureRequest {
+  optional string domain = 1 [default = ""];
+}
+
+message GenQuicSignatureResponse {
+  optional string error = 1 [default = ""];
+  repeated string packets = 2; // I1, I2 and so on of AmneziaWG
+}

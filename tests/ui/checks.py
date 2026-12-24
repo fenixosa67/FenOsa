@@ -1,0 +1,1034 @@
+# FenOsa · 2026-12-22 · GPL-3.0
+"""Checks of a whole built FenOsa, see TESTING.md.  python checks.py <FenOsa executable> [name of a check ...] [--jobs N]"""
+import atexit, base64, concurrent.futures, json, os, re, shutil, signal, socket, sqlite3, subprocess, sys, tempfile, threading, time, traceback
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from harness import App, Fixtures, Processes, change_settings, children_of, link, memory_mb, remove, through  # noqa: E402
+
+CHECKS = {}
+KEYS = {"url": "test_url", "timeout": "url_test_timeout_ms", "parallel": "test_concurrent", "speed": "speed_test_timeout_ms",
+        "auto": "sub_auto_update", "respect": "sub_respect_server_interval"}
+OPTIONS = "Проверки и обновления"
+
+
+def check(function):
+    CHECKS[function.__name__] = function
+    return function
+
+
+class Case:
+    """One check: its own local servers, data folder and list of results."""
+    template = None
+    template_lock = threading.Lock()
+
+    def __init__(self, exe):
+        self.exe, self.fx, self.notes, self.failures, self.folders, self.apps = exe, Fixtures(), [], [], [], []
+
+    def expect(self, ok, what):
+        (self.notes if ok else self.failures).append(what)
+        return ok
+
+    def note(self, text):
+        self.notes.append(text)
+
+    def data(self, **settings):
+        """A data folder with a fresh database that never touches the system proxy (mode "only the port")."""
+        with Case.template_lock:
+            if Case.template is None:
+                app = App(self.exe)
+                app.wait(a11y="Вставьте ссылку на подписку")
+                time.sleep(1)
+                app.kill()
+                Case.template = app.data
+                atexit.register(remove, app.data)
+        folder = tempfile.mkdtemp(prefix="fenosa-test-")
+        shutil.copytree(Case.template, folder, dirs_exist_ok=True)
+        change_settings(folder, **{"fenosa_mode": 2, "system_proxy_enabled": "false", "fenosa_https_only": "false",
+                                   # Its list comes from the internet, the local servers do not go there.
+                                   "adblock_enable": "false",
+                                   # Several copies run at once: each listens on ports of its own.
+                                   "inbound_socks_port": free_port(), "core_dns_in_port": free_port(),
+                                   "test_url": self.fx.url("/generate_204"), **settings})
+        self.folders.append(folder)
+        return folder
+
+    def start(self, folder, *args, **kw):
+        app = App(self.exe, folder, args, **kw)
+        self.apps.append(app)
+        app.wait(30, cls="Fenosa::NavButton", text="Настройки")
+        # The guard for the owner's computer: never the system proxy, never Tun.
+        assert app.setting("fenosa_mode") == "2", "the test must not use the system proxy"
+        return app
+
+    def subscribe(self, app, name, title=None, links=None, headers=None):
+        if links is not None:
+            self.fx.subscriptions[name] = (links, {"profile-title": "base64:" + base64.b64encode((title or name).encode()).decode(), **(headers or {})})
+        if app.find(a11y="Вставьте ссылку на подписку"):
+            app.type(self.fx.url("/sub/" + name), a11y="Вставьте ссылку на подписку")
+            app.click(cls="Fenosa::PillButton", text="Вручную")
+        else:
+            app.click(cls="Fenosa::PillButton", text="Добавить")
+        app.type(self.fx.url("/sub/" + name), cls="QLineEdit", a11y="Ссылка или ключ от провайдера")
+        app.click(cls="QPushButton", name="primary")
+        app.until(lambda: self.fx.times("/sub/" + name), what="the subscription is requested")
+        count = len(self.fx.subscriptions[name][0])
+        app.until(lambda: app.find(name="servers") and app.rows(limit=0)["count"] == count, 60, f"{count} servers are listed")
+
+    def close(self):
+        for app in self.apps:
+            app.kill()
+        for folder in self.folders:
+            for where, _, files in os.walk(folder):
+                for name in files:
+                    if name.endswith(".log") or name == "headless.txt":
+                        with open(os.path.join(where, name), encoding="utf-8", errors="replace") as log:
+                            self.failures += [f"in {name}: {line.strip()[:300]}" for line in log if "DB error" in line or "notice: Database error" in line]
+            remove(folder)
+
+
+# The button of a question that means yes.
+YES = {"cls": "QPushButton", "name": "primary", "in": "Fenosa::Question"}
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def names(app, limit=20):
+    return [row["display"] for row in app.rows(limit)["rows"]]
+
+
+def groups(app):
+    with app.database() as db:
+        return {name: dict(id=i, updated=u, skip=s, options=json.loads(o), url=url) for i, name, u, s, o, url in db.execute(
+            "SELECT id, name, sub_last_update, skip_auto_update, sub_options_json, url FROM groups WHERE url <> ''")}
+
+
+def edit_group(folder, name, **values):
+    db = sqlite3.connect(next(os.path.join(d, "fenosa.db") for d, _, files in os.walk(folder) if "fenosa.db" in files))
+    with db:
+        for column, value in values.items():
+            assert db.execute(f"UPDATE groups SET {column} = ? WHERE name = ?", (value, name)).rowcount == 1
+    db.close()
+
+
+def options_dialog(app):
+    app.click(cls="Fenosa::NavButton", text="Настройки")
+    app.click(name="probeOptions")
+    app.wait(cls="QDialog", window=OPTIONS)
+    read = lambda name: app.text(cls="QLineEdit", a11y=name)
+    return {"url": read("Адрес для проверки"), "timeout": read("Ждать ответ, мс"), "parallel": read("Серверов одновременно"),
+            "speed": read("Таймаут замера скорости, мс"), "minutes": read("Интервал автообновления в минутах"),
+            "auto": app.wait(cls="QCheckBox", text="Обновлять все подписки автоматически")["checked"],
+            "respect": app.wait(cls="QCheckBox", text="Учитывать интервал, который сообщает провайдер")["checked"]}
+
+
+def stop(app, timeout=30):
+    """An ordinary exit through the program's own command."""
+    app.send("action", name="quit")
+    return app.wait_exit(timeout)
+
+
+@check
+def options(t):
+    """1. The dialog "Проверки и обновления": values, limits, saving, a restart."""
+    folder = t.data(test_url="http://cp.cloudflare.com/")
+    app = t.start(folder)
+    shown = options_dialog(app)
+    t.expect(shown == {"url": "http://cp.cloudflare.com/", "timeout": "5000", "parallel": "10", "speed": "5000", "minutes": "5",
+                       "auto": True, "respect": False}, f"values of a new database: {shown}")
+    t.expect(bool(app.find(cls="QLabel", text="HTTP GET через сервер")), "the method shown is HTTP GET through the server")
+    save = dict(cls="QPushButton", text="Сохранить")
+    for bad in ("", "example.com", "ftp://example.com/", "http://", "http://user:pass@example.com/", "http://exa mple.com/"):
+        app.type(bad, a11y="Адрес для проверки")
+        app.click(**save)
+        refused = bool(app.find(cls="QDialog", window=OPTIONS)) and bool(app.find(cls="QLabel", has="Введите полный адрес"))
+        if not t.expect(refused and app.setting("test_url") == "http://cp.cloudflare.com/", f"the address {bad!r} is refused"):
+            if not app.find(cls="QDialog", window=OPTIONS):
+                options_dialog(app)
+    app.type("https://example.com/check?x=1", a11y="Адрес для проверки")
+    for field, bad, message in (("Ждать ответ, мс", "", "0 до 60"), ("Серверов одновременно", "", "0 до 499"),
+                                ("Таймаут замера скорости, мс", "0", "от 1 до"), ("Интервал автообновления в минутах", "4", "от 5 до")):
+        good = app.text(a11y=field)
+        app.type(bad, a11y=field)
+        app.click(**save)
+        t.expect(bool(app.find(cls="QLabel", has=message)), f"{field}: {bad!r} is refused")
+        app.type(good, a11y=field)
+    app.type("0", a11y="Ждать ответ, мс")
+    app.type("0", a11y="Серверов одновременно")
+    app.type("7000", a11y="Таймаут замера скорости, мс")
+    app.type("45", a11y="Интервал автообновления в минутах")
+    app.click(cls="QCheckBox", text="Учитывать интервал, который сообщает провайдер")
+    app.click(**save)
+    app.gone(cls="QDialog", window=OPTIONS)
+    stored = {k: app.setting(v) for k, v in KEYS.items()}
+    t.expect(stored["url"] == "https://example.com/check?x=1" and stored["timeout"] == "0" and stored["parallel"] == "0" and
+             stored["speed"] == "7000" and stored["auto"] == "45" and stored["respect"] in ("1", "true"), f"saved: {stored}")
+    t.expect(stop(app) == 0, "exit code 0")
+    app = t.start(folder)
+    again = options_dialog(app)
+    t.expect(again == {"url": "https://example.com/check?x=1", "timeout": "0", "parallel": "0", "speed": "7000", "minutes": "45",
+                       "auto": True, "respect": True}, f"after a restart: {again}")
+    app.click(cls="QCheckBox", text="Обновлять все подписки автоматически")
+    app.click(**save)
+    app.gone(cls="QDialog", window=OPTIONS)
+    t.expect(app.setting("sub_auto_update") == "-45", "switched off, the interval is remembered")
+    again = options_dialog(app)
+    t.expect(not again["auto"] and again["minutes"] == "45", "the switch is off in a reopened dialog")
+    app.click(cls="QPushButton", text="По умолчанию")
+    app.click(cls="QPushButton", text="Отмена")
+    app.gone(cls="QDialog", window=OPTIONS)
+    t.expect(app.setting("sub_auto_update") == "-45", "Cancel saves nothing")
+
+
+@check
+def migration(t):
+    """2. A clean database updates every 5 minutes; the old default -30 becomes 5, other values stay."""
+    folder = t.data()
+    app = t.start(folder)
+    t.expect(app.setting("sub_auto_update") == "5", "a clean database: 5 minutes")
+    app.kill()
+    for before, after in (("-30", "5"), ("-45", "-45"), ("60", "60")):
+        # As left by a version from before the migration: without its mark.
+        change_settings(folder, sub_auto_update=before)
+        db = sqlite3.connect(os.path.join(folder, "config", "fenosa.db"))
+        with db:
+            assert db.execute("DELETE FROM markers WHERE key = 'migration.sub_auto_update_5m'").rowcount == 1
+        db.close()
+        app = t.start(folder)
+        t.expect(app.setting("sub_auto_update") == after, f"{before} becomes {app.setting('sub_auto_update')}")
+        app.kill()
+
+
+@check
+def auto_update(t):
+    """2. Two subscriptions with their own schedules, the provider's interval, a clock that was set back."""
+    port = t.fx.server()
+    folder = t.data()
+    app = t.start(folder)
+    for i in range(1, 6):
+        t.subscribe(app, f"s{i}", f"Подписка-{i}", [link(port, f"Сервер {i}")], {"profile-update-interval": "12"} if i == 3 else None)
+    listed = groups(app)
+    t.expect(len(listed) == 5, f"five subscriptions: {sorted(listed)}")
+    app.kill()
+    now = int(time.time())
+    edit_group(folder, "Подписка-1", sub_last_update=now - 6 * 60)                        # the common 5 minutes: due
+    edit_group(folder, "Подписка-2", sub_last_update=now - 6 * 60, sub_options_json=json.dumps({"update_interval": 60}))  # hourly: not due
+    edit_group(folder, "Подписка-3", sub_last_update=now - 6 * 60)                        # the provider asks for 12 hours
+    edit_group(folder, "Подписка-4", sub_last_update=now - 6 * 60, skip_auto_update=1)    # switched off
+    edit_group(folder, "Подписка-5", sub_last_update=now + 86400)                         # the clock was a day ahead then
+    change_settings(folder, sub_respect_server_interval="true")
+    t.fx.hits.clear()
+    app = t.start(folder)
+    app.until(lambda: t.fx.times("/sub/s1"), 80, "the due subscription is updated")
+    t.note(f"first automatic update {t.fx.hits['/sub/s1'][0] - app.started:.0f} s after the start")
+    time.sleep(8)
+    t.expect(not t.fx.times("/sub/s2"), "an hourly subscription is not touched after 6 minutes")
+    t.expect(not t.fx.times("/sub/s3"), "the provider's 12 hours are respected")
+    t.expect(not t.fx.times("/sub/s4"), "a switched off subscription is not touched")
+    t.expect(t.fx.times("/sub/s5") == 1, "a subscription dated in the future is updated, not postponed for a day")
+    t.expect(t.fx.times("/sub/s1") == 1, "the due one is updated once")
+    stamp = groups(app)["Подписка-5"]["updated"]
+    t.expect(abs(stamp - time.time()) < 60, "its date is repaired")
+    app.kill()
+    now = int(time.time())
+    edit_group(folder, "Подписка-1", sub_last_update=now - 6 * 60)
+    edit_group(folder, "Подписка-3", sub_last_update=now - 6 * 60)
+    change_settings(folder, sub_respect_server_interval="false")
+    t.fx.hits.clear()
+    app = t.start(folder)
+    app.until(lambda: t.fx.times("/sub/s3"), 80, "without the provider's interval its subscription follows the common one")
+    t.expect(True, "the provider's interval can be ignored")
+    app.kill()
+    edit_group(folder, "Подписка-1", sub_last_update=now - 6 * 60)
+    change_settings(folder, sub_auto_update="-5")
+    t.fx.hits.clear()
+    app = t.start(folder)
+    time.sleep(25)
+    t.expect(not any(t.fx.hits.values()), f"switched off for all: no requests ({dict(t.fx.hits)})")
+
+
+def animation_ticks(app):
+    """Flips a switch there and back and counts the steps of the animation clock."""
+    if not app.find(cls="Fenosa::Toggle", a11y="Только защищённые подписки"):
+        app.click(name="moreProtection")
+    app.send("events")
+    for _ in range(2):
+        app.click(cls="Fenosa::Toggle", a11y="Только защищённые подписки")
+        time.sleep(0.5)
+    return app.send("events")["timers"].get("QDefaultAnimationDriver", 0)
+
+
+@check
+def animations(t):
+    """3. "Плавные анимации" works at once, survives a restart, and a hidden window stays quiet."""
+    folder = t.data()
+    app = t.start(folder)
+    t.expect(app.setting("ui_animations") in ("1", "true"), "on in a new database")
+    app.click(cls="Fenosa::NavButton", text="Настройки")
+    toggle = dict(cls="Fenosa::Toggle", a11y="Плавные анимации")
+    t.expect(app.wait(**toggle)["checked"], "the switch is on")
+    app.click(**toggle)
+    t.expect(not app.wait(**toggle)["checked"] and app.setting("ui_animations") in ("0", "false"), "switched off and saved")
+    off = animation_ticks(app)
+    t.expect(off <= 2, f"no animation while switched off: {off} ticks of the animation clock for a switch moved twice")
+    stop(app)
+    app = t.start(folder)
+    app.click(cls="Fenosa::NavButton", text="Настройки")
+    t.expect(not app.wait(**toggle)["checked"], "still off after a restart")
+    app.click(**toggle)
+    t.expect(app.wait(**toggle)["checked"] and app.setting("ui_animations") in ("1", "true"), "on again")
+    on = animation_ticks(app)
+    t.expect(on > 5, f"animated while switched on: {on} ticks")
+    app.click(cls="Fenosa::NavButton", text="Настройки")
+    time.sleep(1)
+    app.send("events")
+    time.sleep(8)
+    idle = app.send("events")
+    t.note(f"8 s of an idle window: timers {idle['timers']}, paints {idle['paints']}")
+    app.send("prop", sel={"cls": "QMainWindow"}, name="visible", value=False)
+    app.send("events")
+    time.sleep(8)
+    hidden = app.send("events")
+    t.expect(not hidden["paints"], f"a hidden window paints nothing: {hidden}")
+    app.send("prop", sel={"cls": "QMainWindow", "hidden": True}, name="visible", value=True)
+    t.expect(bool(app.wait(**toggle)), "the window comes back")
+    t.expect(stop(app) == 0, "exit code 0")
+
+
+def connect(t, app, row=0, seconds=40):
+    app.send("row", sel={"name": "servers"}, n=row, x=120)
+    app.click(cls="Fenosa::PowerButton")
+    app.wait(seconds, cls="Fenosa::Hero", has="Подключено")
+    return names(app)[row]
+
+
+@check
+def connection(t):
+    """4. Connecting shows the latency and no country, and asks no third party where the server is."""
+    port = t.fx.server(0.02)
+    folder = t.data()
+    app = t.start(folder)
+    t.subscribe(app, "one", "Локальная", [link(port, "Сервер А"), link(port, "Сервер Б")])
+    core = children_of(app.process.pid)
+    t.expect(len(core) >= 1, f"the core runs: {core}")
+    connect(t, app)
+    hero = app.wait(cls="Fenosa::Hero")["a11y"]
+    t.expect("мс" in hero, f"the card: {hero}")
+    time.sleep(12)
+    hero = app.wait(cls="Fenosa::Hero")["a11y"]
+    t.expect("Сервер А" in hero, f"after 12 s: {hero}")
+    strangers = sorted({h for h, _ in t.fx.proxied[port]} - {"127.0.0.1"})
+    t.expect(not strangers, f"through the server went only the local check address, others: {strangers}")
+    app.click(cls="Fenosa::NavButton", text="Настройки")
+    app.click(name="moreProtection")
+    words = " ".join(w["text"] + " " + w["a11y"] for w in app.find())
+    t.expect(not re.search(r"стран|город|country|city", words, re.I), "the simple settings have no country or city switch")
+    app.click(cls="Fenosa::NavButton", text="Подключение")
+    app.click(cls="Fenosa::PowerButton")
+    app.wait(20, cls="Fenosa::Hero", has="Отключено")
+    t.expect(True, "disconnected")
+    t.expect(stop(app) == 0, "exit code 0")
+
+
+@check
+def core_crash(t):
+    """A core that ends by itself is started again with the server; twice in a row, and the server is left out."""
+    port = t.fx.server(0.02)
+    app = t.start(t.data())
+    t.subscribe(app, "one", "Локальная", [link(port, "Сервер А"), link(port, "Сервер Б")])
+    connect(t, app)
+
+    def crash():
+        core = children_of(app.process.pid)
+        t.expect(len(core) == 1, f"one core runs: {core}")
+        os.kill(core[0], signal.SIGTERM if os.name == "nt" else signal.SIGKILL)  # on Windows it is not asked, just ended
+        app.until(lambda: set(children_of(app.process.pid)) - set(core), 20, "another core")
+
+    crash()
+    began = time.time()
+    app.wait(20, cls="Fenosa::Hero", has="Подключено")
+    before = len(t.fx.proxied[port])
+    app.until(lambda: len(t.fx.proxied[port]) > before or "мс" in app.wait(cls="Fenosa::Hero")["a11y"], 20, "a connection through the server")
+    t.expect(True, f"connected again with the new core: {app.wait(cls='Fenosa::Hero')['a11y']}")
+    if time.time() - began < 9:
+        crash()
+        app.wait(20, cls="Fenosa::Hero", has="Отключено")
+        t.expect(True, "after a second one at once it stays disconnected")
+        time.sleep(3)
+        connect(t, app, row=1)
+        t.expect(True, f"another server is connected by hand: {app.wait(cls='Fenosa::Hero')['a11y']}")
+    t.expect(stop(app) == 0, "exit code 0")
+
+
+@check
+def adblock(t):
+    """Connecting works while the ad blocking list cannot be downloaded."""
+    port = t.fx.server()
+    app = t.start(t.data(adblock_enable="true"))
+    t.subscribe(app, "one", "Локальная", [link(port, "Сервер А")])
+    connect(t, app)
+    t.expect(True, "connected although the server refuses the way to the list")
+    asked = {h for h, _ in t.fx.proxied[port]} - {"127.0.0.1"}
+    t.expect(bool(asked), f"the list is asked for in the background: {asked}")
+
+
+@check
+def early_test(t):
+    """1. A latency test pressed before the core is ready still measures."""
+    port = t.fx.server()
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder)
+    t.subscribe(app, "one", "Локальная", [link(port, "Сервер А")])
+    app.kill()
+    t.fx.hits.clear()
+    app = App(t.exe, folder)
+    t.apps.append(app)
+    app.click(cls="Fenosa::ActionTile", has="Проверить задержку")
+    try:
+        app.until(lambda: t.fx.times("/generate_204"), 20, "a measurement")
+        t.expect(True, f"measured {time.time() - app.started:.1f} s after the start")
+    except AssertionError as error:
+        t.expect(False, str(error))
+
+
+def quit_case(t, connected, prepare, label):
+    port = t.fx.server()
+    folder = t.data()
+    app = t.start(folder)
+    t.subscribe(app, "one", "Локальная", [link(port, "Сервер А"), link(port, "Сервер Б")])
+    if connected:
+        connect(t, app)
+    core = Processes(children_of(app.process.pid))
+    prepare(app)
+    pressed = time.time()
+    app.key("Ctrl+Q")
+    try:
+        code = app.wait_exit(25)
+    except subprocess.TimeoutExpired:
+        return t.expect(False, f"{label}: Ctrl+Q does not end the program")
+    t.expect(code == 0, f"{label}: ended in {time.time() - pressed:.1f} s, exit code {code}")
+    time.sleep(0.5)
+    left = core.running()
+    t.expect(not left, f"{label}: the core ended too (left: {left})")
+    t.expect(not os.path.exists(os.path.join(folder, "config", "logs", "running.marker")), f"{label}: a clean end is recorded")
+
+
+@check
+def quit_main(t):
+    """5. Ctrl+Q in the main window."""
+    quit_case(t, False, lambda app: None, "main window")
+
+
+@check
+def quit_connected(t):
+    """5. Ctrl+Q with an active connection."""
+    quit_case(t, True, lambda app: None, "connected")
+
+
+@check
+def quit_dialog(t):
+    """5. Ctrl+Q while a dialog is open."""
+    quit_case(t, True, options_dialog, "an open dialog, connected")
+
+
+def open_sites(app, direction):
+    app.click(cls="Fenosa::NavButton", text=direction)
+    app.key("Right", cls="Fenosa::Segments", a11y="Тип правила")
+    app.wait(cls="QPlainTextEdit", a11y="Адреса сайтов, по одному на строку")
+
+
+@check
+def quit_page(t):
+    """5. Ctrl+Q on another page, with the caret in a field."""
+    def open_page(app):
+        open_sites(app, "Через VPN")
+        app.click(cls="QPlainTextEdit", a11y="Адреса сайтов, по одному на строку")
+    quit_case(t, False, open_page, "the page of sites")
+
+
+XRAY = "vless://11111111-2222-3333-4444-555555555555@127.0.0.1:{port}?type=xhttp&path=%2Fx&security=none&encryption=none#{name}"
+
+
+@check
+def config(t):
+    """6. The configuration of a server: whole, read-only, copied; with and without Xray; light and dark."""
+    port = t.fx.server()
+    links = [link(port, "Простой"), XRAY.format(port=port, name="Xhttp")]
+    for scheme, row, tabs in ((1, 0, ["sing-box"]), (2, 1, ["sing-box", "Xray"])):
+        app = t.start(t.data(fenosa_scheme=scheme))
+        t.subscribe(app, "one", "Локальная", links)
+        app.send("row", sel={"name": "servers"}, n=row, right=True)
+        t.expect(not any("JSON" in i["text"] or "Изменить" in i["text"] for i in app.menu()), "no JSON editor in the menu")
+        app.menu("Посмотреть конфигурацию…")
+        app.wait(cls="QDialog", window="Конфигурация сервера")
+        found = [w["a11y"].removeprefix("Конфигурация ") for w in app.find(cls="QPlainTextEdit", window="Конфигурация сервера", hidden=True)]
+        t.expect(sorted(found) == sorted(tabs), f"tabs: {found}")
+        box = dict(cls="QPlainTextEdit", a11y="Конфигурация sing-box")
+        text = app.text(**box)
+        parsed = json.loads(text)
+        t.expect({"inbounds", "outbounds", "route", "dns"} <= set(parsed), f"a whole configuration: {sorted(parsed)}, {len(text)} characters")
+        t.expect(app.send("prop", sel=box, name="readOnly") is True, "read-only")
+        app.key("X", **box)
+        t.expect(app.text(**box) == text, "typing changes nothing")
+        t.note(f"scrolling: {app.send('scroll', sel=box)}")
+        app.click(cls="QPushButton", text="Копировать")
+        t.expect(bool(app.find(cls="QPushButton", text="Скопировано")), "the button confirms the copy")
+        if row:
+            app.send("prop", sel={"cls": "QTabWidget", "window": "Конфигурация сервера"}, name="currentIndex", value=1)
+            xray = json.loads(app.text(cls="QPlainTextEdit", a11y="Конфигурация Xray"))
+            t.expect("outbounds" in xray and "xhttp" in json.dumps(xray), f"the Xray part: {sorted(xray)}")
+        shot(app, f"config-{row}", cls="QDialog", window="Конфигурация сервера")
+        app.click(cls="QPushButton", text="Закрыть")
+        app.gone(cls="QDialog", window="Конфигурация сервера")
+
+
+def whole(port, name, **rules):
+    """An Xray configuration as providers send it, with rules of its own: direct=[...], block=[...], proxy=[...]."""
+    return {"remarks": name,
+            "outbounds": [{"tag": "proxy", "protocol": "socks", "settings": {"servers": [{"address": "127.0.0.1", "port": port}]}},
+                          {"tag": "direct", "protocol": "freedom"}, {"tag": "block", "protocol": "blackhole"}],
+            "routing": {"rules": [{"type": "field", "outboundTag": tag, "domain": [f"domain:{d}" for d in domains]}
+                                  for tag, domains in rules.items()]}}
+
+
+def paths(t, app, port, hosts):
+    """host -> does a request for it leave through the server."""
+    local = int(app.setting("inbound_socks_port"))
+    result = {}
+    for host in hosts:
+        t.fx.proxied[port].clear()
+        through(local, host)
+        result[host] = any(h == host for h, _ in t.fx.proxied[port])
+    return result
+
+
+def shown_config(app, row):
+    app.send("row", sel={"name": "servers"}, n=row, right=True)
+    app.menu("Посмотреть конфигурацию…")
+    app.wait(cls="QDialog", window="Конфигурация сервера")
+    text = app.text(cls="QPlainTextEdit", a11y="Конфигурация sing-box")
+    app.click(cls="QPushButton", text="Закрыть")
+    app.gone(cls="QDialog", window="Конфигурация сервера")
+    return json.loads(text)
+
+
+@check
+def app_services(t):
+    """App-owned helpers, grouping and persistence without a VPN connection."""
+    if sys.platform not in ("darwin", "win32"):
+        return
+    from pathlib import Path
+    folder = t.data(sub_auto_update="-5")
+    root = Path(folder).resolve()
+    if sys.platform == "darwin":
+        import plistlib
+        bundle = root / "Sample.app"
+        main = bundle / "Contents/MacOS/Sample"
+        helper = bundle / "Contents/Helpers/Worker"
+        main.parent.mkdir(parents=True)
+        (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Sample"}))
+        original = "/usr/bin/true"
+    else:
+        main = root / "Sample/Sample.exe"
+        helper = root / "Sample/Helpers/Worker.exe"
+        main.parent.mkdir(parents=True)
+        original = sys.executable
+    helper.parent.mkdir(parents=True)
+    for file in (main, helper, helper.with_name("Other" + helper.suffix), root / helper.name):
+        shutil.copy(original, file)
+
+    app = t.start(folder)
+    t.subscribe(app, "local", "Локальная", [link(t.fx.server(), "Тест")])
+    page = dict(cls="Fenosa::NavButton", text="Через VPN")
+    apps = dict(cls="QListWidget", a11y="Приложения, которые идут через сервер")
+
+    def rows():
+        return app.rows(**apps)["rows"] if app.find(**apps) else []
+
+    def click(n, x):
+        app.send("row", sel=apps, n=n, x=x)
+        time.sleep(0.2)
+
+    app.click(**page)
+    app.type(str(main), a11y="Имя программы или полный путь")
+    app.click(cls="QPushButton", text="Добавить")
+    app.until(lambda: len(rows()) == 3, what="only the two bundled helpers")
+    t.expect(rows()[0]["4"] and not rows()[0]["5"], "collapsed initially")
+    click(0, 100)
+    t.expect(rows()[0]["5"], "opens on click")
+    click(0, -30)
+    t.expect(all(not r["3"] for r in rows()), "parent turns off all children")
+    click(0, -30)
+    click(1, -30)
+    t.expect(not rows()[1]["3"] and rows()[2]["3"], "individual switch")
+    click(2, -83)
+    app.until(lambda: len(rows()) == 2, what="one service deleted")
+    disabled = rows()[1]["0"]
+    app.kill()
+    # An update installs a new helper while FenOsa is closed.
+    shutil.copy(original, helper.with_name("NewWorker" + helper.suffix))
+    app = t.start(folder)
+    app.click(**page)
+    app.until(lambda: len(rows()) == 3 and rows()[0].get("4"), what="only the new service was added on restart")
+    t.expect(not rows()[0]["5"], "collapsed after restart")
+    t.expect({r["0"]: r["3"] for r in rows()[1:]} == {disabled: False, "NewWorker": True},
+             "disabled and deleted choices survive discovery")
+
+
+@check
+def route_lists(t):
+    """Both destinations retain separate sites and apps across an update and restart."""
+    a, b = t.fx.server(), t.fx.server()
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder)
+    def subscription(prefix):
+        return [whole(port, "Server " + k, direct=[prefix + k + ".test"], block=["block-" + k + ".test"],
+                      proxy=["vpn-" + k + ".test"]) for port, k in ((a, "a"), (b, "b"))]
+
+    t.subscribe(app, "lists", "Local", subscription("initial-"))
+    for direction, tag, apps, sites in (
+            ("Через VPN", "proxy", "Приложения, которые идут через сервер", "Сайты, которые идут через сервер"),
+            ("Без VPN", "direct", "Приложения без VPN", "Сайты без VPN")):
+        app.click(cls="Fenosa::NavButton", text=direction)
+        app.type("sample-" + tag + ".exe", a11y="Имя программы или полный путь")
+        app.click(cls="QPushButton", text="Добавить")
+        app.wait(30, cls="QListWidget", a11y=apps)
+        open_sites(app, direction)
+        app.type("own-" + tag + ".test", a11y="Адреса сайтов, по одному на строку")
+        app.click(cls="QPushButton", text="Добавить")
+        app.wait(cls="QListWidget", a11y=sites)
+    app.click(cls="Fenosa::NavButton", text="Подключение")
+    t.fx.subscriptions["lists"] = (subscription("new-"), t.fx.subscriptions["lists"][1])
+    app.click(cls="Fenosa::ActionTile", has="Обновить подписку")
+    app.until(lambda: "new-a.test" in json.dumps(shown_config(app, 0)["route"]), 20, "provider refresh")
+    app.kill()
+    app = t.start(folder)
+    app.until(lambda: len(names(app)) == 2, what="both servers restored")
+    for row, own, other in ((0, "a", "b"), (1, "b", "a")):
+        config = shown_config(app, row)
+        rules = config["route"]["rules"]
+        for tag in ("direct", "proxy"):
+            for attr, value in (("domain_suffix", "own-" + tag + ".test"), ("process_name", "sample-" + tag + ".exe")):
+                matches = [r.get("outbound") for r in rules if value in r.get(attr, [])]
+                t.expect(matches == [tag], f"{own}: {value} goes to {tag}: {matches}")
+        for prefix, tag in (("new-", "direct"), ("vpn-", "proxy"), ("block-", "reject")):
+            host = prefix + own + ".test"
+            t.expect(any(host in json.dumps(r) and r.get("outbound", r.get("action")) == tag for r in rules),
+                     f"{own}: {host} uses {tag}")
+            t.expect(prefix + other + ".test" not in json.dumps(config["route"]), f"{own}: excludes other server's {prefix}")
+        dns = json.dumps(config["dns"]["rules"])
+        t.expect("own-direct.test" in dns and "new-" + own + ".test" in dns and "new-" + other + ".test" not in dns,
+                 f"{own}: only applicable direct exceptions reach DNS")
+
+
+@check
+def routes(t):
+    """Rules of the provider for each server apart, in the route and in DNS; the own lists outlive an update."""
+    a, b = t.fx.server(), t.fx.server()
+    app = t.start(t.data(sub_auto_update="-5"))
+    first = [whole(a, "Сервер А", direct=["direct-a.test"], block=["block-a.test"], proxy=["vpn-a.test"]),
+             whole(b, "Сервер Б", direct=["direct-b.test"], block=["block-b.test"], proxy=["vpn-b.test"])]
+    t.subscribe(app, "json", "Локальная", first)
+    order = names(app)
+    t.expect(order == ["Сервер А", "Сервер Б"], f"servers: {order}")
+    hosts = [f"{kind}-{x}.test" for x in "ab" for kind in ("direct", "block", "vpn")] + ["other.test"]
+    for row, port, own, foreign in ((0, a, "a", "b"), (1, b, "b", "a")):
+        text = json.dumps({k: shown_config(app, row)[k]["rules"] for k in ("route", "dns")})
+        parts = json.loads(text)
+        for part in ("route", "dns"):
+            t.expect(f"direct-{own}.test" in json.dumps(parts[part]), f"server {own}: its exclusion is in {part}")
+            t.expect(f"-{foreign}.test" not in json.dumps(parts[part]), f"server {own}: nothing of the other one in {part}")
+        connect(t, app, row)
+        got = paths(t, app, port, hosts)
+        want = {h: h not in (f"direct-{own}.test", f"block-{own}.test") for h in hosts}
+        t.expect(got == want, f"server {own}, through the server: {[h for h in hosts if got[h]]}")
+        app.click(cls="Fenosa::PowerButton")
+        app.wait(cls="Fenosa::Hero", has="Отключено")
+
+    open_sites(app, "Через VPN")
+    app.type("own.test", a11y="Адреса сайтов, по одному на строку")
+    app.click(cls="QPushButton", text="Добавить")
+    sites = dict(cls="QListWidget", a11y="Сайты, которые идут через сервер")
+    app.until(lambda: app.rows(**sites)["count"] == 1, what="the own site is listed")
+    app.click(cls="Fenosa::NavButton", text="Подключение")
+    t.fx.subscriptions["json"] = ([whole(a, "Сервер А", direct=["moved-a.test"]), whole(b, "Сервер Б", direct=["moved-b.test"])],
+                                  t.fx.subscriptions["json"][1])
+    seen = t.fx.times("/sub/json")
+    app.click(cls="Fenosa::ActionTile", has="Обновить подписку")
+    app.until(lambda: t.fx.times("/sub/json") > seen, what="the update")
+    app.until(lambda: "moved-a.test" in json.dumps(shown_config(app, 0)["route"]), 20, "the new rules of the provider")
+    text = json.dumps(shown_config(app, 0)["route"])
+    t.expect("direct-a.test" not in text, "the old rules of the provider are gone")
+    t.expect("own.test" in text, "the own site is still in the route after the update")
+    open_sites(app, "Через VPN")
+    t.expect(app.rows(**sites)["count"] == 1, "and still in the list")
+    shot(app, "routes")
+
+
+@check
+def old_names(t):
+    """Links and routing profiles shared by versions with the old name are still read; nothing on screen carries it."""
+    add = lambda scheme, name: scheme + "://add/" + base64.b64encode(json.dumps(
+        {"type": "socks", "tag": name, "server": "127.0.0.1", "server_port": 1}).encode()).decode()
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder)
+    t.subscribe(app, "old", "Ссылки", [add("throne", "Прежняя"), add("fenosa", "Новая")])
+    t.expect(names(app) == ["Прежняя", "Новая"], f"both links of a server are read: {names(app)}")
+    app.kill()
+    for scheme, kind in (("fenosa", "fenosa-route-profile"), ("fenosa", "throne-route-profile")):
+        title = "Маршрут " + kind
+        body = {"kind": kind, "version": 1, "name": title, "rules": [{"name": "r", "domain_suffix": ["old.test"], "action": "route", "outbound": "direct"}]}
+        app = t.start(folder, scheme + "://route/" + base64.urlsafe_b64encode(json.dumps(body).encode()).decode())
+        app.wait(30, **YES)
+        app.click(**YES)
+        def saved():
+            with app.database() as db:
+                return db.execute("SELECT count(*) FROM route_profiles WHERE name = ?", (title,)).fetchone()[0]
+        t.expect(app.until(saved, 10, f"the routing profile {kind} is added") == 1, f"a shared profile of the kind {kind} is added")
+        t.expect(not app.find(has="Throne"), "no old name in the window")
+        app.kill()
+
+
+@check
+def device_id(t):
+    """2. A provider that answers with placeholders until it gets the device ID: they never become servers, the user learns why."""
+    stub = "vless://00000000-0000-0000-0000-000000000000@0.0.0.0:1?encryption=none&type=tcp&security=none#"
+    refusal = {"x-hwid-active": "true", "x-hwid-limit": "true", "x-hwid-not-supported": "true", "profile-title": "Test"}
+    t.fx.subscriptions["locked"] = ([stub + "example.test", stub + "Support"], refusal)
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder)
+
+    def ask(url):
+        if app.find(a11y="Вставьте ссылку на подписку"):
+            app.type(url, a11y="Вставьте ссылку на подписку")
+            app.click(cls="Fenosa::PillButton", text="Вручную")
+        else:
+            app.click(cls="Fenosa::PillButton", text="Добавить")
+        app.type(url, cls="QLineEdit", a11y="Ссылка или ключ от провайдера")
+        app.click(cls="QPushButton", name="primary")
+
+    ask(t.fx.url("/sub/locked"))
+    said = app.wait(cls="Fenosa::Toast")["about"]
+    t.expect("требует ID устройства" in said, f"the refusal is explained: {said}")
+    t.expect(not any(name.lower().startswith("x-hwid") for name in t.fx.headers["/sub/locked"][-1]), "the ID does not go over plain HTTP")
+    app.gone(cls="Fenosa::Toast")
+    with app.database() as db:
+        left = db.execute("SELECT count(*) FROM profiles").fetchone()[0]
+    t.expect(left == 0 and not groups(app), f"nothing was added: {left} servers, subscriptions {list(groups(app))}")
+
+    # The same answer to a subscription that has servers must not take them away.
+    port = t.fx.server()
+    t.subscribe(app, "two", "Вторая", [link(port, "Сервер А"), link(port, "Сервер Б")])
+    t.fx.subscriptions["two"] = ([stub + "example.test"], refusal)
+    before = t.fx.times("/sub/two")
+    ask(t.fx.url("/sub/two"))
+    app.until(lambda: t.fx.times("/sub/two") > before, what="the second download")
+    said = app.wait(cls="Fenosa::Toast")["about"]
+    t.expect(sorted(names(app)) == ["Сервер А", "Сервер Б"], f"the servers stay after a refusal: {names(app)}; said: {said}")
+
+
+def answer_routes(app, titles):
+    """Says yes to the question about each shared routing profile and returns the ones that were added."""
+    count = lambda: next(iter(app.database().execute("SELECT count(*) FROM route_profiles")))[0]
+    for _ in titles:
+        before = count()
+        app.wait(30, **YES)
+        app.click(**YES)
+        app.until(lambda: count() > before, 10, "the routing profile is added")
+    with app.database() as db:
+        return [name for (name,) in db.execute("SELECT name FROM route_profiles ORDER BY id") if name in titles]
+
+
+@check
+def second_copy(t):
+    """Everything opened with the program arrives: several links at once, and links and files given to a second copy."""
+    def route(title):
+        body = {"kind": "throne-route-profile", "version": 1, "name": title,  # every version reads this kind
+                "rules": [{"name": "r", "domain_suffix": ["x.test"], "action": "route", "outbound": "direct"}]}
+        return "fenosa://route/" + base64.urlsafe_b64encode(json.dumps(body).encode()).decode()
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder, route("Первый"), route("Второй"))
+    t.expect(answer_routes(app, ["Первый", "Второй"]) == ["Первый", "Второй"], "both links of the command line are asked about, in order")
+
+    opened = tempfile.mkdtemp(prefix="fenosa-test-")
+    t.folders.append(opened)
+    with open(os.path.join(opened, "Мой сервер.txt"), "w", encoding="utf-8") as file:
+        file.write(link(1, "Из файла"))
+    environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    # The file is named relative to the folder of the second copy, as a file manager or a terminal does.
+    second = subprocess.run([t.exe, "-appdata", folder, route("Третий"), route("Четвёртый"), "Мой сервер.txt"], cwd=opened, env=environment,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+    t.expect(second.returncode == 0, f"the second copy leaves with the code {second.returncode}")
+    t.expect(answer_routes(app, ["Третий", "Четвёртый"]) == ["Третий", "Четвёртый"], "both links of the second copy arrive, in order")
+
+    def imported():
+        with app.database() as db:
+            return db.execute("SELECT count(*) FROM profiles WHERE name = ?", ("Из файла",)).fetchone()[0]
+    t.expect(app.until(imported, 15, "the server of the file is added") == 1, "the file of the second copy is imported once")
+    t.expect(app.alive(), "the first copy keeps running")
+    stop(app)
+    logs = b"".join(open(os.path.join(d, f), "rb").read() for d, _, files in os.walk(folder) for f in files if f.endswith((".log", ".txt")))
+    t.expect(b"fenosa://route/" not in logs, "the links are not written to the log")
+
+
+@check
+def headless(t):
+    """Without a window: answers --health, keeps the folder to itself, ends in order."""
+    folder = t.data(sub_auto_update="-5")
+    environment = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+
+    def command(*args, seconds=30):
+        done = subprocess.run([t.exe, *args, "--data-dir", folder], env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, timeout=seconds)
+        return done.returncode, done.stdout.decode(errors="replace").strip()
+    t.expect(command("--health")[0] == 2, "--health: nobody answers yet")
+    with open(os.path.join(folder, "headless.txt"), "wb") as output:
+        process = subprocess.Popen([t.exe, "--headless", "--data-dir", folder, "--no-resume", "--no-kill-switch", "--api-listen",
+                                    f"127.0.0.1:{free_port()}"], env=environment, stdin=subprocess.DEVNULL, stdout=output, stderr=output)
+    try:
+        code, answer = App.until(lambda: next((a for a in [command("--health")] if a[0] == 0), None), 40, "--health answers")
+        t.expect(json.loads(answer.splitlines()[-1]), f"--health: {answer[:200]}")
+        code, answer = command("--print-connection")
+        t.expect(code == 0 and "127.0.0.1" in answer, f"--print-connection: exit {code}, {len(answer.splitlines())} lines")
+        code, _ = command("--headless", "--api-listen", "off")
+        t.expect(code not in (0, None), f"a second one in the same folder refuses to start: exit {code}")
+        # With -tray the window version explains itself only in stderr; a message on the screen would wait for a click.
+        window = subprocess.run([t.exe, "-appdata", folder, "-tray"], env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.PIPE, timeout=30)
+        said = window.stderr.decode(errors="replace").strip()
+        t.expect(window.returncode == 0 and str(process.pid) in said, f"the window version leaves the folder alone: {said[:160]}")
+        t.expect(process.poll() is None, "the one without a window still runs")
+        if sys.platform == "win32":  # without /F it is a polite request to this one process
+            subprocess.run(["taskkill", "/PID", str(process.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+        else:
+            process.terminate()
+        t.expect(process.wait(30) == 0, f"it ends on request: exit {process.returncode}")
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait(10)
+    app = t.start(folder)
+    t.expect(not app.find(cls="QMessageBox") and not app.find(cls="Fenosa::Question"), "the window version starts in the folder afterwards, without a question")
+    logs = b"".join(open(os.path.join(d, f), "rb").read() for d, _, files in os.walk(folder) for f in files if f.endswith(".log"))
+    t.expect(b" session start =====" in logs and b"did not shut down cleanly" not in logs, "it is not taken for a crash")
+    stop(app)
+
+
+SHOTS = None
+
+
+def shot(app, name, **sel):
+    if SHOTS:
+        app.grab(os.path.join(SHOTS, name + ".png"), **sel)
+
+
+@check
+def lists(t):
+    """7. Lists of 50, 500 and 5000 servers at 720x640 and 1120x780."""
+    port = t.fx.server()
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder)
+    for count in (50, 500, 5000):
+        links = [link(port, f"{('Германия', 'Нидерланды', 'Финляндия', 'Франция')[i % 4]} {i:04}") for i in range(count)]
+        begin = time.time()
+        t.subscribe(app, f"n{count}", f"Список {count}", links)
+        t.note(f"{count}: loaded in {time.time() - begin:.1f} s, memory {memory_mb(app.process.pid):.0f} MB")
+        for width, height in ((720, 640), (1120, 780)):
+            app.send("resize", sel={"cls": "QMainWindow"}, w=width, h=height)
+            clipped = [w for w in app.find() if w["windowClass"] == "Fenosa::Window" and w["geometry"][0] + w["geometry"][2] > width + 1]
+            t.expect(not clipped, f"{count} at {width}x{height}: nothing beyond the edge {[w['class'] for w in clipped]}")
+            scroll = app.send("scroll", sel={"name": "servers"})
+            typed = app.type("фин", a11y="Найти сервер")
+            found = app.rows(limit=0)["count"]
+            cleared = app.type("", a11y="Найти сервер")
+            t.expect(found == len([1 for i in range(count) if i % 4 == 2]), f"search finds {found}")
+            t.note(f"{count} at {width}x{height}: scroll {scroll['average']:.1f} ms a frame, worst {scroll['worst']:.1f}; search {typed:.0f} ms, clearing {cleared:.0f} ms")
+            shot(app, f"list-{count}-{width}")
+    before = memory_mb(app.process.pid)
+    for _ in range(40):
+        app.type("гер", a11y="Найти сервер")
+        app.type("", a11y="Найти сервер")
+    for page in ("Через VPN", "Без VPN", "Настройки", "Подключение") * 5:
+        app.click(cls="Fenosa::NavButton", text=page)
+    after = memory_mb(app.process.pid)
+    t.expect(after - before < 25, f"40 searches and 20 page changes: memory {before:.0f} -> {after:.0f} MB")
+    app.send("events")
+    time.sleep(10)
+    idle = app.send("events")
+    t.expect(sum(idle["paints"].values()) < 40, f"10 s idle with 5000 servers: {idle}")
+
+
+@check
+def sections(t):
+    """8. Every page and every window of the settings: light and dark, two sizes, saving, a restart."""
+    port = t.fx.server()
+    links = [link(port, f"{('Германия', 'Нидерланды', 'Финляндия', 'Франция')[i % 4]} {i + 1}") for i in range(8)]
+    windows = {"Правила и DNS": "Правила и DNS", "Одноразовые коды": "Одноразовые коды", "Резервные копии": "Резервные копии",
+               "Диагностика": "Диагностика", "Порты и ключи": "Локальный доступ", OPTIONS: OPTIONS}
+    for scheme, look in ((1, "light"), (2, "dark")):
+        app = t.start(t.data(fenosa_scheme=scheme, remote_api_port=free_port()))
+        t.subscribe(app, "one", "Локальная", links)
+        for width, height in ((1120, 780), (720, 640)):
+            app.send("resize", sel={"cls": "QMainWindow"}, w=width, h=height)
+            for number, page in enumerate(("Подключение", "Через VPN", "Без VPN", "Настройки")):
+                app.click(cls="Fenosa::NavButton", text=page)
+                time.sleep(0.3)
+                clipped = [w["text"] for w in app.find(**{"in": "Fenosa::Window"}) if w["cut"]]
+                t.expect(not clipped, f"{page} at {width}x{height}: texts that are cut off: {clipped}")
+                shot(app, f"page-{number}-{width}-{look}")
+        t.expect(app.send("squeeze", sel={"cls": "QLabel", "text": "Соединение"}, w=20, h=20), "a text that is cut off is noticed")
+        app.click(name="moreProtection")
+        app.click(a11y="Управление из других программ")
+        app.send("scroll", sel={"cls": "QScrollArea"})
+        shot(app, f"page-3-more-{look}")
+        for button, title in windows.items():
+            app.click(a11y=button, cls="QAbstractButton")
+            app.wait(cls="QDialog", window=title)
+            time.sleep(0.3)
+            sheet = app.wait(cls="QDialog", window=title)
+            t.expect(sheet["geometry"][2] <= 780 and sheet["geometry"][3] <= 720, f"{title} fits a small screen: {sheet['geometry'][2:]}")
+            clipped = [w["text"] for w in app.find(window=title) if w["cut"]]
+            t.expect(not clipped, f"{title}: texts that are cut off: {clipped}")
+            shot(app, f"sheet-{list(windows).index(button)}-{look}", cls="QDialog", window=title)
+            app.key("Esc")
+            app.gone(cls="QDialog", window=title)
+    save = dict(cls="QPushButton", name="primary")
+
+    app.click(a11y="Правила и DNS", cls="QAbstractButton")
+    app.type("tls://9.9.9.9", cls="QLineEdit", a11y="Через VPN")
+    app.send("click", sel={"cls": "QCheckBox", "text": "DNS по правилам"}, at=[10, 10])
+    app.click(**save)
+    app.gone(cls="QDialog", window="Правила и DNS")
+    t.expect((app.setting("remote_dns"), app.setting("enable_dns_routing")) == ("tls://9.9.9.9", "false"),
+             f"DNS is saved: {app.setting('remote_dns')}, {app.setting('enable_dns_routing')}")
+
+    app.click(a11y="Порты и ключи", cls="QAbstractButton")
+    before, other = app.text(a11y="Порт"), str(free_port())
+    app.type("0", a11y="Порт")
+    app.click(**save)
+    t.expect(bool(app.find(cls="QDialog", window="Локальный доступ")) and app.setting("inbound_socks_port") == before, "port 0 is refused")
+    app.type(other, a11y="Порт")
+    app.click(**save)
+    app.gone(cls="QDialog", window="Локальный доступ")
+    t.expect(app.setting("inbound_socks_port") == other, "the port is saved")
+
+    app.click(a11y="Одноразовые коды", cls="QAbstractButton")
+    for _ in range(2):
+        app.type("otpauth://totp/Пример:anna?secret=JBSWY3DPEHPK3PXP&issuer=Пример", a11y="Новый код")
+        app.click(cls="QPushButton", text="Добавить", window="Одноразовые коды")
+    t.expect(app.rows(a11y="Одноразовые коды", cls="QListWidget")["count"] == 1, "a code is added once")
+    t.expect(bool(app.find(cls="QLabel", has="Уже есть")), "the second time it says so")
+    shot(app, "sheet-code", cls="QDialog", window="Одноразовые коды")
+    app.key("Esc")
+    folder = app.data
+    t.expect(stop(app) == 0, "exit code 0")
+    app = t.start(folder)
+    t.expect((app.setting("remote_dns"), app.setting("inbound_socks_port")) == ("tls://9.9.9.9", other), "the settings outlive a restart")
+    app.click(cls="Fenosa::NavButton", text="Настройки")
+    app.click(a11y="Одноразовые коды", cls="QAbstractButton")
+    t.expect(app.rows(a11y="Одноразовые коды", cls="QListWidget")["count"] == 1, "so does the code")
+
+
+@check
+def latency(t):
+    """1, 7. The latency test: HTTP GET through each server, the filter, "Самый быстрый", cancelling."""
+    fast, slow, dead = t.fx.server(0.01), t.fx.server(0.5), t.fx.server(dead=True)
+    folder = t.data(url_test_timeout_ms="0", sub_auto_update="-5")
+    app = t.start(folder)
+    links = [link(slow, "Медленный 1"), link(dead, "Мёртвый"), link(fast, "Быстрый"), link(slow, "Медленный 2")]
+    t.subscribe(app, "one", "Локальная", links)
+    app.click(cls="Fenosa::ActionTile", has="Проверить задержку")
+    app.wait(20, cls="Fenosa::ActionTile", has="Остановить")
+    app.wait(60, cls="Fenosa::ActionTile", has="Проверить задержку")
+    t.expect(t.fx.times("/generate_204") >= 3, f"the web server got {t.fx.times('/generate_204')} requests through the servers")
+    order = names(app)
+    t.expect(order[0] == "Быстрый", f"sorted by latency: {order}")
+    with app.database() as db:
+        results = dict(db.execute("SELECT name, latency FROM profiles"))
+    t.expect(results["Быстрый"] > 0 and results["Медленный 1"] > results["Быстрый"] and results["Мёртвый"] == -1, f"results: {results}")
+    # The filter: the tile measures what is shown, "Самый быстрый" the whole subscription.
+    app.type("Медленный", a11y="Найти сервер")
+    seen = len(t.fx.proxied[fast])
+    app.click(cls="Fenosa::ActionTile", has="Проверить задержку")
+    time.sleep(0.5)
+    app.wait(60, cls="Fenosa::ActionTile", has="Проверить задержку")
+    t.expect(len(t.fx.proxied[fast]) == seen, "with a filter only the shown servers are measured")
+    app.click(cls="Fenosa::PillButton", has="быстр")
+    app.wait(60, cls="Fenosa::Hero", has="Подключено")
+    hero = app.wait(cls="Fenosa::Hero")["a11y"]
+    t.expect("Быстрый" in hero, f"the fastest of the whole subscription, though the filter hides it: {hero}")
+    # Cancelling keeps the connection.
+    app.type("", a11y="Найти сервер")
+    app.click(cls="Fenosa::PillButton", has="быстр")
+    app.click(cls="Fenosa::ActionTile", has="Остановить")
+    app.wait(20, cls="Fenosa::ActionTile", has="Проверить задержку")
+    time.sleep(1)
+    hero = app.wait(cls="Fenosa::Hero")["a11y"]
+    t.expect("Подключено" in hero and "Быстрый" in hero, f"after cancelling: {hero}")
+    # Nobody answers: the connection stays too.
+    t.fx.web.shutdown()
+    t.fx.web.server_close()
+    app.click(cls="Fenosa::PillButton", has="быстр")
+    app.wait(20, cls="Fenosa::ActionTile", has="Остановить")
+    app.wait(60, cls="Fenosa::ActionTile", has="Проверить задержку")
+    time.sleep(1)
+    hero = app.wait(cls="Fenosa::Hero")["a11y"]
+    t.expect("Быстрый" in hero and "Отключено" not in hero, f"nobody answered: {hero}")
+
+
+def run(name, exe):
+    case = Case(exe)
+    begin = time.time()
+    try:
+        CHECKS[name](case)
+    except Exception as error:  # noqa: BLE001 - a broken check is a failed check
+        case.failures.append(f"{type(error).__name__}: {error}")
+        if not isinstance(error, AssertionError):
+            case.failures.append(traceback.format_exc(limit=-3))
+        for app in case.apps[-1:]:
+            if app.alive():
+                try:
+                    shot(app, "failed-" + name)
+                    case.failures.append("on screen: " + "; ".join(
+                        w["text"] or w["a11y"] for w in app.find() if (w["text"] or w["a11y"]) and w["class"] not in ("Fenosa::NavButton",))[:900])
+                except Exception as other:  # noqa: BLE001
+                    case.failures.append(f"(no picture: {other})")
+    finally:
+        case.close()
+    return name, case, time.time() - begin
+
+
+def main():
+    global SHOTS
+    arguments = sys.argv[1:]
+    jobs = 2
+    if "--jobs" in arguments:
+        at = arguments.index("--jobs")
+        jobs = int(arguments[at + 1])
+        del arguments[at:at + 2]
+    if "--shots" in arguments:
+        at = arguments.index("--shots")
+        SHOTS = os.path.abspath(arguments[at + 1])
+        os.makedirs(SHOTS, exist_ok=True)
+        del arguments[at:at + 2]
+    exe, wanted = os.path.abspath(arguments[0]), arguments[1:] or list(CHECKS)
+    failed = 0
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        for future in concurrent.futures.as_completed([pool.submit(run, name, exe) for name in wanted]):
+            name, case, seconds = future.result()
+            failed += bool(case.failures)
+            print(f"{'FAIL' if case.failures else 'ok  '} {name} ({seconds:.0f} s) {(CHECKS[name].__doc__ or '').strip()}")
+            for text in case.notes:
+                print("       +", text)
+            for text in case.failures:
+                print("     !!!", text)
+            sys.stdout.flush()
+    print(f"{len(wanted) - failed} of {len(wanted)} checks passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,4 @@
+#pragma once
+
+// Written by cmake/version.cmake.
+#define FENOSA_VERSION "@FENOSA_VERSION@"

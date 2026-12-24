@@ -1,0 +1,62 @@
+name: Ошибка
+description: Что-то в FenOsa работает не так
+body:
+  - type: markdown
+    attributes:
+      value: Не прикладывайте ссылку на подписку, адреса и ключи серверов, коды доступа и конфигурацию сервера целиком — их увидят все.
+  - type: dropdown
+    id: system
+    attributes:
+      label: Система
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: system-version
+    attributes:
+      label: Версия системы и процессор
+      placeholder: Windows 11 25H2, x64
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия FenOsa
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Что включено на вкладке «Подключение»
+      options:
+        - Системный прокси
+        - Все приложения
+        - Включены оба
+        - Выключены оба
+        - Не важно
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как повторить
+      placeholder: |
+        1. Открыть вкладку «Сайты»
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Что получилось и что должно было быть
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Журнал
+      description: «Настройки» → «Диагностика». Просмотрите его перед отправкой и уберите адреса, которые не хотите показывать.
+      render: text

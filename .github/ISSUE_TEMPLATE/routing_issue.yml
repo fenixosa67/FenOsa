@@ -1,0 +1,57 @@
+name: Приложение или сайт идёт не тем путём
+description: Правила «Напрямую», «Через VPN» или «Блокировка» не действуют
+body:
+  - type: markdown
+    attributes:
+      value: Не прикладывайте ссылку на подписку, адреса и ключи серверов.
+  - type: input
+    id: system
+    attributes:
+      label: Система и её версия
+      placeholder: Windows 11 25H2, x64
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия FenOsa
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Что включено на вкладке «Подключение»
+      options:
+        - Системный прокси
+        - Все приложения
+        - Включены оба
+        - Выключены оба
+    validations:
+      required: true
+  - type: dropdown
+    id: place
+    attributes:
+      label: Где задано правило
+      options:
+        - Вкладка «Приложения»
+        - Вкладка «Сайты»
+        - Правила из подписки
+        - Набор правил из файла или по ссылке
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: Правила
+      description: Что записано и какой путь выбран.
+      placeholder: |
+        example.com — напрямую
+        *.example.org — через VPN
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Каким путём идёт на самом деле и как это видно
+    validations:
+      required: true

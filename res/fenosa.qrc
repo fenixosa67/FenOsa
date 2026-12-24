@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/fenosa">
+        <file alias="check-dark.png">fenosa/check-dark.png</file>
+        <file alias="check-light.png">fenosa/check-light.png</file>
+        <file alias="places.tsv">fenosa/places.tsv</file>
+    </qresource>
+</RCC>

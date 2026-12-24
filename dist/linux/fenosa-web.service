@@ -1,0 +1,48 @@
+[Unit]
+Description=FenOsa web UI (fenosactl web)
+Wants=network-online.target
+After=fenosa.service network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/fenosactl web
+Environment=THRONE_ADDR=127.0.0.1:19095
+Environment=THRONE_WEB_LISTEN=127.0.0.1:19096
+EnvironmentFile=-/etc/fenosa/web.env
+DynamicUser=yes
+# /var/lib/fenosa is root-only. Until FenOsa's first start creates the key, the start fails and Restart= retries.
+LoadCredential=api.key:/var/lib/fenosa/config/api.key
+# Password hash and TLS certificate; with DynamicUser it lives in /var/lib/private/fenosa-web.
+StateDirectory=fenosa-web
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+# AF_NETLINK: Go lists the interface addresses through it (TLS certificate names, the URLs of a *:PORT listener).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+<RCC>
+    <qresource prefix="/FenOsa">
+        <file alias="FenOsa.png">public/FenOsa.png</file>
+        <file alias="Off.png">public/fenosa/Off.png</file>
+        <file alias="Connecting.png">public/fenosa/Connecting.png</file>
+        <file alias="Proxy.png">public/fenosa/Proxy.png</file>
+        <file alias="Tun.png">public/fenosa/Tun.png</file>
+        <file alias="monochrome/FenOsa.png">public/fenosa/FenOsa-mono.png</file>
+        <file alias="monochrome/FenOsa@2x.png">public/fenosa/FenOsa-mono@2x.png</file>
+        <file alias="monochrome/Off.png">public/fenosa/Off-mono.png</file>
+        <file alias="monochrome/Off@2x.png">public/fenosa/Off-mono@2x.png</file>
+        <file alias="monochrome/Connecting.png">public/fenosa/Connecting-mono.png</file>
+        <file alias="monochrome/Connecting@2x.png">public/fenosa/Connecting-mono@2x.png</file>
+        <file alias="monochrome/Proxy.png">public/fenosa/Proxy-mono.png</file>
+        <file alias="monochrome/Proxy@2x.png">public/fenosa/Proxy-mono@2x.png</file>
+        <file alias="monochrome/Tun.png">public/fenosa/Tun-mono.png</file>
+        <file alias="monochrome/Tun@2x.png">public/fenosa/Tun-mono@2x.png</file>
+    </qresource>
+</RCC>
