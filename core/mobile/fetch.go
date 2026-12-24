@@ -23,6 +23,7 @@ import (
 	"github.com/sagernet/sing-box/common/certificate"
 	"github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing-box/option"
+	"github.com/sagernet/sing/common/metadata"
 )
 
 // answer is what a subscription address said, with everything that the provider put into the headers.
@@ -42,9 +43,49 @@ type answer struct {
 
 const maxAnswer = 32 << 20
 
+type dialFunc = func(ctx context.Context, network, address string) (net.Conn, error)
+
+// throughServer leads through the running connection. Without one there is nothing.
+func (e *Engine) throughServer() dialFunc {
+	if !e.mu.TryLock() { // a start or a stop is under way
+		return nil
+	}
+	now := e.running
+	e.mu.Unlock()
+	if now == nil {
+		return nil
+	}
+	server, found := now.Outbound().Outbound(proxyTag)
+	if !found {
+		return nil
+	}
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		return server.DialContext(ctx, network, metadata.ParseSocksaddr(address))
+	}
+}
+
+// anyWay asks directly and, when the network does not let it, once more through the running connection.
+func anyWay[T any](e *Engine, ask func(dialFunc) (T, error)) (T, error) {
+	answer, err := ask(nil)
+	var network *url.Error
+	if err == nil || !errors.As(err, &network) {
+		return answer, err
+	}
+	dial := e.throughServer()
+	if dial == nil {
+		return answer, err
+	}
+	if other, second := ask(dial); second == nil || !errors.As(second, &network) {
+		return other, second
+	}
+	return answer, err
+}
+
 // client does not depend on the certificates of the phone alone: those of old ones have expired.
-func client(timeout time.Duration, mozilla bool) *http.Client {
-	dialer := &net.Dialer{Timeout: 15 * time.Second}
+func client(timeout time.Duration, mozilla bool, dial dialFunc) *http.Client {
+	if dial == nil {
+		dial = (&net.Dialer{Timeout: 15 * time.Second}).DialContext
+	}
 	config := &tls.Config{MinVersion: tls.VersionTLS12}
 	if mozilla {
 		store, err := certificate.NewStore(context.Background(), log.NewNOPFactory().Logger(), option.CertificateOptions{Store: "mozilla"})
@@ -53,7 +94,7 @@ func client(timeout time.Duration, mozilla bool) *http.Client {
 		}
 	}
 	return &http.Client{Timeout: timeout, Transport: &http.Transport{
-		DialContext: dialer.DialContext, TLSClientConfig: config, ForceAttemptHTTP2: true, TLSHandshakeTimeout: 15 * time.Second,
+		DialContext: dial, TLSClientConfig: config, ForceAttemptHTTP2: true, TLSHandshakeTimeout: 15 * time.Second,
 		DisableKeepAlives: true,
 	}}
 }
@@ -64,8 +105,8 @@ func isLoopback(host string) bool {
 }
 
 // FetchSubscription asks the provider. headers is a JSON object; what is in it goes only to the host of the address.
-func FetchSubscription(address string, headers string, mozilla bool) string {
-	result, err := fetchSubscription(address, headers, mozilla)
+func (e *Engine) FetchSubscription(address string, headers string, mozilla bool) string {
+	result, err := anyWay(e, func(dial dialFunc) (*answer, error) { return fetchSubscription(address, headers, mozilla, dial) })
 	if err != nil {
 		// The address is a secret, and errors of Go repeat it.
 		var failed *url.Error
@@ -89,7 +130,7 @@ func friendly(err error) string {
 	return err.Error()
 }
 
-func fetchSubscription(address, headers string, mozilla bool) (*answer, error) {
+func fetchSubscription(address, headers string, mozilla bool, dial dialFunc) (*answer, error) {
 	at, err := url.Parse(strings.TrimSpace(address))
 	if err != nil || at.Host == "" || at.Scheme != "https" && at.Scheme != "http" {
 		return nil, errors.New("Это не похоже на ссылку. Она должна начинаться с https://")
@@ -108,7 +149,7 @@ func fetchSubscription(address, headers string, mozilla bool) (*answer, error) {
 			request.Header.Set(name, value)
 		}
 	}
-	web := client(40*time.Second, mozilla)
+	web := client(40*time.Second, mozilla, dial)
 	web.CheckRedirect = func(next *http.Request, via []*http.Request) error {
 		if len(via) > 8 {
 			return errors.New("слишком много переадресаций")
@@ -227,8 +268,12 @@ type ProgressListener interface {
 }
 
 // Get returns a small text, for instance the description of the latest release.
-func Get(address string, mozilla bool) (string, error) {
-	response, err := client(30*time.Second, mozilla).Get(address)
+func (e *Engine) Get(address string, mozilla bool) (string, error) {
+	return anyWay(e, func(dial dialFunc) (string, error) { return get(address, mozilla, dial) })
+}
+
+func get(address string, mozilla bool, dial dialFunc) (string, error) {
+	response, err := client(30*time.Second, mozilla, dial).Get(address)
 	if err != nil {
 		return "", err
 	}
@@ -241,8 +286,13 @@ func Get(address string, mozilla bool) (string, error) {
 }
 
 // Download saves a file only if its SHA-256 is the expected one.
-func Download(address, path, sha string, mozilla bool, listener ProgressListener) error {
-	response, err := client(30*time.Minute, mozilla).Get(address)
+func (e *Engine) Download(address, path, sha string, mozilla bool, listener ProgressListener) error {
+	_, err := anyWay(e, func(dial dialFunc) (bool, error) { return true, download(address, path, sha, mozilla, dial, listener) })
+	return err
+}
+
+func download(address, path, sha string, mozilla bool, dial dialFunc, listener ProgressListener) error {
+	response, err := client(30*time.Minute, mozilla, dial).Get(address)
 	if err != nil {
 		return err
 	}

@@ -220,13 +220,18 @@ func (e *Engine) create(config string, server *Server, way *bridge) (*running, e
 	return next, nil
 }
 
-// Stop ends the connection, also one that is only starting.
-func (e *Engine) Stop() {
+// Cancel does not wait: it makes a start that is under way return soon. Stop has to follow.
+func (e *Engine) Cancel() {
 	e.stateMu.Lock()
+	defer e.stateMu.Unlock()
 	if e.stop != nil {
 		e.stop()
 	}
-	e.stateMu.Unlock()
+}
+
+// Stop ends the connection, also one that is only starting.
+func (e *Engine) Stop() {
+	e.Cancel()
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.end()

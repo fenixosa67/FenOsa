@@ -353,7 +353,7 @@ func TestSubscription(t *testing.T) {
 	defer server.Close()
 	fetch := func(path string) (a answer) {
 		a.document = &document{}
-		if err := json.Unmarshal([]byte(FetchSubscription(server.URL+path, `{"User-Agent":"FenOsa/1.1.0","x-hwid":"abc"}`, false)), &a); err != nil {
+		if err := json.Unmarshal([]byte(NewEngine(nil).FetchSubscription(server.URL+path, `{"User-Agent":"FenOsa/1.1.0","x-hwid":"abc"}`, false)), &a); err != nil {
 			t.Fatal(err)
 		}
 		return a
@@ -369,7 +369,7 @@ func TestSubscription(t *testing.T) {
 			t.Errorf("%s: %q", path, a.Error)
 		}
 	}
-	if text := FetchSubscription("http://example.com/secret", "{}", false); !strings.Contains(text, "не защищена") || strings.Contains(text, "secret") {
+	if text := NewEngine(nil).FetchSubscription("http://example.com/secret", "{}", false); !strings.Contains(text, "не защищена") || strings.Contains(text, "secret") {
 		t.Error(text)
 	}
 }
@@ -379,10 +379,29 @@ func TestDownload(t *testing.T) {
 	defer server.Close()
 	path := filepath.Join(t.TempDir(), "f")
 	const sha = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
-	if err := Download(server.URL, path, sha, false, nil); err != nil {
+	if err := NewEngine(nil).Download(server.URL, path, sha, false, nil); err != nil {
 		t.Error(err)
 	}
-	if err := Download(server.URL, path, strings.Repeat("0", 64), false, nil); err == nil {
+	if err := NewEngine(nil).Download(server.URL, path, strings.Repeat("0", 64), false, nil); err == nil {
 		t.Error("a file with another checksum must not stay")
+	}
+}
+
+// Where the provider cannot be reached directly, the running connection helps.
+func TestFetchThroughServer(t *testing.T) {
+	if err := Setup(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	vpn := newVPNServer(t)
+	engine := NewEngine(nil)
+	if _, err := engine.Get("http://unknown.invalid/", false); err == nil {
+		t.Error("an unknown host answered without a connection")
+	}
+	if err := engine.Start(string(mustJSON(request{Server: socksServer(vpn.port), Port: freePort(t)}))); err != nil {
+		t.Fatal(err)
+	}
+	defer engine.Stop()
+	if _, err := engine.Get("http://unknown.invalid/", false); err == nil || !strings.Contains(err.Error(), "204") || !vpn.saw("unknown.invalid") {
+		t.Errorf("%v, %v", err, vpn.seen)
 	}
 }
