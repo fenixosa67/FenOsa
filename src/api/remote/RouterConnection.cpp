@@ -98,7 +98,7 @@ namespace RemoteApi {
             }
             if (select != QLatin1String("last")) return Answers::badRequest(QStringLiteral("Unknown \"select\": %1").arg(select));
             id = desk.engine.resolveLastProfile();
-            if (id < 0) return Answers::notFound(QStringLiteral("FenOsa has no profile to resume"));
+            if (id < 0) return Answers::notFound(QStringLiteral("Feno has no profile to resume"));
             return std::nullopt;
         }
     }

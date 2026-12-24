@@ -168,7 +168,7 @@ namespace Configs {
     }
 
     QString ShadowTlsInstead() {
-        return ValidationText::tr("FenOsa runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.");
+        return ValidationText::tr("Feno runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.");
     }
 
     namespace Checks {

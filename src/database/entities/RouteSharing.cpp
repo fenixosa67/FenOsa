@@ -143,7 +143,7 @@ namespace Configs {
         QStringList notes;
         const auto document = documentFrom(text.toUtf8());
         if (document.isNull()) {
-            result.error = QObject::tr("Input is not valid JSON, base64, or a FenOsa route link");
+            result.error = QObject::tr("Input is not valid JSON, base64, or a Feno route link");
         } else if (document.isArray()) {
             if (const auto rules = RulesFromJson(document.array(), notes, result.error)) {
                 result.profile = std::make_shared<RouteProfile>();

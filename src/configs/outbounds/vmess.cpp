@@ -49,13 +49,13 @@ namespace Configs {
 
         // Over TLS the core's own HTTP transport speaks HTTP/2, which a server that waits for the header does not answer.
         void reportVmessHttpOverTls() {
-            ParseDiag::Error({}, ValidationText::tr("sing-box cannot send the raw TCP HTTP header over TLS, and FenOsa runs %1 only on sing-box.").arg("VMess"_L1));
+            ParseDiag::Error({}, ValidationText::tr("sing-box cannot send the raw TCP HTTP header over TLS, and Feno runs %1 only on sing-box.").arg("VMess"_L1));
         }
 
         // Without the second key of REALITY the check of the server would be weaker than its owner wants.
         bool needsSecondRealityKey(const QString &key, const QString &secondKey) {
             if (key.isEmpty() || secondKey.trimmed().isEmpty()) return false;
-            ParseDiag::Error(u"pqv"_s, ValidationText::tr("sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. FenOsa runs %1 only on sing-box.").arg("VMess"_L1));
+            ParseDiag::Error(u"pqv"_s, ValidationText::tr("sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. Feno runs %1 only on sing-box.").arg("VMess"_L1));
             return true;
         }
 

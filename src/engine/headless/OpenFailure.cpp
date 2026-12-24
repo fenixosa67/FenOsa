@@ -20,7 +20,7 @@ namespace Headless {
         }
 
         QString adviceFor(const QString &file, bool aboutRights) {
-            if (aboutRights) return QStringLiteral("make %1 and its -wal and -shm files writable by the user FenOsa runs as").arg(file);
+            if (aboutRights) return QStringLiteral("make %1 and its -wal and -shm files writable by the user Feno runs as").arg(file);
             return QStringLiteral("move %1 and its -wal and -shm files aside to start with an empty database, or restore them from a "
                                   "file backup; if the API listener came from the settings, pass --api-listen until the restore").arg(file);
         }

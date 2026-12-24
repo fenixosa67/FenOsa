@@ -4,14 +4,14 @@
 <context>
     <name>Engine::ConnectionManager</name>
     <message>
-        <source>A background FenOsa (PID %1) owns Tun on this computer; stop it or use fenosactl.</source>
+        <source>A background Feno (PID %1) owns Tun on this computer; stop it or use fenosactl.</source>
         <translation>Tun на этом компьютере занят фоновым Feno (PID %1); остановите его или используйте fenosactl.</translation>
     </message>
 </context>
 <context>
     <name>Engine::CoreSupervisor</name>
     <message>
-        <source>FenOsa could not open the local channel the core connects to (%1), so no profile can start.</source>
+        <source>Feno could not open the local channel the core connects to (%1), so no profile can start.</source>
         <translation>Feno не удалось открыть локальный канал, через который подключается ядро (%1), поэтому ни один сервер не может быть запущен.</translation>
     </message>
     <message>
@@ -30,11 +30,11 @@
 <context>
     <name>GuiStartup</name>
     <message>
-        <source>FenOsa is running in the background</source>
+        <source>Feno is running in the background</source>
         <translation>Feno работает в фоновом режиме</translation>
     </message>
     <message>
-        <source>A background FenOsa (PID %1) is running on this computer (data directory: %2). Tun mode is unavailable here while it runs; stop it or use fenosactl.</source>
+        <source>A background Feno (PID %1) is running on this computer (data directory: %2). Tun mode is unavailable here while it runs; stop it or use fenosactl.</source>
         <translation>На этом компьютере работает фоновый Feno (PID %1, каталог данных: %2). Пока он работает, режим Tun здесь недоступен; остановите его или используйте fenosactl.</translation>
     </message>
 </context>
@@ -359,7 +359,7 @@
         <translation>Ссылка пустая.</translation>
     </message>
     <message>
-        <source>Input is not valid JSON, base64, or a FenOsa route link</source>
+        <source>Input is not valid JSON, base64, or a Feno route link</source>
         <translation>Это не набор правил: не JSON, не Base64 и не ссылка Feno.</translation>
     </message>
     <message>
@@ -635,7 +635,7 @@
     <message>
         <source>IPv4 forwarding is on for the network adapter &quot;%1&quot;, usually because Mobile Hotspot or Internet Connection Sharing is sharing it.
 
-Windows then ignores the adapter binding that keeps FenOsa&apos;s own connections out of the Tun, so they loop back into it and fail.
+Windows then ignores the adapter binding that keeps Feno&apos;s own connections out of the Tun, so they loop back into it and fail.
 
 To fix this, share the hotspot from the fenosa-tun adapter instead of &quot;%1&quot; (Settings &gt; Mobile hotspot &gt; Share my internet connection from), or turn the hotspot off while using Tun mode.</source>
         <translation>Для сетевого адаптера «%1» включена пересылка IPv4 — обычно потому, что через него раздаёт интернет мобильный хот-спот или общий доступ к подключению к Интернету (ICS).
@@ -649,9 +649,9 @@ To fix this, share the hotspot from the fenosa-tun adapter instead of &quot;%1&q
         <translation>Системный DNS не восстановлен</translation>
     </message>
     <message>
-        <source>After Tun stopped, FenOsa could not put back the DNS servers of these network services: %1. Websites may not load until they are restored.
+        <source>After Tun stopped, Feno could not put back the DNS servers of these network services: %1. Websites may not load until they are restored.
 
-FenOsa keeps retrying in the background, and restarting FenOsa retries as well.</source>
+Feno keeps retrying in the background, and restarting Feno retries as well.</source>
         <translation>После остановки Tun Feno не смог вернуть DNS-серверы следующих сетевых служб: %1. Пока они не восстановлены, сайты могут не открываться.
 
 Feno продолжает попытки в фоне; перезапуск Feno тоже повторит попытку.</translation>
@@ -829,19 +829,19 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Слабый шифр</translation>
     </message>
     <message>
-        <source>FenOsa is running in the background (PID %1). Stop the service or use fenosactl.</source>
+        <source>Feno is running in the background (PID %1). Stop the service or use fenosactl.</source>
         <translation>Feno работает в фоновом режиме (PID %1). Остановите службу или используйте fenosactl.</translation>
     </message>
     <message>
-        <source>FenOsa is running in the background. Stop the service or use fenosactl.</source>
+        <source>Feno is running in the background. Stop the service or use fenosactl.</source>
         <translation>Feno работает в фоновом режиме. Остановите службу или используйте fenosactl.</translation>
     </message>
     <message>
-        <source>Another FenOsa instance (PID %1)</source>
+        <source>Another Feno instance (PID %1)</source>
         <translation>Другой экземпляр Feno (PID %1)</translation>
     </message>
     <message>
-        <source>Another FenOsa instance</source>
+        <source>Another Feno instance</source>
         <translation>Другой экземпляр Feno</translation>
     </message>
     <message>
@@ -851,7 +851,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
 %2</translation>
     </message>
     <message>
-        <source>[Warn] FenOsa did not shut down cleanly last time. Diagnostics were saved to: %1</source>
+        <source>[Warn] Feno did not shut down cleanly last time. Diagnostics were saved to: %1</source>
         <translation>[Предупреждение] В прошлый раз Feno не завершил работу корректно. Результаты диагностики сохранены в: %1</translation>
     </message>
     <message>
@@ -1023,7 +1023,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Ожидается --form-entry=FORM:OPTION=VALUE, проигнорировано: %1</translation>
     </message>
     <message>
-        <source>Configure a proxy through FenOsa&apos;s chain instead, ignored: %1</source>
+        <source>Configure a proxy through Feno&apos;s chain instead, ignored: %1</source>
         <translation>Вместо этого настройте прокси через цепочку Feno; проигнорировано: %1</translation>
     </message>
     <message>
@@ -1119,11 +1119,11 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Статистика трафика приостановлена</translation>
     </message>
     <message>
-        <source>The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when FenOsa restarts.</source>
+        <source>The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when Feno restarts.</source>
         <translation>База данных статистики непригодна для использования (%1). Сбор статистики приостановлен на этот сеанс, а файл будет пересоздан при перезапуске Feno.</translation>
     </message>
     <message>
-        <source>Writing statistics keeps failing (%1). Statistics are paused until FenOsa restarts.</source>
+        <source>Writing statistics keeps failing (%1). Statistics are paused until Feno restarts.</source>
         <translation>Запись статистики постоянно завершается ошибкой (%1). Сбор статистики приостановлен до перезапуска Feno.</translation>
     </message>
     <message>
@@ -1419,11 +1419,11 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Неверное имя пользователя или пароль.</translation>
     </message>
     <message>
-        <source>The custom Xray config uses the tag &quot;%1&quot;, which FenOsa also generates for another Xray profile; rename it in the custom config</source>
+        <source>The custom Xray config uses the tag &quot;%1&quot;, which Feno also generates for another Xray profile; rename it in the custom config</source>
         <translation>Пользовательская конфигурация Xray использует тег «%1», который Feno также создаёт для другого сервера Xray; переименуйте его в пользовательской конфигурации</translation>
     </message>
     <message>
-        <source>The custom Xray config&apos;s selector &quot;%1&quot; also matches &quot;%2&quot;, which FenOsa generates for another Xray profile; make the selector more specific in the custom config</source>
+        <source>The custom Xray config&apos;s selector &quot;%1&quot; also matches &quot;%2&quot;, which Feno generates for another Xray profile; make the selector more specific in the custom config</source>
         <translation>Селектор «%1» пользовательской конфигурации Xray также совпадает с «%2», который Feno создаёт для другого сервера Xray; уточните селектор в пользовательской конфигурации</translation>
     </message>
     <message>
@@ -1659,7 +1659,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Закрыто подключение от %1: %2</translation>
     </message>
     <message>
-        <source>FenOsa is shutting down</source>
+        <source>Feno is shutting down</source>
         <translation>Feno завершает работу</translation>
     </message>
 </context>
@@ -1670,7 +1670,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Для kill switch ядро должно работать от имени администратора.</translation>
     </message>
     <message>
-        <source>FenOsa was updated: grant the core administrator rights again to turn the kill switch back on.</source>
+        <source>Feno was updated: grant the core administrator rights again to turn the kill switch back on.</source>
         <translation>Feno обновлён: выдайте ядру права администратора ещё раз, чтобы снова включить kill switch.</translation>
     </message>
     <message>
@@ -1710,7 +1710,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>[Kill switch] Предупреждение: %1</translation>
     </message>
     <message>
-        <source>[Kill switch] On: only traffic through FenOsa can leave this device.</source>
+        <source>[Kill switch] On: only traffic through Feno can leave this device.</source>
         <translation>[Kill switch] Включен: покинуть это устройство может только трафик через Feno.</translation>
     </message>
     <message>
@@ -1981,7 +1981,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Значение finalmask проигнорировано: оно должно быть объектом JSON.</translation>
     </message>
     <message>
-        <source>FenOsa does not support the Xray transport &quot;%1&quot;. Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.</source>
+        <source>Feno does not support the Xray transport &quot;%1&quot;. Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.</source>
         <translation>Feno не поддерживает транспорт Xray «%1». Используйте raw, xhttp, ws, httpupgrade, grpc, kcp или xdrive.</translation>
     </message>
     <message>
@@ -2165,19 +2165,19 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Clash API удален из импортированной конфигурации: веб-страницы и программы на этом компьютере могли бы управлять через него ядром, а его параметр external_ui загружает файлы.</translation>
     </message>
     <message>
-        <source>Removed the V2Ray API from the imported configuration: FenOsa&apos;s core is built without it and would not start, and it would open a statistics port on this computer.</source>
+        <source>Removed the V2Ray API from the imported configuration: Feno&apos;s core is built without it and would not start, and it would open a statistics port on this computer.</source>
         <translation>V2Ray API удален из импортированной конфигурации: ядро Feno собрано без него и не запустилось бы, а также он открыл бы на этом компьютере порт статистики.</translation>
     </message>
     <message>
-        <source>Removed the inbounds from the imported configuration: FenOsa adds its own local inbound, and these could let other devices connect through this computer.</source>
+        <source>Removed the inbounds from the imported configuration: Feno adds its own local inbound, and these could let other devices connect through this computer.</source>
         <translation>Inbound удалены из импортированной конфигурации: Feno добавляет собственный локальный inbound, а эти могли бы позволить другим устройствам подключаться через этот компьютер.</translation>
     </message>
     <message>
-        <source>Removed the environment variables from the imported configuration: they would apply to FenOsa&apos;s core and to the programs it starts.</source>
+        <source>Removed the environment variables from the imported configuration: they would apply to Feno&apos;s core and to the programs it starts.</source>
         <translation>Переменные окружения удалены из импортированной конфигурации: они применялись бы к ядру Feno и запускаемым им программам.</translation>
     </message>
     <message>
-        <source>Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in FenOsa&apos;s folder.</source>
+        <source>Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in Feno&apos;s folder.</source>
         <translation>Обновление геоданных удалено из импортированной конфигурации: оно загружало бы файлы с адресов, выбранных отправителем, и заменяло файлы в папке Feno.</translation>
     </message>
     <message>
@@ -2785,7 +2785,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Используется только одна из %1 секций [Peer].</translation>
     </message>
     <message>
-        <source>Ignored; FenOsa sends all traffic of this profile through the tunnel.</source>
+        <source>Ignored; Feno sends all traffic of this profile through the tunnel.</source>
         <translation>Игнорируется; Feno направляет весь трафик этого сервера через туннель.</translation>
     </message>
     <message>
@@ -3001,11 +3001,11 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Сервер VLESS не может хранить этот параметр, поэтому он проигнорирован. Такой outbound сохраняется как есть, только если в нем больше нечего исправлять.</translation>
     </message>
     <message>
-        <source>Rename this key to &quot;%1&quot;: FenOsa reads only that spelling, and dropping its value would weaken the connection&apos;s security.</source>
+        <source>Rename this key to &quot;%1&quot;: Feno reads only that spelling, and dropping its value would weaken the connection&apos;s security.</source>
         <translation>Переименуйте этот ключ в «%1»: Feno понимает только такое написание, а отбрасывание его значения ослабило бы безопасность соединения.</translation>
     </message>
     <message>
-        <source>Rename this key to &quot;%1&quot;: FenOsa reads only that spelling, so its value was ignored.</source>
+        <source>Rename this key to &quot;%1&quot;: Feno reads only that spelling, so its value was ignored.</source>
         <translation>Переименуйте этот ключ в «%1»: Feno понимает только такое написание, поэтому его значение проигнорировано.</translation>
     </message>
     <message>
@@ -4021,7 +4021,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Рядом с extra Xray читает только host, path и mode, поэтому эти ключи игнорируются.</translation>
     </message>
     <message>
-        <source>sing-box cannot send the raw TCP HTTP header over TLS, and FenOsa runs %1 only on sing-box.</source>
+        <source>sing-box cannot send the raw TCP HTTP header over TLS, and Feno runs %1 only on sing-box.</source>
         <translation>sing-box не может отправлять необработанный HTTP-заголовок TCP поверх TLS, а Feno запускает %1 только на sing-box.</translation>
     </message>
     <message>
@@ -4041,7 +4041,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Подписка %1 отклонила это устройство: достигнут лимит устройств, поэтому группа оставлена без изменений. Удалите одно из устройств в панели или боте провайдера, затем обновите группу.</translation>
     </message>
     <message>
-        <source>%1 serves its profiles only to apps that send this device&apos;s ID (HWID), so the group was left unchanged. FenOsa sends it only for the subscriptions you allow.</source>
+        <source>%1 serves its profiles only to apps that send this device&apos;s ID (HWID), so the group was left unchanged. Feno sends it only for the subscriptions you allow.</source>
         <translation>Подписка %1 отдает серверы только приложениям, которые отправляют идентификатор устройства (HWID), поэтому группа оставлена без изменений. Feno отправляет его только для разрешенных вами подписок.</translation>
     </message>
     <message>
@@ -4073,7 +4073,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Каждый запрос нес бы %1 байт — меньше %2, нужных туннелю: используйте более короткий домен.</translation>
     </message>
     <message>
-        <source>Ignored; FenOsa opens a WARP tunnel with Cloudflare&apos;s own request, without custom headers, host or path.</source>
+        <source>Ignored; Feno opens a WARP tunnel with Cloudflare&apos;s own request, without custom headers, host or path.</source>
         <translation>Проигнорировано: Feno открывает туннель WARP стандартным запросом Cloudflare, без пользовательских заголовков, хоста и пути.</translation>
     </message>
     <message>
@@ -4141,7 +4141,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         </translation>
     </message>
     <message>
-        <source>The configuration holds only a hashed password; FenOsa needs the password itself.</source>
+        <source>The configuration holds only a hashed password; Feno needs the password itself.</source>
         <translation>В конфигурации есть только хеш пароля; Feno нужен сам пароль.</translation>
     </message>
     <message>
@@ -4149,7 +4149,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>В ссылке нет ключа устройства WARP, поэтому она не подходит.</translation>
     </message>
     <message>
-        <source>The link lets the app pick a WARP endpoint; FenOsa uses %1:%2.</source>
+        <source>The link lets the app pick a WARP endpoint; Feno uses %1:%2.</source>
         <translation>Ссылка оставляет выбор конечной точки WARP приложению; Feno использует %1:%2.</translation>
     </message>
     <message>
@@ -4209,7 +4209,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Эта ссылка %1:// не содержит URL подписки http или https.</translation>
     </message>
     <message>
-        <source>This %1:// link is encrypted for that app, so FenOsa cannot read it. Ask your provider for the plain subscription URL.</source>
+        <source>This %1:// link is encrypted for that app, so Feno cannot read it. Ask your provider for the plain subscription URL.</source>
         <translation>Эта ссылка %1:// зашифрована для того приложения, поэтому Feno не может ее прочитать. Попросите у провайдера обычный URL подписки.</translation>
     </message>
     <message>
@@ -4245,35 +4245,35 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Этот профиль подключается к серверу напрямую, а не через «%1».</translation>
     </message>
     <message>
-        <source>FenOsa always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it.</source>
+        <source>Feno always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it.</source>
         <translation>Feno всегда открывает туннель по адресу https://cloudflareaccess.com, поэтому сервер, которому нужен этот адрес, отклонит подключение.</translation>
     </message>
     <message>
-        <source>FenOsa cannot build this masquerade packet, so none is sent; the server does not need it.</source>
+        <source>Feno cannot build this masquerade packet, so none is sent; the server does not need it.</source>
         <translation>Feno не может собрать этот маскировочный пакет, поэтому он не отправляется; серверу он не нужен.</translation>
     </message>
     <message>
-        <source>FenOsa cannot store these settings, so they were ignored: %1.</source>
+        <source>Feno cannot store these settings, so they were ignored: %1.</source>
         <translation>Feno не может сохранить эти настройки, поэтому они проигнорированы: %1.</translation>
     </message>
     <message>
-        <source>FenOsa has no OpenSSL fingerprint, so the default one is used.</source>
+        <source>Feno has no OpenSSL fingerprint, so the default one is used.</source>
         <translation>В Feno нет отпечатка OpenSSL, поэтому используется отпечаток по умолчанию.</translation>
     </message>
     <message>
-        <source>FenOsa has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included.</source>
+        <source>Feno has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included.</source>
         <translation>В Feno нет режима прокси только для TCP, поэтому это работает как полный туннель MASQUE, включая UDP.</translation>
     </message>
     <message>
-        <source>FenOsa runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.</source>
+        <source>Feno runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.</source>
         <translation>Feno запускает Shadowsocks поверх ShadowTLS как цепочку: добавьте профиль ShadowTLS для этого сервера, затем цепочку, где первым идет этот профиль, а вторым — профиль Shadowsocks с этим методом и паролем.</translation>
     </message>
     <message>
-        <source>FenOsa sends at most five special packets, as I1 to I5; the rest were ignored.</source>
+        <source>Feno sends at most five special packets, as I1 to I5; the rest were ignored.</source>
         <translation>Feno отправляет не более пяти специальных пакетов, I1–I5; остальные проигнорированы.</translation>
     </message>
     <message>
-        <source>FenOsa&apos;s TrustTunnel has no cwnd or bbr-profile option, so the core&apos;s defaults are used.</source>
+        <source>Feno&apos;s TrustTunnel has no cwnd or bbr-profile option, so the core&apos;s defaults are used.</source>
         <translation>У TrustTunnel в Feno нет параметров cwnd и bbr-profile, поэтому используются значения ядра по умолчанию.</translation>
     </message>
     <message>
@@ -4345,7 +4345,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>sing-box не может запустить эту маску Xray, а она нужна серверу. Вместо этого импортируйте конфигурацию Xray сервера.</translation>
     </message>
     <message>
-        <source>sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. FenOsa runs %1 only on sing-box.</source>
+        <source>sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. Feno runs %1 only on sing-box.</source>
         <translation>sing-box не может проверить ключ REALITY ML-DSA-65, а его игнорирование ослабило бы проверку сервера. Feno запускает %1 только на sing-box.</translation>
     </message>
     <message>
@@ -4409,7 +4409,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>v2ray-plugin в sing-box не отправляет никаких заголовков, кроме Host, поэтому эти заголовки отброшены.</translation>
     </message>
     <message>
-        <source>FenOsa runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.</source>
+        <source>Feno runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.</source>
         <translation>Feno запускает %1 поверх ShadowTLS как цепочку: добавьте профиль ShadowTLS для этого сервера, затем цепочку, где первым идет этот профиль, а вторым — профиль %1 с выключенным TLS.</translation>
     </message>
     <message>
@@ -4541,7 +4541,7 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Значение headers должно быть объектом JSON, поэтому оно проигнорировано.</translation>
     </message>
     <message>
-        <source>FenOsa connects to MASQUE servers only over TLS, so TLS was turned on.</source>
+        <source>Feno connects to MASQUE servers only over TLS, so TLS was turned on.</source>
         <translation>Feno подключается к серверам MASQUE только через TLS, поэтому TLS включён.</translation>
     </message>
     <message>
@@ -4584,16 +4584,16 @@ Feno продолжает попытки в фоне; перезапуск Feno 
         <translation>Вспомогательный процесс запущен с неверными аргументами.</translation>
     </message>
     <message>
-        <source>Could not copy FenOsaCore into its protected folder.</source>
-        <translation>Не удалось скопировать FenOsaCore в защищённую папку.</translation>
+        <source>Could not copy FenoCore into its protected folder.</source>
+        <translation>Не удалось скопировать FenoCore в защищённую папку.</translation>
     </message>
     <message>
-        <source>Could not register the scheduled task that starts FenOsaCore as administrator.</source>
-        <translation>Не удалось зарегистрировать задачу планировщика, запускающую FenOsaCore от имени администратора.</translation>
+        <source>Could not register the scheduled task that starts FenoCore as administrator.</source>
+        <translation>Не удалось зарегистрировать задачу планировщика, запускающую FenoCore от имени администратора.</translation>
     </message>
     <message>
-        <source>Could not remove the scheduled task or the protected copy of FenOsaCore.</source>
-        <translation>Не удалось удалить задачу планировщика или защищённую копию FenOsaCore.</translation>
+        <source>Could not remove the scheduled task or the protected copy of FenoCore.</source>
+        <translation>Не удалось удалить задачу планировщика или защищённую копию FenoCore.</translation>
     </message>
     <message>
         <source>The helper failed with exit code 0x%1.</source>

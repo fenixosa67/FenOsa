@@ -93,7 +93,7 @@ namespace Sys::HostPresence {
         void explainSessionOnly() {
             const auto all = presenceForAll.text(), session = presenceForSession.text();
             if (const auto other = lookAt(presenceForAll)) {
-                LOG_INFO(QStringLiteral("host presence: another headless FenOsa (%1) publishes %2; this one publishes in %3")
+                LOG_INFO(QStringLiteral("host presence: another headless Feno (%1) publishes %2; this one publishes in %3")
                              .arg(other->named(), all, session));
             } else {
                 LOG_INFO(QStringLiteral("host presence: %1 needs elevation; publishing in %2, which only a GUI in this Windows session sees")
@@ -121,7 +121,7 @@ namespace Sys::HostPresence {
         }
 
         if (!attempt.memory && attempt.error == ERROR_ALREADY_EXISTS) {
-            LOG_WARN(QStringLiteral("host presence: another headless FenOsa (%1) already publishes %2; a GUI on this computer sees that one, not "
+            LOG_WARN(QStringLiteral("host presence: another headless Feno (%1) already publishes %2; a GUI on this computer sees that one, not "
                                     "this one")
                          .arg(attempt.other.named(), place.text()));
             return false;

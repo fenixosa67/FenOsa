@@ -162,7 +162,7 @@ namespace Sys::HostPresence {
             }
             const int refused = lockForGood(sign);
             if (refused == EWOULDBLOCK) {
-                LOG_WARN(QStringLiteral("host presence: another headless FenOsa (%1) already publishes %2; a GUI on this computer sees that one, not "
+                LOG_WARN(QStringLiteral("host presence: another headless Feno (%1) already publishes %2; a GUI on this computer sees that one, not "
                                         "this one")
                              .arg(holderIn(sign).named(), path));
                 return false;

@@ -154,11 +154,11 @@ namespace Engine {
             for (const auto &addresses : backupAddresses)
                 if (parts.*addresses.part) findForeignAddresses(db, addresses, offenders);
         } catch (const std::exception &e) {
-            return QStringLiteral("The archive's database could not be checked (%1); restore this archive from FenOsa's window instead")
+            return QStringLiteral("The archive's database could not be checked (%1); restore this archive from Feno's window instead")
                 .arg(QString::fromUtf8(e.what()));
         }
         if (offenders.isEmpty()) return {};
-        return QStringLiteral("The archive holds what FenOsa does not accept from a remote client: %1; "
-                              "restore this archive from FenOsa's window instead").arg(offenders.text());
+        return QStringLiteral("The archive holds what Feno does not accept from a remote client: %1; "
+                              "restore this archive from Feno's window instead").arg(offenders.text());
     }
 }

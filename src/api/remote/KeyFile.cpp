@@ -249,6 +249,6 @@ namespace RemoteApi {
             made.replaced = made.created;
             return made;
         }
-        return unusableKeyFile(QStringLiteral("it does not hold a FenOsa API key"));
+        return unusableKeyFile(QStringLiteral("it does not hold a Feno API key"));
     }
 }

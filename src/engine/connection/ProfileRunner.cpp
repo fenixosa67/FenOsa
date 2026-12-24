@@ -51,7 +51,7 @@ namespace Engine {
         }
 
         QString appTitle() {
-            return QStringLiteral("FenOsa");
+            return QStringLiteral("Feno");
         }
 
         int patienceForStart([[maybe_unused]] bool withTun) {

@@ -20,7 +20,7 @@ DIST="$(cd "$(dirname "$0")/../dist/linux" && pwd)"
 # openSUSE all provide under their own package names. glibc's libraries come with the floor below, and the GTK theme
 # plugin stays optional: Qt skips it where GTK is missing.
 DEPENDS="Requires: ca-certificates"
-for lib in $( (find "$SRC_DIR" -type f ! -name FenOsa.debug ! -name libqgtk3.so -exec readelf -d -W {} + 2>/dev/null || true) \
+for lib in $( (find "$SRC_DIR" -type f ! -name Feno.debug ! -name libqgtk3.so -exec readelf -d -W {} + 2>/dev/null || true) \
     | sed -n 's/.*(NEEDED).*\[\(.*\)\]$/\1/p' | sort -u); do
     case "$lib" in ld-linux* | libc.so.* | libm.so.* | libdl.so.* | libpthread.so.* | librt.so.* | libresolv.so.* | libutil.so.*) continue ;; esac
     [ -e "$SRC_DIR/usr/lib/$lib" ] || DEPENDS+=$'\n'"Requires: $lib()(64bit)"
@@ -28,7 +28,7 @@ done
 
 # AutoReqProv is off, so the glibc floor comes from the highest GLIBC_ symbol version any packed ELF file needs (readelf
 # skips the rest).
-GLIBC_NEED=$( (find "$SRC_DIR" -type f ! -name FenOsa.debug -exec readelf -V -W {} + 2>/dev/null || true) \
+GLIBC_NEED=$( (find "$SRC_DIR" -type f ! -name Feno.debug -exec readelf -V -W {} + 2>/dev/null || true) \
     | { grep -o 'GLIBC_[0-9][0-9.]*' || true; } | sed 's/^GLIBC_//' | sort -Vu | tail -n1)
 if [ -n "$GLIBC_NEED" ]; then
     DEPENDS="Requires: glibc >= $GLIBC_NEED
@@ -40,12 +40,12 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS}
 
-cat >"$WORK/FenOsa.desktop" <<-EOF
+cat >"$WORK/Feno.desktop" <<-EOF
 [Desktop Entry]
-Name=FenOsa
+Name=Feno
 Comment=Qt based cross-platform GUI proxy configuration manager (backend: sing-box)
-Exec=sh -c "PATH=/opt/FenOsa:\$PATH /opt/FenOsa/FenOsa -appdata"
-Icon=/opt/FenOsa/FenOsa.png
+Exec=sh -c "PATH=/opt/Feno:\$PATH /opt/Feno/Feno -appdata"
+Icon=/opt/Feno/Feno.png
 Terminal=false
 Type=Application
 Categories=Network;Application;
@@ -54,7 +54,7 @@ EOF
 # Scriptlets: POSIX sh, never fail the transaction, never enable or start fenosa.service or fenosa-web.service, and
 # touch systemd only when it is running (not in a chroot or container). On upgrade the new %post runs after the new
 # files are in place.
-cat >"$WORK/FenOsa.spec" <<-EOF
+cat >"$WORK/Feno.spec" <<-EOF
 Name: fenosa
 Version: ${RPM_VERSION}
 Release: 1
@@ -73,13 +73,13 @@ Qt based cross-platform GUI proxy configuration manager (backend: sing-box).
 
 %install
 rm -rf %{buildroot}
-mkdir -p %{buildroot}/opt/FenOsa
-cp -a ${SRC_DIR}/. %{buildroot}/opt/FenOsa/
-rm -f %{buildroot}/opt/FenOsa/FenOsa.debug
+mkdir -p %{buildroot}/opt/Feno
+cp -a ${SRC_DIR}/. %{buildroot}/opt/Feno/
+rm -f %{buildroot}/opt/Feno/Feno.debug
 mkdir -p %{buildroot}/usr/share/applications
-cp ${WORK}/FenOsa.desktop %{buildroot}/usr/share/applications/FenOsa.desktop
+cp ${WORK}/Feno.desktop %{buildroot}/usr/share/applications/Feno.desktop
 mkdir -p %{buildroot}/usr/bin
-ln -s /opt/FenOsa/fenosactl %{buildroot}/usr/bin/fenosactl
+ln -s /opt/Feno/fenosactl %{buildroot}/usr/bin/fenosactl
 mkdir -p %{buildroot}/usr/lib/systemd/system %{buildroot}/etc/fenosa
 install -m 0644 ${DIST}/fenosa.service %{buildroot}/usr/lib/systemd/system/fenosa.service
 install -m 0644 ${DIST}/fenosa-web.service %{buildroot}/usr/lib/systemd/system/fenosa-web.service
@@ -87,9 +87,9 @@ install -m 0644 ${DIST}/fenosa.env %{buildroot}/etc/fenosa/fenosa.env
 install -m 0644 ${DIST}/fenosa-web.env %{buildroot}/etc/fenosa/web.env
 
 %files
-/opt/FenOsa
+/opt/Feno
 /usr/bin/fenosactl
-/usr/share/applications/FenOsa.desktop
+/usr/share/applications/Feno.desktop
 /usr/lib/systemd/system/fenosa.service
 /usr/lib/systemd/system/fenosa-web.service
 %dir /etc/fenosa
@@ -128,6 +128,6 @@ rpmbuild -bb \
   --define "_topdir $WORK" \
   --define "_binary_payload w19T0.zstdio" \
   --target "$RPM_ARCH" \
-  "$WORK/FenOsa.spec"
+  "$WORK/Feno.spec"
 
-mv "$WORK/RPMS/$RPM_ARCH/fenosa-${RPM_VERSION}-1.${RPM_ARCH}.rpm" "FenOsa-$TAG-fedora-$ARCH.rpm"
+mv "$WORK/RPMS/$RPM_ARCH/fenosa-${RPM_VERSION}-1.${RPM_ARCH}.rpm" "Feno-$TAG-fedora-$ARCH.rpm"

@@ -60,7 +60,7 @@ func serveWindow(attached *elevation.Attached) {
 	}
 	boxmain.DisableColor()
 	conn := windowChannel(channel, attached)
-	fmt.Println("The core is connected to FenOsa.")
+	fmt.Println("The core is connected to Feno.")
 	rpc.Serve(conn, os.Getenv("FENOSA_CORE_DEBUG") == "1")
 	sysdns.Release()
 	log.Fatal("IPC connection dropped, exiting")

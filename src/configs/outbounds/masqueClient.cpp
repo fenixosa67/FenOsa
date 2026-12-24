@@ -66,7 +66,7 @@ namespace Configs {
         }
 
         QString masqueTlsNote() {
-            return ValidationText::tr("FenOsa connects to MASQUE servers only over TLS, so TLS was turned on.");
+            return ValidationText::tr("Feno connects to MASQUE servers only over TLS, so TLS was turned on.");
         }
 
         // Settings of the core that a profile has no place for.
@@ -77,7 +77,7 @@ namespace Configs {
                 if (value.toBool() || !value.toString().isEmpty() || !value.toArray().isEmpty()) unknown << key;
             }
             const auto names = unknown.join(", "_L1);
-            if (!unknown.isEmpty()) ParseDiag::Warn(names, ValidationText::tr("FenOsa cannot store these settings, so they were ignored: %1.").arg(names));
+            if (!unknown.isEmpty()) ParseDiag::Warn(names, ValidationText::tr("Feno cannot store these settings, so they were ignored: %1.").arg(names));
         }
 
         // The names of all settings that point to a file.

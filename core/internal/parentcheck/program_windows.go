@@ -11,7 +11,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const windowProgram = "FenOsa.exe"
+const windowProgram = "Feno.exe"
 
 func samePath(a, b string) bool { return strings.EqualFold(a, b) }
 

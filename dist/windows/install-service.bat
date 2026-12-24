@@ -1,14 +1,14 @@
 @echo off
 rem Installs FenOsa as a Windows service that runs headless as LocalSystem. From an elevated prompt:
-rem   install-service.bat ["C:\Program Files\FenOsa\FenOsa.exe"]
-rem The service runs as SYSTEM, so FenOsa.exe must sit in a folder only administrators can write:
+rem   install-service.bat ["C:\Program Files\FenOsa\Feno.exe"]
+rem The service runs as SYSTEM, so Feno.exe must sit in a folder only administrators can write:
 rem install FenOsa for all users (Program Files), not for one user under AppData.
 setlocal
 
 set "EXE=%~1"
-if not defined EXE set "EXE=%ProgramFiles%\FenOsa\FenOsa.exe"
+if not defined EXE set "EXE=%ProgramFiles%\FenOsa\Feno.exe"
 if not exist "%EXE%" (
-    echo FenOsa.exe not found: "%EXE%"
+    echo Feno.exe not found: "%EXE%"
     exit /b 1
 )
 fltmc >nul 2>&1 || (

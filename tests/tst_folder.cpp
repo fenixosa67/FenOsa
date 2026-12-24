@@ -206,9 +206,9 @@ void TestFolder::readsAnyNote_data() {
     const auto since = QDateTime::fromSecsSinceEpoch(1'700'000'000).toString("yyyy-MM-dd HH:mm:ss");
     QTest::newRow("ours") << QByteArray(R"({"mode":"headless","pid":12,"started":1700000000})")
                           << "headless (PID 12, since " + since + ")";
-    QTest::newRow("empty") << QByteArray() << "another FenOsa";
-    QTest::newRow("not JSON") << QByteArray("12") << "another FenOsa";
-    QTest::newRow("cut off") << QByteArray(R"({"mode":"gui","pi)") << "another FenOsa";
+    QTest::newRow("empty") << QByteArray() << "another Feno";
+    QTest::newRow("not JSON") << QByteArray("12") << "another Feno";
+    QTest::newRow("cut off") << QByteArray(R"({"mode":"gui","pi)") << "another Feno";
 }
 
 void TestFolder::readsAnyNote() {

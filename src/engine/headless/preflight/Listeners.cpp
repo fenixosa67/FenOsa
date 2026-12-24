@@ -61,8 +61,8 @@ namespace Headless::Preflight {
     }
 
     void ListenerList::addApi(const ApiPlan &api) {
-        if (!api.isOn()) return m_report.add({Verdict::Info, QStringLiteral("port: the FenOsa API is off (%1)").arg(api.source()), {}});
-        m_listeners << Listener{.name = QStringLiteral("the FenOsa API, ") + api.source(),
+        if (!api.isOn()) return m_report.add({Verdict::Info, QStringLiteral("port: the Feno API is off (%1)").arg(api.source()), {}});
+        m_listeners << Listener{.name = QStringLiteral("the Feno API, ") + api.source(),
                                 .address = api.port().address,
                                 .port = api.port().port,
                                 .program = Listener::Program::FenOsa,

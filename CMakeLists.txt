@@ -1009,6 +1009,7 @@ if (APPLE)
 endif ()
 
 set_target_properties(FenOsa PROPERTIES
+        OUTPUT_NAME "Feno"
         MACOSX_BUNDLE_ICON_FILE "FenOsa.icns"
         RESOURCE "${MACOSX_ICON}"
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/res/MacOSXBundleInfo.plist

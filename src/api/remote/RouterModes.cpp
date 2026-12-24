@@ -18,10 +18,10 @@ namespace RemoteApi {
         QString missingTunRights() {
             const auto rights = Core::Rights();
             const bool coreIsShort = rights && (rights->tunDevice == false || rights->netAdmin == false) && !rights->detail.isEmpty();
-            if (!coreIsShort) return QStringLiteral("Tun needs privileges that FenOsa does not have; grant them in FenOsa once");
+            if (!coreIsShort) return QStringLiteral("Tun needs privileges that Feno does not have; grant them in Feno once");
             // It has all the rights already, so granting them again would not help.
-            if (rights->privileged) return QStringLiteral("Tun cannot work with FenOsa's core: %1").arg(rights->detail);
-            return QStringLiteral("Tun needs privileges that FenOsa does not have (%1); grant them in FenOsa once").arg(rights->detail);
+            if (rights->privileged) return QStringLiteral("Tun cannot work with Feno's core: %1").arg(rights->detail);
+            return QStringLiteral("Tun needs privileges that Feno does not have (%1); grant them in Feno once").arg(rights->detail);
         }
 
         // Why Tun Mode cannot be turned on now.
@@ -47,7 +47,7 @@ namespace RemoteApi {
         const auto &settings = *Configs::dataManager->settingsRepo;
         if (proxy == true && !engine.systemProxySupported()) {
             return Response::Error(409, QStringLiteral("system_proxy_unsupported"),
-                                   QStringLiteral("Headless FenOsa does not set the system proxy; point applications at its inbound"));
+                                   QStringLiteral("Headless Feno does not set the system proxy; point applications at its inbound"));
         }
         const bool proxyChanges = proxy.has_value() && *proxy != settings.spmode_system_proxy;
         const bool tunChanges = tun.has_value() && *tun != settings.spmode_vpn;
@@ -61,7 +61,7 @@ namespace RemoteApi {
 
         if (proxyChanges && *proxy && settings.disable_mixed_inbound) {
             return Response::Error(409, QStringLiteral("mixed_inbound_disabled"),
-                                   QStringLiteral("The system proxy needs FenOsa's mixed inbound, which is turned off"));
+                                   QStringLiteral("The system proxy needs Feno's mixed inbound, which is turned off"));
         }
         if (tunChanges && *tun) {
             if (const auto obstacle = tunObstacle(engine)) return obstacle;

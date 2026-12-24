@@ -25,7 +25,7 @@ namespace Engine::SettingsService {
         }
     }
 
-    ServiceError Exiting() { return {503, u"exiting"_s, u"FenOsa is shutting down"_s}; }
+    ServiceError Exiting() { return {503, u"exiting"_s, u"Feno is shutting down"_s}; }
 
     std::optional<ServiceError> Apply(const SettingsValues &proposed, const QStringList &keys, const ApplyOptions &options, ApplyResult *result) {
         ENGINE_CHECK_MAIN_THREAD();

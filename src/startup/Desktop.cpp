@@ -83,13 +83,13 @@ namespace Fenosa {
     void tellAboutHeadlessCopy() {
         const auto other = Sys::HostPresence::OtherHeadless();
         if (!other) return;
-        const auto text = QCoreApplication::translate("GuiStartup", "A background FenOsa (PID %1) is running on this computer (data directory: %2). "
+        const auto text = QCoreApplication::translate("GuiStartup", "A background Feno (PID %1) is running on this computer (data directory: %2). "
                                                                     "Tun mode is unavailable here while it runs; stop it or use fenosactl.")
                               .arg(QString::number(other->pid), QDir::toNativeSeparators(other->dataDir));
         LogForUser(QStringLiteral("[Warn] ") + text);
         // Started into the tray, nobody is there to read a notice; switching TUN on explains itself anyway.
         if (Configs::dataManager->settingsRepo->flag_tray) return;
-        PostNotice({NoticeLevel::Warning, QCoreApplication::translate("GuiStartup", "FenOsa is running in the background"), text});
+        PostNotice({NoticeLevel::Warning, QCoreApplication::translate("GuiStartup", "Feno is running in the background"), text});
     }
 
 #ifdef Q_OS_WIN

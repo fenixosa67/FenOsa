@@ -72,15 +72,15 @@ void TestStartup::sortsTheArguments() {
     QFile file(folder.filePath("Мой сервер.json"));
     QVERIFY(file.open(QIODevice::WriteOnly));
     file.close();
-    const auto line = CommandLine::parse({"FenOsa.exe", "-tray", "fenosa://add/AAA", "Мой сервер.json", "-appdata", "D:/data", "throne://addsub/BBB",
+    const auto line = CommandLine::parse({"Feno.exe", "-tray", "fenosa://add/AAA", "Мой сервер.json", "-appdata", "D:/data", "throne://addsub/BBB",
                                           "missing.json", ".", "", QUrl::fromLocalFile(file.fileName()).toString(), "--api-listen=1:2"},
                                          QDir(folder.path()));
-    QCOMPARE(line.program, "FenOsa.exe");
+    QCOMPARE(line.program, "Feno.exe");
     QCOMPARE(line.options, QStringList({"-tray", "-appdata", "D:/data", "--api-listen=1:2"}));
     QCOMPARE(line.request.links, QStringList({"fenosa://add/AAA", "throne://addsub/BBB"}));
     const auto path = QFileInfo(file.fileName()).absoluteFilePath();
     QCOMPARE(line.request.files, QStringList({path, path}));
-    QCOMPARE(line.withoutRequest(), QStringList({"FenOsa.exe", "-tray", "-appdata", "D:/data", "--api-listen=1:2"}));
+    QCOMPARE(line.withoutRequest(), QStringList({"Feno.exe", "-tray", "-appdata", "D:/data", "--api-listen=1:2"}));
 }
 
 void TestStartup::aValueIsNotAFile() {

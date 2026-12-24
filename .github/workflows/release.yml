@@ -61,10 +61,10 @@ jobs:
             for tool in cmake ninja protobuf; do brew list "$tool" >/dev/null 2>&1 || brew install "$tool"; done
           fi
           bash script/build_macos_local.sh
-          app=../mac-build/FenOsa.app
-          test "$("$app/Contents/MacOS/FenOsa" --headless --version)" = "FenOsa $INPUT_VERSION"
-          test -x "$app/Contents/MacOS/FenOsaCore"
-          ditto -c -k --keepParent "$app" "FenOsa-$TARGET.zip"
+          app=../mac-build/Feno.app
+          test "$("$app/Contents/MacOS/Feno" --headless --version)" = "Feno $INPUT_VERSION"
+          test -x "$app/Contents/MacOS/FenoCore"
+          ditto -c -k --keepParent "$app" "Feno-$TARGET.zip"
       - name: Set up MSVC x64
         if: runner.os == 'Windows'
         shell: pwsh
@@ -92,8 +92,8 @@ jobs:
         run: bash script/build_release_x64.sh "$TARGET"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: FenOsa-${{ matrix.target }}
-          path: FenOsa-${{ matrix.target }}.zip
+          name: Feno-${{ matrix.target }}
+          path: Feno-${{ matrix.target }}.zip
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -107,14 +107,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: FenOsa-*
+          pattern: Feno-*
           merge-multiple: true
       - name: Publish all platforms together
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          files=(FenOsa-windows-amd64.zip FenOsa-macos-arm64.zip FenOsa-macos-amd64.zip FenOsa-linux-amd64.zip)
+          files=(Feno-windows-amd64.zip Feno-macos-arm64.zip Feno-macos-amd64.zip Feno-linux-amd64.zip)
           for file in "${files[@]}"; do unzip -tq "$file"; done
           sha256sum "${files[@]}" > SHA256SUMS
           url="https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME"
@@ -122,10 +122,10 @@ jobs:
           ## Скачать Feno
           | Система | Файл |
           |:--|:--|
-          | Windows 10 и 11 | [Скачать]($url/FenOsa-windows-amd64.zip) |
-          | macOS 14.4 и новее, Mac с процессором Apple (M1 и новее) | [Скачать]($url/FenOsa-macos-arm64.zip) |
-          | macOS 11 и новее, Mac с процессором Intel | [Скачать]($url/FenOsa-macos-amd64.zip) |
-          | Linux x64 | [Скачать]($url/FenOsa-linux-amd64.zip) |
+          | Windows 10 и 11 | [Скачать]($url/Feno-windows-amd64.zip) |
+          | macOS 14.4 и новее, Mac с процессором Apple (M1 и новее) | [Скачать]($url/Feno-macos-arm64.zip) |
+          | macOS 11 и новее, Mac с процессором Intel | [Скачать]($url/Feno-macos-amd64.zip) |
+          | Linux x64 | [Скачать]($url/Feno-linux-amd64.zip) |
 
           Какой у вас Mac: меню Apple → «Об этом Mac». [Как установить и открыть первый раз](https://github.com/$GH_REPO#установка)
           NOTES

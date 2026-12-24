@@ -23,7 +23,7 @@ namespace RemoteApi {
         const auto &settings = *Configs::dataManager->settingsRepo;
         // A restore from the window sets noSave, and what is in memory is old then too until FenOsa has restarted.
         if (desk->restarting || (settings.noSave && !settings.prepare_exit)) {
-            return Response::Error(503, QStringLiteral("restarting"), QStringLiteral("FenOsa is restarting"));
+            return Response::Error(503, QStringLiteral("restarting"), QStringLiteral("Feno is restarting"));
         }
 
         bool isKnown = false;

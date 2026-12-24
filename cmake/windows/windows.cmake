@@ -14,7 +14,7 @@ generate_product_version(
         COMPANY_NAME "Feno"
         COMPANY_COPYRIGHT "Throne and Feno contributors"
         FILE_DESCRIPTION "Feno"
-        ORIGINAL_FILENAME "FenOsa.exe"
+        ORIGINAL_FILENAME "Feno.exe"
         VERSION_MAJOR ${FENOSA_VERSION_MAJOR}
         VERSION_MINOR ${FENOSA_VERSION_MINOR}
         VERSION_PATCH ${FENOSA_VERSION_PATCH}

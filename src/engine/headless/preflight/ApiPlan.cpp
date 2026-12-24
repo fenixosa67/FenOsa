@@ -67,7 +67,7 @@ namespace Headless::Preflight {
     Finding ApiPlan::judgeKeyInSettings() const {
         if (!RemoteApi::KeyFromText(m_keyText).isEmpty()) return {Verdict::Ok, QStringLiteral("API key: from the settings (remote_api_key)"), {}};
         return {Verdict::Warning,
-                QStringLiteral("API key: remote_api_key in the settings is missing or invalid, so the FenOsa API will not listen (key_invalid)"),
+                QStringLiteral("API key: remote_api_key in the settings is missing or invalid, so the Feno API will not listen (key_invalid)"),
                 {QStringLiteral("pass --api-key-file FILE (create one with: fenosactl keygen -o FILE)")}};
     }
 
@@ -77,7 +77,7 @@ namespace Headless::Preflight {
         const auto subject = QStringLiteral("API key: %1 (%2)").arg(shown(m_keyFile), name);
         const auto error = RemoteApi::LoadKeyFile(m_keyFile, false).error;
         if (error.isEmpty()) return {Verdict::Ok, subject, {}};
-        return {Verdict::Failure, subject + QStringLiteral(" is not usable: ") + error + QStringLiteral("; FenOsa --headless exits 78"),
+        return {Verdict::Failure, subject + QStringLiteral(" is not usable: ") + error + QStringLiteral("; Feno --headless exits 78"),
                 {QStringLiteral("create one with: fenosactl keygen -o ") + forCommand(m_keyFile)}};
     }
 
@@ -90,7 +90,7 @@ namespace Headless::Preflight {
         }
         const auto error = RemoteApi::LoadKeyFile(m_keyFile, false).error;
         if (error.isEmpty()) return {Verdict::Ok, subject, {}};
-        return {Verdict::Warning, subject + QStringLiteral(" is not usable (") + error + QStringLiteral("), so the FenOsa API may not listen"),
+        return {Verdict::Warning, subject + QStringLiteral(" is not usable (") + error + QStringLiteral("), so the Feno API may not listen"),
                 {QStringLiteral("delete it to have a new key created at the next start, or write one with: fenosactl keygen -o ") + forCommand(m_keyFile)}};
     }
 } // namespace Headless::Preflight

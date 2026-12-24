@@ -35,7 +35,7 @@ namespace Headless {
         bool isTurnedAway(const InstanceClient &client) {
             if (client.isLockedOut()) return true;
             if (!client.isForbidden()) return false;
-            printNote(QStringLiteral("The headless FenOsa on %1 answers only Administrators and SYSTEM: run this from an elevated prompt.")
+            printNote(QStringLiteral("The headless Feno on %1 answers only Administrators and SYSTEM: run this from an elevated prompt.")
                           .arg(client.name()));
             return true;
         }
@@ -56,15 +56,15 @@ namespace Headless {
         std::optional<Connection> connectionTo(const QJsonObject &api) {
             const auto state = api.value(QStringLiteral("state")).toString();
             const auto problem = api.value(QStringLiteral("error")).toString(state);
-            if (state == QLatin1String("off")) return noConnection(QStringLiteral("The FenOsa API of the running headless FenOsa is off."));
+            if (state == QLatin1String("off")) return noConnection(QStringLiteral("The Feno API of the running headless Feno is off."));
             // Its port may belong to another program by now.
             if (state == QLatin1String("failed") || state == QLatin1String("key_invalid")) {
-                return noConnection(QStringLiteral("The FenOsa API of the running headless FenOsa is not listening (%1).").arg(problem));
+                return noConnection(QStringLiteral("The Feno API of the running headless Feno is not listening (%1).").arg(problem));
             }
             RemoteApi::Overlay listener;
             QString ignored;
             const bool readable = RemoteApi::ParseListen(api.value(QStringLiteral("listen")).toString(), &listener, &ignored);
-            if (!readable || !listener.port) return noConnection(QStringLiteral("The running headless FenOsa reported no API address."));
+            if (!readable || !listener.port) return noConnection(QStringLiteral("The running headless Feno reported no API address."));
 
             // These may pass.
             if (state == QLatin1String("address_missing")) {
@@ -77,7 +77,7 @@ namespace Headless {
 
         // Without an answer: what the program is going to do when it is started with the same options.
         std::optional<Connection> connectionBy(const RemoteApi::Overlay &overlay, const QString &ownKeyFile) {
-            if (isSwitchedOff(overlay)) return noConnection(QStringLiteral("The FenOsa API is turned off (--api-listen or FENOSA_API_LISTEN)."));
+            if (isSwitchedOff(overlay)) return noConnection(QStringLiteral("The Feno API is turned off (--api-listen or FENOSA_API_LISTEN)."));
             const ApiPort place = overlay.port ? ApiPort{overlay.address, *overlay.port} : ApiPort{{}, RemoteApi::kDefaultPort};
             const auto otherKeyFile = QFileInfo::exists(ownKeyFile) ? ownKeyFile : QString();
             return Connection{place.fromHere().text(), overlay.keyFile.isEmpty() ? otherKeyFile : overlay.keyFile};
@@ -103,7 +103,7 @@ namespace Headless {
         const bool answered = client.ask("HEALTH");
         if (isTurnedAway(client)) return Engine::ExitCode::NoInstance;
         if (!answered) {
-            printNote(QStringLiteral("No headless FenOsa answered on %1. Pass the service's --data-dir and run as the user it runs as.")
+            printNote(QStringLiteral("No headless Feno answered on %1. Pass the service's --data-dir and run as the user it runs as.")
                           .arg(whereAsked(dataFolder)));
             return Engine::ExitCode::NoInstance;
         }
@@ -138,9 +138,9 @@ namespace Headless {
         } else {
             const auto ownKeyFile = QDir(dataFolder.absoluteFilePath(QStringLiteral("config"))).absoluteFilePath(QStringLiteral("api.key"));
             if (answered) {
-                printNote(QStringLiteral("The headless FenOsa is still starting; using the flags, the environment and %1.").arg(ownKeyFile));
+                printNote(QStringLiteral("The headless Feno is still starting; using the flags, the environment and %1.").arg(ownKeyFile));
             } else {
-                printNote(QStringLiteral("No headless FenOsa answered on %1; using the flags, the environment and %2.")
+                printNote(QStringLiteral("No headless Feno answered on %1; using the flags, the environment and %2.")
                               .arg(whereAsked(dataFolder), ownKeyFile));
             }
             connection = connectionBy(overlay, ownKeyFile);

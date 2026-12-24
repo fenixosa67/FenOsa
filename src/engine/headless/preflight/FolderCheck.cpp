@@ -54,7 +54,7 @@ namespace Headless::Preflight {
         private:
             [[nodiscard]] QString fixForRights() const {
 #ifdef Q_OS_UNIX
-                return QStringLiteral("run FenOsa (and this check) as the owner of the data dir, or: sudo chown -R %1 %2")
+                return QStringLiteral("run Feno (and this check) as the owner of the data dir, or: sudo chown -R %1 %2")
                     .arg(nameOfThisUser(), forCommand(m_root));
 #else
                 return QStringLiteral("give this user write access to it, or pass another --data-dir");
@@ -68,14 +68,14 @@ namespace Headless::Preflight {
                 if (!owners.openings.isEmpty()) {
                     const auto problem = shown(path) + QStringLiteral(": ") + owners.openings.join(QStringLiteral("; "));
                     if (::geteuid() == 0) {
-                        m_failures << problem + QStringLiteral(" (FenOsa refuses to run as root with it)");
+                        m_failures << problem + QStringLiteral(" (Feno refuses to run as root with it)");
                     } else {
-                        m_warnings << problem + QStringLiteral(", so other users can change the settings that name the programs FenOsa starts");
+                        m_warnings << problem + QStringLiteral(", so other users can change the settings that name the programs Feno starts");
                     }
                     m_fixes << QStringLiteral("chmod go-w ") + forCommand(path);
                 }
                 if (owners.owner != ::geteuid()) {
-                    m_warnings << shown(path) + QStringLiteral(" is owned by uid %1, who controls FenOsa's settings").arg(owners.owner);
+                    m_warnings << shown(path) + QStringLiteral(" is owned by uid %1, who controls Feno's settings").arg(owners.owner);
                 }
 #else
                 Q_UNUSED(path) // Windows: the folder in ProgramData is secured at every start, and the others are the user's own business

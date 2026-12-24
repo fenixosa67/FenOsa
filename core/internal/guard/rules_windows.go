@@ -95,11 +95,11 @@ func blockRules() []rule {
 // lastingRules are those that do not depend on the Tun.
 func lastingRules(settings *settings, programs []*fwpByteBlob) []rule {
 	rules := []rule{
-		{"permit FenOsa", anyOwn, weightPrograms, false, oneOf(conditionALEAppID, programs...)},
+		{"permit Feno", anyOwn, weightPrograms, false, oneOf(conditionALEAppID, programs...)},
 		{"permit loopback", anyOwn, weightLoopback, false, oneOf(conditionFlags, loopback{})},
 	}
 	if settings.apiPort != 0 {
-		rules = append(rules, rule{"permit the FenOsa API", accept, weightAPI, false, slices.Concat(
+		rules = append(rules, rule{"permit the Feno API", accept, weightAPI, false, slices.Concat(
 			oneOf(conditionIPProtocol, protoTCP), oneOf(conditionIPLocalPort, settings.apiPort))})
 	}
 	if settings.allowLAN {

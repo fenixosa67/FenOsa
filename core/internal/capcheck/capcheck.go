@@ -18,7 +18,7 @@ type Rights struct {
 	Detail     string `json:"detail"`
 }
 
-// line is what FenOsaCore --check prints; the preflight of the headless mode reads it.
+// line is what FenoCore --check prints; the preflight of the headless mode reads it.
 type line struct {
 	Rights
 	Euid          int    `json:"euid"`

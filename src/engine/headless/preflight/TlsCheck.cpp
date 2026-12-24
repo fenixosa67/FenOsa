@@ -15,12 +15,12 @@ namespace Headless::Preflight {
             const auto found = backends.isEmpty() ? QStringLiteral("none found") : QStringLiteral("found: ") + backends.join(QStringLiteral(", "));
 #ifdef Q_OS_LINUX
             const auto fix = QStringLiteral("install OpenSSL 3 (Debian and Ubuntu: libssl3; Fedora: openssl-libs; Alpine: libssl3), and keep the "
-                                            "release's usr/plugins/tls directory next to FenOsa");
+                                            "release's usr/plugins/tls directory next to Feno");
 #else
-            const auto fix = QStringLiteral("reinstall FenOsa: its TLS plugin is missing");
+            const auto fix = QStringLiteral("reinstall Feno: its TLS plugin is missing");
 #endif
             return {Verdict::Failure,
-                    QStringLiteral("TLS: no usable TLS backend (%1); subscription updates and the other downloads FenOsa makes fail").arg(found), {fix}};
+                    QStringLiteral("TLS: no usable TLS backend (%1); subscription updates and the other downloads Feno makes fail").arg(found), {fix}};
         }
     } // namespace
 

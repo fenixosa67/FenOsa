@@ -85,10 +85,10 @@ namespace Headless {
 #ifdef Q_OS_WIN
         if (socket.error() != QLocalSocket::SocketAccessError) return;
         if (Sys::ServiceManager::RunningAsLocalSystem() || Sys::ServiceManager::SelfElevated()) {
-            return warnNotTalking(name, QStringLiteral("access denied. That headless FenOsa admits only the account it runs as"));
+            return warnNotTalking(name, QStringLiteral("access denied. That headless Feno admits only the account it runs as"));
         }
         m_lockedOut = true;
-        warnNotTalking(name, QStringLiteral("access denied. A headless FenOsa running as a service or as LocalSystem admits only "
+        warnNotTalking(name, QStringLiteral("access denied. A headless Feno running as a service or as LocalSystem admits only "
                                             "Administrators and SYSTEM (run this from an elevated prompt); any other admits only the "
                                             "account it runs as"));
 #endif

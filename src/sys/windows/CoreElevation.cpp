@@ -90,11 +90,11 @@ namespace Sys::CoreElevation {
              QT_TRANSLATE_NOOP("Sys::CoreElevation",
                                "Windows asked for a different administrator account; the grant must come from your own account.")},
             {HelperBadArguments, QT_TRANSLATE_NOOP("Sys::CoreElevation", "The helper was started with invalid arguments.")},
-            {HelperCopyFailed, QT_TRANSLATE_NOOP("Sys::CoreElevation", "Could not copy FenOsaCore into its protected folder.")},
+            {HelperCopyFailed, QT_TRANSLATE_NOOP("Sys::CoreElevation", "Could not copy FenoCore into its protected folder.")},
             {HelperTaskFailed,
-             QT_TRANSLATE_NOOP("Sys::CoreElevation", "Could not register the scheduled task that starts FenOsaCore as administrator.")},
+             QT_TRANSLATE_NOOP("Sys::CoreElevation", "Could not register the scheduled task that starts FenoCore as administrator.")},
             {HelperRemoveFailed,
-             QT_TRANSLATE_NOOP("Sys::CoreElevation", "Could not remove the scheduled task or the protected copy of FenOsaCore.")},
+             QT_TRANSLATE_NOOP("Sys::CoreElevation", "Could not remove the scheduled task or the protected copy of FenoCore.")},
         };
     }
 

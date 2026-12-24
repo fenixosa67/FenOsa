@@ -187,7 +187,7 @@ namespace Configs {
             {"certificate_providers", kOpensPort},
             {"log.output", kWritesFile, true},
             {"experimental.clash_api", QT_TRANSLATE_NOOP("Validation", "Removed the Clash API from the imported configuration: web pages and programs on this computer could use it to control the core, and its external_ui setting downloads files.")},
-            {"experimental.v2ray_api", QT_TRANSLATE_NOOP("Validation", "Removed the V2Ray API from the imported configuration: FenOsa's core is built without it and would not start, and it would open a statistics port on this computer."), false, &isV2RayApiOff},
+            {"experimental.v2ray_api", QT_TRANSLATE_NOOP("Validation", "Removed the V2Ray API from the imported configuration: Feno's core is built without it and would not start, and it would open a statistics port on this computer."), false, &isV2RayApiOff},
             {"experimental.debug.listen", kOpensPort, true},
             {"experimental.cache_file.path", kWritesFile, true},
             {"network_namespaces[].pid_file", kWritesFile, true},
@@ -212,8 +212,8 @@ namespace Configs {
             {"metrics", kOpensPort},
             {"reverse", kReverseProxy},
             // Xray sets them for the whole process, which is FenOsa's core.
-            {"env", QT_TRANSLATE_NOOP("Validation", "Removed the environment variables from the imported configuration: they would apply to FenOsa's core and to the programs it starts.")},
-            {"geodata", QT_TRANSLATE_NOOP("Validation", "Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in FenOsa's folder.")},
+            {"env", QT_TRANSLATE_NOOP("Validation", "Removed the environment variables from the imported configuration: they would apply to Feno's core and to the programs it starts.")},
+            {"geodata", QT_TRANSLATE_NOOP("Validation", "Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in Feno's folder.")},
             {"routing.rules[].webhook", QT_TRANSLATE_NOOP("Validation", "Removed the webhook from this routing rule: it would send the details of every matching connection to an address the sender chose.")},
             {"log.access", kWritesFile, true, &namesNoFile},
             {"log.error", kWritesFile, true, &namesNoFile},
@@ -222,7 +222,7 @@ namespace Configs {
         bool isChanged = KeepXrayClientListener(config);
         if (isChanged) {
             into.append({Validation::Severity::Warning, u"inbounds"_s,
-                         ValidationText::tr("Removed the inbounds from the imported configuration: FenOsa adds its own local inbound, and these could let other devices connect through this computer."), {}});
+                         ValidationText::tr("Removed the inbounds from the imported configuration: Feno adds its own local inbound, and these could let other devices connect through this computer."), {}});
         }
         isChanged |= removeAllOf(config, unwanted, {}, into);
         isChanged |= EditXrayItems(config, u"outbounds"_s, [&into](QJsonObject &outbound, const QString &at) { return CleanXrayOutbound(outbound, at, into); });

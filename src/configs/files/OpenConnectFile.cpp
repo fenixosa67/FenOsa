@@ -91,7 +91,7 @@ namespace Configs::OpenConnectFile {
         }
 
         void noteProxy(Reading &file, const QString &option, const QString &) {
-            file.remarks.add(QObject::tr("Configure a proxy through FenOsa's chain instead, ignored: %1").arg(option));
+            file.remarks.add(QObject::tr("Configure a proxy through Feno's chain instead, ignored: %1").arg(option));
         }
 
         // ---- What the server is told, and signing in ----

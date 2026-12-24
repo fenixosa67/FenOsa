@@ -195,7 +195,7 @@ namespace Engine {
         RemoteApi::Server::instance()->setDispatcher([this](const RemoteApi::Request &request, const RemoteApi::Responder &respond) {
             // Were a server started now, nobody would start the core for it.
             if (m_ready) m_router->dispatch(request, respond);
-            else respond(RemoteApi::Response::Error(503, "starting", "FenOsa is starting"));
+            else respond(RemoteApi::Response::Error(503, "starting", "Feno is starting"));
         });
     }
 

@@ -46,7 +46,7 @@ namespace Configs {
         password = from.url().userName() + (rest.isEmpty() ? QString() : u':' + rest);
 
         if (from.has(u"pbk"_s) && !from.text(u"pqv"_s).trimmed().isEmpty()) {
-            ParseDiag::Error(u"pqv"_s, ValidationText::tr("sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. FenOsa runs %1 only on sing-box.").arg("Trojan"_L1));
+            ParseDiag::Error(u"pqv"_s, ValidationText::tr("sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. Feno runs %1 only on sing-box.").arg("Trojan"_L1));
             return false;
         }
 
@@ -62,7 +62,7 @@ namespace Configs {
         ReportXrayOnlyLinkKeys(from.query(), XrayOnlyLinkLayer::Tcp, isPlainTls ? QStringList() : QStringList{u"vcn"_s});
         // Over TLS the core's own HTTP transport speaks HTTP/2, which such a server does not answer.
         if (tls.enabled && transport.type == "http"_L1 && AsksForRawHttp(from)) {
-            ParseDiag::Error({}, ValidationText::tr("sing-box cannot send the raw TCP HTTP header over TLS, and FenOsa runs %1 only on sing-box.").arg("Trojan"_L1));
+            ParseDiag::Error({}, ValidationText::tr("sing-box cannot send the raw TCP HTTP header over TLS, and Feno runs %1 only on sing-box.").arg("Trojan"_L1));
         }
         return true;
     }

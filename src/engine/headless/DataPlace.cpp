@@ -60,14 +60,14 @@ namespace Headless {
             if (!owners.openings.isEmpty()) {
                 const auto openings = owners.openings.join(QStringLiteral("; "));
                 if (root) {
-                    return QStringLiteral("refusing to run as root with %1: %2. It holds the settings that name the programs FenOsa starts, "
+                    return QStringLiteral("refusing to run as root with %1: %2. It holds the settings that name the programs Feno starts, "
                                           "so only its owner may write to it (chmod go-w it, or pass another --data-dir)")
                         .arg(path, openings);
                 }
-                LOG_WARN(QStringLiteral("%1: %2, so other users can change FenOsa's settings, which name the programs it starts").arg(path, openings));
+                LOG_WARN(QStringLiteral("%1: %2, so other users can change Feno's settings, which name the programs it starts").arg(path, openings));
             }
             if (owners.owner != ::geteuid()) {
-                LOG_WARN(QStringLiteral("%1 is owned by uid %2, who controls FenOsa's settings, which name the programs it starts%3")
+                LOG_WARN(QStringLiteral("%1 is owned by uid %2, who controls Feno's settings, which name the programs it starts%3")
                              .arg(path, QString::number(owners.owner), root ? QStringLiteral(" as root") : QString()));
             }
             return {};
@@ -204,7 +204,7 @@ namespace Headless {
 #ifdef Q_OS_WIN
         if (m_isSystemFolder) return true;
         if (const auto who = Sys::ServiceManager::UsersCanWriteDataDir(m_path); !who.isEmpty()) {
-            LOG_WARN(QStringLiteral("%1: %2 can write to it, so other users can change FenOsa's settings, which name the programs it starts")
+            LOG_WARN(QStringLiteral("%1: %2 can write to it, so other users can change Feno's settings, which name the programs it starts")
                          .arg(shownPath(m_path), who));
         }
 #endif

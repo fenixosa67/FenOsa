@@ -221,7 +221,7 @@ namespace Logging {
             const auto field = [](const char *name, const QString &value) {
                 return "  " + QByteArray(name).leftJustified(10) + ": " + value.toUtf8();
             };
-            return {"===== FenOsa session start =====",
+            return {"===== Feno session start =====",
                     field("version", QStringLiteral(FENOSA_VERSION)),
                     field("built", QStringLiteral(__DATE__ " " __TIME__)),
                     field("qt", u"%1 (built against %2)"_s.arg(QLatin1StringView(qVersion()), QStringLiteral(QT_VERSION_STR))),
@@ -307,7 +307,7 @@ namespace Logging {
                 if (m_stage != Stage::Open) return;
                 m_stage = Stage::Ended;
                 if (m_file.isOpen()) {
-                    note(Level::Info, u"===== FenOsa session end (clean) ====="_s);
+                    note(Level::Info, u"===== Feno session end (clean) ====="_s);
                     m_file.close();
                 }
                 if (!m_marker.isEmpty()) QFile::remove(m_marker);

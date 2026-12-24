@@ -1,11 +1,11 @@
-# Headless FenOsa. Manage it with fenosactl inside the container, where the management API listens (loopback only by default):
-#   docker compose exec fenosa sh -c 'eval "$(/opt/FenOsa/FenOsa --print-connection)" && fenosactl status'
-#   docker compose exec -T fenosa sh -c 'eval "$(/opt/FenOsa/FenOsa --print-connection)" && fenosactl import -' < links.txt
+# Headless Feno. Manage it with fenosactl inside the container, where the management API listens (loopback only by default):
+#   docker compose exec fenosa sh -c 'eval "$(/opt/Feno/Feno --print-connection)" && fenosactl status'
+#   docker compose exec -T fenosa sh -c 'eval "$(/opt/Feno/Feno --print-connection)" && fenosactl import -' < links.txt
 services:
   fenosa:
     image: fenosa   # built with docker/Dockerfile
     restart: unless-stopped
-    # FenOsa stops the core and then the kill switch; Docker's default 10 s would cut that short.
+    # Feno stops the core and then the kill switch; Docker's default 10 s would cut that short.
     stop_grace_period: 45s
     # Tun mode and the kill switch; a proxy-only setup needs neither.
     cap_add: [NET_ADMIN]
@@ -17,9 +17,9 @@ services:
     # ("192.168.1.2:2080:2080"): Docker's published ports bypass host firewalls such as ufw.
     ports: ["2080:2080"]
     # Gateway use: share the host's network instead (drop ports:). Tun and the kill switch then act on the whole host,
-    # and only one Tun-owning FenOsa may run on it.
+    # and only one Tun-owning Feno may run on it.
     # network_mode: host
-    # FenOsa API from the local network, such as fenosactl on a desktop (the key is /var/lib/fenosa/config/api.key).
+    # Feno API from the local network, such as fenosactl on a desktop (the key is /var/lib/fenosa/config/api.key).
     # Over a port mapping every request comes from outside the container, so management (import, settings, backup)
     # also needs FENOSA_API_ADMIN_LAN; leave it off to only monitor and switch profiles from the LAN.
     # environment:
@@ -27,7 +27,7 @@ services:
     #   FENOSA_API_ALLOW: "192.168.1.0/24"
     #   FENOSA_API_ADMIN_LAN: "1"
     # ports: ["2080:2080", "9095:9095"]
-    # Web UI (fenosactl web), run in this container beside FenOsa with full
+    # Web UI (fenosactl web), run in this container beside Feno with full
     # management rights. As above, map only the LAN address ("192.168.1.2:9096:9096") on a host the internet reaches.
     # It serves HTTPS with a self-signed certificate: docker compose logs fenosa shows its fingerprint and the password
     # created on the first start, and docker compose exec fenosa fenosactl web passwd changes the password.

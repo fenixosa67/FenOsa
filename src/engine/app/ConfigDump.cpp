@@ -361,7 +361,7 @@ namespace Engine {
         };
         const auto target = folderAfter("-dump-configs"), source = folderAfter("-appdata");
         if (target.isEmpty() || source.isEmpty()) {
-            say(QStringLiteral("usage: FenOsa -dump-configs <outdir> -appdata <dir>   (<dir> should be a copy of a data directory)"));
+            say(QStringLiteral("usage: Feno -dump-configs <outdir> -appdata <dir>   (<dir> should be a copy of a data directory)"));
             return ExitCode::Usage;
         }
         // Looked for first: choosing a data folder creates it.
@@ -381,7 +381,7 @@ namespace Engine {
         if (!lock.problem().isEmpty()) LOG_WARN(QStringLiteral("-dump-configs: ") + lock.problem());
         // The lock says nothing about a version that does not know it.
         if (Fenosa::Neighbours::of(folder).handOver({})) {
-            say(QStringLiteral("a running FenOsa owns %1").arg(dataFolder));
+            say(QStringLiteral("a running Feno owns %1").arg(dataFolder));
             return ExitCode::DataDirOwned;
         }
 

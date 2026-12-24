@@ -170,7 +170,7 @@ namespace Subscription {
 
         AppLink opened;
         if (!Fenosa::Compat::isLinkScheme(parts->scheme) && isEncrypted(parts->command)) {
-            opened.refusal = QCoreApplication::translate("Validation", "This %1:// link is encrypted for that app, so FenOsa cannot read it. Ask your provider for the plain subscription URL.").arg(parts->scheme);
+            opened.refusal = QCoreApplication::translate("Validation", "This %1:// link is encrypted for that app, so Feno cannot read it. Ask your provider for the plain subscription URL.").arg(parts->scheme);
             return opened;
         }
         const auto target = targetOf(*parts);

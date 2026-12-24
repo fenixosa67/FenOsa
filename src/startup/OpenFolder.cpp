@@ -97,7 +97,7 @@ namespace Fenosa {
             struct stat about{};
             if (::lstat(QFile::encodeName(path).constData(), &about) != 0) return false;
             if (S_ISSOCK(about.st_mode) && about.st_uid == ::geteuid()) return true;
-            LOG_WARN(QStringLiteral("%1 is not a socket of this user, so it is not taken for an older FenOsa").arg(path));
+            LOG_WARN(QStringLiteral("%1 is not a socket of this user, so it is not taken for an older Feno").arg(path));
             return false;
 #endif
         };

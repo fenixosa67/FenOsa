@@ -46,8 +46,8 @@ namespace Headless::Preflight {
             const auto who = QStringLiteral("instance: ") + note.text();
             if (note.mode == QLatin1String("gui")) {
                 return {Verdict::Warning,
-                        QStringLiteral("instance: the FenOsa window holds this data dir: %1; FenOsa --headless exits 3 while it runs").arg(note.text()),
-                        {QStringLiteral("quit the FenOsa window, or pass another --data-dir")}};
+                        QStringLiteral("instance: the Feno window holds this data dir: %1; Feno --headless exits 3 while it runs").arg(note.text()),
+                        {QStringLiteral("quit the Feno window, or pass another --data-dir")}};
             }
             if (note.mode == QLatin1String("headless")) {
                 return {Verdict::Info, who + QStringLiteral(" holds the data dir but did not answer (still starting, or busy)") + remark, {}};
@@ -61,17 +61,17 @@ namespace Headless::Preflight {
             const auto answer = InstanceClient::processOf(folder.root, QStringLiteral("--check"), ownerAnswerMs);
             if (answer.value_or(0) > 0) {
                 owner.pid = *answer;
-                owner.who = QStringLiteral("the headless FenOsa of this data dir");
+                owner.who = QStringLiteral("the headless Feno of this data dir");
                 owner.askStatus(folder.root);
                 return describeRunning(owner, note);
             }
-            const auto remark = answer ? QStringLiteral("; something that is not a headless FenOsa answered on its instance socket") : QString();
+            const auto remark = answer ? QStringLiteral("; something that is not a headless Feno answered on its instance socket") : QString();
             if (note.pid <= 0) return {Verdict::Ok, QStringLiteral("instance: none") + remark, {}};
             if (!isRunningFenOsa(note.pid)) {
                 return {Verdict::Ok, QStringLiteral("instance: none (the last owner, PID %1, has exited)").arg(note.pid) + remark, {}};
             }
             owner.pid = note.pid;
-            owner.who = note.mode == QLatin1String("gui") ? QStringLiteral("the FenOsa window that uses this data dir")
+            owner.who = note.mode == QLatin1String("gui") ? QStringLiteral("the Feno window that uses this data dir")
                                                           : QStringLiteral("the owner of this data dir");
             return describeSilent(note, remark);
         }

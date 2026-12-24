@@ -76,7 +76,7 @@ namespace Engine::BackupArchive {
                 if (name.isEmpty()) continue;
                 const auto fileName = iconFileFor(name);
                 if (fileName.isEmpty()) {
-                    LogForUser(QStringLiteral("[Backup] Skipped icon \"%1\": not one of FenOsa's icon files.").arg(name.left(80).simplified()));
+                    LogForUser(QStringLiteral("[Backup] Skipped icon \"%1\": not one of Feno's icon files.").arg(name.left(80).simplified()));
                     continue;
                 }
                 // Where both are, the tray shows the one with the new name.

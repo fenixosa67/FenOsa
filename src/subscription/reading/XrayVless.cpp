@@ -168,9 +168,9 @@ namespace Subscription::Reading {
             return WarningNote(QCoreApplication::translate("Validation", "A VLESS profile cannot store this setting, so it was ignored. Such an outbound is kept as written only when nothing else in it needs fixing."), key.path);
         }
         if (!key.isProtection) {
-            return WarningNote(QCoreApplication::translate("Validation", "Rename this key to \"%1\": FenOsa reads only that spelling, so its value was ignored.").arg(key.spelling), key.path);
+            return WarningNote(QCoreApplication::translate("Validation", "Rename this key to \"%1\": Feno reads only that spelling, so its value was ignored.").arg(key.spelling), key.path);
         }
-        return ErrorNote(QCoreApplication::translate("Validation", "Rename this key to \"%1\": FenOsa reads only that spelling, and dropping its value would weaken the connection's security.").arg(key.spelling), key.path);
+        return ErrorNote(QCoreApplication::translate("Validation", "Rename this key to \"%1\": Feno reads only that spelling, and dropping its value would weaken the connection's security.").arg(key.spelling), key.path);
     }
 
     bool WasRepaired(const QJsonObject &outbound, const Configs::xrayVless &server) {

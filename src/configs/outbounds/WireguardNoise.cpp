@@ -68,7 +68,7 @@ namespace Configs {
             *places.takeFirst() = pattern;
             server.enable_amnezia = true;
         }
-        if (isTooMany) ParseDiag::Warn(packetsField, ValidationText::tr("FenOsa sends at most five special packets, as I1 to I5; the rest were ignored."));
+        if (isTooMany) ParseDiag::Warn(packetsField, ValidationText::tr("Feno sends at most five special packets, as I1 to I5; the rest were ignored."));
 
         // Only the random preset has a count and a size of its own.
         const auto orUsual = [isRandom](const QString &given, const QString &usual) { return isRandom && given.trimmed().isEmpty() ? usual : given; };

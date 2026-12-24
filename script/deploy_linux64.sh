@@ -1,20 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 
-# The relocatable Qt prefix from throneproj/buildqt that FenOsa was built against.
+# The relocatable Qt prefix from throneproj/buildqt that Feno was built against.
 QT_PREFIX="${QT_PREFIX:-$GITHUB_WORKSPACE/Qt}"
 
 rm -rf "$DEST"
 mkdir -p "$DEST/usr/lib" "$DEST/usr/plugins/platforms"
 
 #### copy binary ####
-cp "$GITHUB_WORKSPACE/build/FenOsa" "$DEST"
+cp "$GITHUB_WORKSPACE/build/Feno" "$DEST"
 
-#### copy FenOsa.png ####
-cp "$GITHUB_WORKSPACE/res/public/FenOsa.png" "$DEST"
+#### copy Feno.png ####
+cp "$GITHUB_WORKSPACE/res/public/FenOsa.png" "$DEST/Feno.png"
 
 if [[ -n "${CORE_DIR:-}" ]]; then
-    cp "$CORE_DIR/FenOsaCore" "$CORE_DIR/libcronet.so" "$DEST/"
+    cp "$CORE_DIR/FenoCore" "$CORE_DIR/libcronet.so" "$DEST/"
 else
     source "$(dirname "$0")/extract_core_artifact.sh"
 fi
@@ -26,9 +26,9 @@ for dir in platformthemes platforminputcontexts imageformats iconengines wayland
     if [ -d "$QT_PREFIX/plugins/$dir" ]; then cp -r "$QT_PREFIX/plugins/$dir" "$DEST/usr/plugins"; fi
 done
 
-#### copy libs: what FenOsa and the plugins load from Qt/lib, followed through DT_NEEDED ####
+#### copy libs: what Feno and the plugins load from Qt/lib, followed through DT_NEEDED ####
 mapfile -t queue < <(find "$DEST/usr/plugins" -type f -name '*.so' | sort)
-queue=("$DEST/FenOsa" "${queue[@]}")
+queue=("$DEST/Feno" "${queue[@]}")
 declare -A copied=()
 for ((i = 0; i < ${#queue[@]}; i++)); do
     for lib in $(readelf -d -W "${queue[i]}" | sed -n 's/.*(NEEDED).*\[\(.*\)\]$/\1/p'); do
@@ -60,9 +60,9 @@ done
 for plugin in "$DEST"/usr/plugins/*/*.so; do
     set_runpath '$ORIGIN/../../lib' "$plugin"
 done
-set_runpath '$ORIGIN/usr/lib' "$DEST/FenOsa"
+set_runpath '$ORIGIN/usr/lib' "$DEST/Feno"
 
 # handle debug info
-objcopy --only-keep-debug "$DEST/FenOsa" "$DEST/FenOsa.debug"
-strip --strip-debug --strip-unneeded "$DEST/FenOsa"
-objcopy --add-gnu-debuglink="$DEST/FenOsa.debug" "$DEST/FenOsa"
+objcopy --only-keep-debug "$DEST/Feno" "$DEST/Feno.debug"
+strip --strip-debug --strip-unneeded "$DEST/Feno"
+objcopy --add-gnu-debuglink="$DEST/Feno.debug" "$DEST/Feno"

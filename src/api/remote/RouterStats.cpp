@@ -92,7 +92,7 @@ namespace RemoteApi {
             }
             auto *repo = Configs::dataManager->trafficStatsRepo.get();
             if (Configs::dataManager->settingsRepo->disable_traffic_aggregation || repo == nullptr || repo->Disabled()) {
-                return Response::Error(409, QStringLiteral("stats_disabled"), QStringLiteral("Traffic statistics are turned off in FenOsa"));
+                return Response::Error(409, QStringLiteral("stats_disabled"), QStringLiteral("Traffic statistics are turned off in Feno"));
             }
             Stats::trafficStatsManager->Flush(); // the last minute is not in the database yet
             return Response::Ok(QJsonObject{

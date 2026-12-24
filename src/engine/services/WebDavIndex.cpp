@@ -91,7 +91,7 @@ namespace Engine::WebDav {
         for (int attempt = 1; attempt <= webDavIndexAttempts; ++attempt) {
             auto state = read();
             if (const int format = state.root["format"].toInt(webDavIndexFormat); format > webDavIndexFormat) {
-                LogForUser(QStringLiteral("[Backup] The WebDAV backup list uses format %1, newer than this FenOsa writes; left it unchanged.")
+                LogForUser(QStringLiteral("[Backup] The WebDAV backup list uses format %1, newer than this Feno writes; left it unchanged.")
                                 .arg(format));
                 return;
             }

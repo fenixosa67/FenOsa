@@ -92,9 +92,9 @@ namespace Headless {
         overlay.key = file.key;
         if (file.replaced) {
             LOG_WARN(QStringLiteral("[API] The key file %1 held no key (an interrupted first start?); created a new one. Clients "
-                                    "need it again: FenOsa --headless --print-connection").arg(path));
+                                    "need it again: Feno --headless --print-connection").arg(path));
         } else if (file.created) {
-            LOG_INFO(QStringLiteral("[API] Created the key file %1 (owner only); FenOsa --headless --print-connection tells "
+            LOG_INFO(QStringLiteral("[API] Created the key file %1 (owner only); Feno --headless --print-connection tells "
                                     "fenosactl where to find it.").arg(path));
         }
     }
@@ -137,7 +137,7 @@ namespace Headless {
         }
         // The other FenOsa was here first. If we kept trying, we would take the port from it while it restarts, for good.
         if (result.error == QAbstractSocket::AddressInUseError && place.isHeldByFenOsa()) {
-            LOG_WARN(QStringLiteral("[API] Not listening on %1 (%2): another FenOsa instance's API holds it; give this one "
+            LOG_WARN(QStringLiteral("[API] Not listening on %1 (%2): another Feno instance's API holds it; give this one "
                                     "--api-listen PORT (or FENOSA_API_LISTEN)")
                          .arg(place.text(), originOf(wanted)));
             return Start::Fine;
@@ -209,7 +209,7 @@ namespace Headless {
         }
         const auto place = ApiPort::of(wanted.config);
         if (place.isHeldByFenOsa()) {
-            LOG_WARN(QStringLiteral("[API] Another FenOsa instance's API holds %1; give this one --api-listen PORT (or "
+            LOG_WARN(QStringLiteral("[API] Another Feno instance's API holds %1; give this one --api-listen PORT (or "
                                     "FENOSA_API_LISTEN)").arg(place.text()));
             return stopWaiting();
         }

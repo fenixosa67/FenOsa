@@ -20,7 +20,7 @@
 namespace {
     using Sys::Tasks::Existing;
 
-    // The tasks of one FenOsa.exe. Several portable copies and several users each have their own.
+    // The tasks of one Feno.exe. Several portable copies and several users each have their own.
     struct AutoRunTasks {
         QString program;
         QString own;

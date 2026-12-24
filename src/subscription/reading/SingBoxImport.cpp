@@ -57,7 +57,7 @@ namespace {
             // A network card of the system takes administrator rights. Providers ask for one without need.
             if (auto *wireguard = candidate.server->Wireguard()) wireguard->system = false;
             if (const auto keys = ignoredKeys(entry); !keys.isEmpty()) {
-                candidate.issues << WarningNote(QCoreApplication::translate("Validation", "FenOsa cannot store these settings, so they were ignored: %1.")
+                candidate.issues << WarningNote(QCoreApplication::translate("Validation", "Feno cannot store these settings, so they were ignored: %1.")
                                                     .arg(keys.join(QLatin1String(", "))));
             }
         }

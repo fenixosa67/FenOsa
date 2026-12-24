@@ -149,8 +149,8 @@ namespace Sys::ServiceManager {
             if (RegisterClassExW(&kind) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
                 return noteProblem(QStringLiteral("Could not register the shutdown window class: %1"));
             }
-            if (CreateWindowExW(0, className, L"FenOsa headless", WS_OVERLAPPED, 0, 0, 0, 0, nullptr, nullptr, kind.hInstance, nullptr) == nullptr) {
-                noteProblem(QStringLiteral("Could not create the shutdown window (taskkill and session end will not stop FenOsa cleanly): %1"));
+            if (CreateWindowExW(0, className, L"Feno headless", WS_OVERLAPPED, 0, 0, 0, 0, nullptr, nullptr, kind.hInstance, nullptr) == nullptr) {
+                noteProblem(QStringLiteral("Could not create the shutdown window (taskkill and session end will not stop Feno cleanly): %1"));
             }
         }
     }

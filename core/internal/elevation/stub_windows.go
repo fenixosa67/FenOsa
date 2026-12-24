@@ -85,7 +85,7 @@ func (s *stub) begin(mode Mode, launch func(argument string) error) error {
 	// An open handle keeps the pid from going to another process as long as we watch it.
 	s.window, err = windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(parentcheck.PID()))
 	if err != nil {
-		return fmt.Errorf("open FenOsa's process: %w", err)
+		return fmt.Errorf("open Feno's process: %w", err)
 	}
 	if s.job, err = lethalJob(); err != nil {
 		return fmt.Errorf("create a job object: %w", err)

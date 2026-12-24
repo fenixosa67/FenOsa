@@ -93,7 +93,7 @@ namespace Sys::CoreGrant {
             const QString library = QStringLiteral("libcronet.dll");
             const QString besideCore = QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(place.core).absolutePath()));
             return {{
-                {place.core, inFolder(place.folder, QStringLiteral("FenOsaCore.exe")), QStringLiteral("size"), QStringLiteral("mtime"), true},
+                {place.core, inFolder(place.folder, QStringLiteral("FenoCore.exe")), QStringLiteral("size"), QStringLiteral("mtime"), true},
                 {inFolder(besideCore, library), inFolder(place.folder, library), QStringLiteral("cronet_size"), QStringLiteral("cronet_mtime"),
                  false},
             }};
@@ -265,7 +265,7 @@ namespace Sys::CoreGrant {
                 .author = Account::name(),
                 .userSid = place.sid,
                 .administrator = true,
-                .program = inFolder(place.folder, QStringLiteral("FenOsaCore.exe")),
+                .program = inFolder(place.folder, QStringLiteral("FenoCore.exe")),
                 .arguments = QStringLiteral("--attach ") + QString::fromLatin1(packed) + QStringLiteral(" $(Arg0)"),
             };
             const Tasks::Folder folder;

@@ -50,7 +50,7 @@ private slots:
         QCOMPARE(QDir(Logging::CrashDir()).entryList({u"*.dmp"_s}).size(), 5);
         QVERIFY(QFile::exists(data.filePath(u"crashes/keep.other"_s)));
         const auto text = read(log());
-        QVERIFY(text.startsWith("===== FenOsa session start ====="));
+        QVERIFY(text.startsWith("===== Feno session start ====="));
         QVERIFY(text.contains("previous session did not shut down cleanly; its log was kept at"));
         QVERIFY(text.indexOf("before the folder is known") > text.indexOf("did not shut down cleanly"));
         QCOMPARE(QDir(Logging::LogDir()), QDir(data.filePath(u"logs"_s)));
@@ -111,7 +111,7 @@ private slots:
         QVERIFY(QFile::exists(log(u"running.marker"_s)));
         Logging::Shutdown();
         QVERIFY(!QFile::exists(log(u"running.marker"_s)));
-        QVERIFY(read(log()).trimmed().endsWith("===== FenOsa session end (clean) ====="));
+        QVERIFY(read(log()).trimmed().endsWith("===== Feno session end (clean) ====="));
         Logging::Init(data.path());
         QVERIFY(!Logging::PreviousSessionCrashed());
         QVERIFY(!read(log()).contains("did not shut down cleanly"));

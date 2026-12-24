@@ -49,7 +49,7 @@ namespace Fenosa {
             {"Failed to read database snapshot.", QT_TR_NOOP("Не удалось прочитать базу данных.")},
             {"Cannot write to: %1", QT_TR_NOOP("Не удалось записать файл: %1")},
             {"Cannot open backup file: %1", QT_TR_NOOP("Не удалось открыть файл: %1")},
-            {"Not a valid FenOsa backup file.", QT_TR_NOOP("Это не резервная копия Feno.")},
+            {"Not a valid Feno backup file.", QT_TR_NOOP("Это не резервная копия Feno.")},
             {"Unsupported backup format version: %1.\nThis backup may have been created with a newer version of the application.",
              QT_TR_NOOP("Копия сделана более новой версией Feno (формат %1). Обновите программу.")},
             {"The backup file is damaged or incomplete.", QT_TR_NOOP("Файл копии повреждён или записан не до конца.")},

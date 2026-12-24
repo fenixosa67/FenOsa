@@ -45,11 +45,11 @@ namespace Headless::Preflight {
         }
 
         QString restartText(RestartMode mode) {
-            if (mode != RestartMode::Exec) return QStringLiteral("exits with 75 for the service manager to start FenOsa again");
+            if (mode != RestartMode::Exec) return QStringLiteral("exits with 75 for the service manager to start Feno again");
 #ifdef Q_OS_WIN
-            return QStringLiteral("starts FenOsa again as a new process, which waits for this one to exit");
+            return QStringLiteral("starts Feno again as a new process, which waits for this one to exit");
 #else
-            return QStringLiteral("re-executes FenOsa in place");
+            return QStringLiteral("re-executes Feno in place");
 #endif
         }
     } // namespace
@@ -62,9 +62,9 @@ namespace Headless::Preflight {
         // This process is no service even when the options are those of one.
         if (subject.options.service) {
             traces << QStringLiteral("the Windows SCM (--service: start progress, RUNNING and the exit code are reported)");
-            restart = {RestartMode::Exit, QStringLiteral("--service: the service's recovery actions start FenOsa again (sc failure, sc failureflag 1)")};
+            restart = {RestartMode::Exit, QStringLiteral("--service: the service's recovery actions start Feno again (sc failure, sc failureflag 1)")};
         }
-        const auto nothingFound = QStringLiteral("none (FenOsa --headless --service runs under the Windows SCM, where a restart request exits "
+        const auto nothingFound = QStringLiteral("none (Feno --headless --service runs under the Windows SCM, where a restart request exits "
                                                  "with 75 for the service's recovery actions)");
 #else
         const auto nothingFound = QStringLiteral("no service manager detected");

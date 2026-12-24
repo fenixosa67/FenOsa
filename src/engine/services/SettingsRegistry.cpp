@@ -79,7 +79,7 @@ namespace Engine::SettingsRegistry {
         if (const auto why = clashApiProblem(current, next); !why.isEmpty()) return BadRequest(why);
         if (context.systemProxyOn && next.disable_mixed_inbound && !current.disable_mixed_inbound) {
             return ServiceError{409, u"mixed_inbound_disabled"_s,
-                                u"The system proxy needs FenOsa's mixed inbound; turn the system proxy off first"_s};
+                                u"The system proxy needs Feno's mixed inbound; turn the system proxy off first"_s};
         }
         completeNtp(current, next);
 

@@ -10,7 +10,7 @@
 namespace Headless::Preflight {
     namespace {
         QString adviceForRights(const QString &file) {
-            return QStringLiteral("make %1 and its -wal and -shm files readable and writable by the user FenOsa runs as").arg(file);
+            return QStringLiteral("make %1 and its -wal and -shm files readable and writable by the user Feno runs as").arg(file);
         }
 
         // The database is there, but a start could not work with it.
@@ -18,15 +18,15 @@ namespace Headless::Preflight {
             QString problem;
             switch (outcome) {
                 case SettingsPeek::Outcome::Read:
-                    problem = QStringLiteral("read from %1, but this user cannot write it (or its -wal and -shm files); FenOsa --headless exits 78").arg(file);
+                    problem = QStringLiteral("read from %1, but this user cannot write it (or its -wal and -shm files); Feno --headless exits 78").arg(file);
                     break;
                 case SettingsPeek::Outcome::NothingSaved:
                     problem = QStringLiteral("none saved yet in %1; the checks below use the defaults, but this user cannot write it (or its -wal "
-                                             "and -shm files); FenOsa --headless exits 78").arg(file);
+                                             "and -shm files); Feno --headless exits 78").arg(file);
                     break;
                 case SettingsPeek::Outcome::Damaged:
                 case SettingsPeek::Outcome::Unreadable:
-                    problem = QStringLiteral("this user cannot read and write %1 (or its -wal and -shm files); FenOsa --headless exits 78; the "
+                    problem = QStringLiteral("this user cannot read and write %1 (or its -wal and -shm files); Feno --headless exits 78; the "
                                              "checks below use the defaults").arg(file);
                     break;
             }
@@ -41,7 +41,7 @@ namespace Headless::Preflight {
             }
             if (peek.outcome == SettingsPeek::Outcome::Damaged && !inUse) {
                 return {Verdict::Failure,
-                        QStringLiteral("settings: %1 is unusable (%2); FenOsa --headless exits 78; the checks below use the defaults").arg(file, peek.error),
+                        QStringLiteral("settings: %1 is unusable (%2); Feno --headless exits 78; the checks below use the defaults").arg(file, peek.error),
                         {QStringLiteral("move %1 and its -wal and -shm files aside to start with an empty database, or restore them from a backup")
                              .arg(file)}};
             }
@@ -55,7 +55,7 @@ namespace Headless::Preflight {
                 return {Verdict::Info, QStringLiteral("settings: no database yet (%1); the checks below use the defaults").arg(file), {}};
             }
             if (!info.isFile()) {
-                return {Verdict::Failure, QStringLiteral("settings: %1 is not a regular file; FenOsa --headless cannot open it").arg(file),
+                return {Verdict::Failure, QStringLiteral("settings: %1 is not a regular file; Feno --headless cannot open it").arg(file),
                         {QStringLiteral("move it aside")}};
             }
             const auto peek = SettingsPeek::into(path);

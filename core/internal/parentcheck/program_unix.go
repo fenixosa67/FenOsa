@@ -6,7 +6,7 @@ package parentcheck
 
 import "path/filepath"
 
-const windowProgram = "FenOsa"
+const windowProgram = "Feno"
 
 func samePath(a, b string) bool { return a == b }
 

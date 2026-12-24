@@ -169,7 +169,7 @@ namespace Engine {
         const auto start = reader.bytes(sizeof(magic));
         std::copy(start.cbegin(), start.cend(), magic);
         const auto version = reader.number();
-        if (reader.isBroken() || !Fenosa::Compat::isBackupMagic(magic)) return QStringLiteral("Not a valid FenOsa backup file.");
+        if (reader.isBroken() || !Fenosa::Compat::isBackupMagic(magic)) return QStringLiteral("Not a valid Feno backup file.");
         if (version < 1 || version > newestBackupFormat)
             return QStringLiteral("Unsupported backup format version: %1.\n"
                                   "This backup may have been created with a newer version of the application.")

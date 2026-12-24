@@ -78,7 +78,7 @@ namespace Configs {
             // Hiddify looks for an endpoint that works when it finds one of these words in place of a host.
             static const QStringList searches{u"auto"_s, u"auto4"_s, u"auto6"_s, u"random"_s};
             if (searches.contains(server.server.toLower())) {
-                ParseDiag::Warn(u"server"_s, ValidationText::tr("The link lets the app pick a WARP endpoint; FenOsa uses %1:%2.")
+                ParseDiag::Warn(u"server"_s, ValidationText::tr("The link lets the app pick a WARP endpoint; Feno uses %1:%2.")
                                                  .arg(host).arg(port), server.server);
             }
             server.setAddress(host);

@@ -129,7 +129,7 @@ namespace Engine::ProfileService {
         // The window and running jobs look at the profile meanwhile, so it gets a new outbound only when that is ready.
         const auto draft = Configs::ProfilesRepo::NewProfile(type);
         const auto outbound = draft->outbound;
-        if (outbound == nullptr || outbound->invalid) return ServiceError{500, u"internal"_s, u"FenOsa cannot parse %1 profiles"_s.arg(type)};
+        if (outbound == nullptr || outbound->invalid) return ServiceError{500, u"internal"_s, u"Feno cannot parse %1 profiles"_s.arg(type)};
         Findings findings;
         bool isParsed = false;
         {

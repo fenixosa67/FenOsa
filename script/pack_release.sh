@@ -17,7 +17,7 @@ mkdir -p "$WORK/logs" "$DEPLOY"
 untar() {
     local glob="$1"
     shift
-    find download-artifact \( -path "*/FenOsa-*-$glob/artifacts.tgz" -o -path download-artifact/artifacts.tgz \) \
+    find download-artifact \( -path "*/Feno-*-$glob/artifacts.tgz" -o -path download-artifact/artifacts.tgz \) \
         -not -path '*-Common-*' -print0 |
         xargs -0 -r -I{} -P "$JOBS" tar xzf {} "$@"
 }
@@ -36,28 +36,28 @@ build_installer() {
         "/DAppVersionPatch=${parts[2]:-0}" \
         "/DAppVersionBuild=${parts[3]:-0}" \
         "/O$(cygpath -w "$DEPLOY")" \
-        "/FFenOsa-$TAG-windows-universal-installer" \
+        "/FFeno-$TAG-windows-universal-installer" \
         "$(cygpath -w "$ROOT/script/windows_installer.iss")"
 }
 
-# Hard links give the archive its FenOsa/ root without moving a dir other tasks still read.
+# Hard links give the archive its Feno/ root without moving a dir other tasks still read.
 zip_dir() {
     mkdir -p "$WORK/$2"
-    cp -al "$DEPLOY/$1" "$WORK/$2/FenOsa"
+    cp -al "$DEPLOY/$1" "$WORK/$2/Feno"
     cd "$WORK/$2"
     if command -v zip >/dev/null; then
-        zip -q -r "$DEPLOY/FenOsa-$TAG-$2.zip" FenOsa
+        zip -q -r "$DEPLOY/Feno-$TAG-$2.zip" Feno
     else
         # Windows runners ship 7-Zip but not Info-ZIP.
-        7z a -tzip -mx=5 -bd -bso0 "$DEPLOY/FenOsa-$TAG-$2.zip" FenOsa
+        7z a -tzip -mx=5 -bd -bso0 "$DEPLOY/Feno-$TAG-$2.zip" Feno
     fi
 }
 
 zip_app() {
-    mkdir -p "$WORK/$2/FenOsa"
-    mv "$DEPLOY/$1/FenOsa.app" "$WORK/$2/FenOsa/"
+    mkdir -p "$WORK/$2/Feno"
+    mv "$DEPLOY/$1/Feno.app" "$WORK/$2/Feno/"
     cd "$WORK/$2"
-    zip -q --symlinks -r "$DEPLOY/FenOsa-$TAG-$2.zip" FenOsa
+    zip -q --symlinks -r "$DEPLOY/Feno-$TAG-$2.zip" Feno
 }
 
 zip_debug() {
@@ -100,8 +100,8 @@ windows)
     ;;
 linux-amd64 | linux-arm64)
     arch="${TARGET#linux-}"
-    untar "linux-$arch" --exclude=FenOsa.debug
-    # The zip and the packages carry fenosactl next to FenOsa; the packages link it into /usr/bin.
+    untar "linux-$arch" --exclude=Feno.debug
+    # The zip and the packages carry fenosactl next to Feno; the packages link it into /usr/bin.
     install -m 0755 "${FENOSACTL:?set FENOSACTL to a linux/$arch fenosactl}" "$DEPLOY/linux-$arch/fenosactl"
     TASKS=(
         "deb-$arch pack_deb $arch"
@@ -110,7 +110,7 @@ linux-amd64 | linux-arm64)
     )
     ;;
 macos)
-    untar 'darwin*' --exclude=FenOsa.dSYM
+    untar 'darwin*' --exclude=Feno.dSYM
     TASKS=(
         "zip-macos-arm64 zip_app darwin-arm64 macos-arm64"
         "zip-macos-amd64 zip_app darwin-amd64 macos-amd64"
@@ -118,20 +118,20 @@ macos)
     )
     ;;
 debug)
-    untar linux-amd64 --wildcards '*/FenOsa.debug'
-    untar linux-arm64 --wildcards '*/FenOsa.debug'
-    untar 'windows*' --wildcards '*/FenOsa.pdb'
-    untar 'darwin*' --wildcards '*/FenOsa.dSYM/*'
+    untar linux-amd64 --wildcards '*/Feno.debug'
+    untar linux-arm64 --wildcards '*/Feno.debug'
+    untar 'windows*' --wildcards '*/Feno.pdb'
+    untar 'darwin*' --wildcards '*/Feno.dSYM/*'
     cd "$DEPLOY"
     mkdir -p debug
-    mv linux-amd64/FenOsa.debug "debug/FenOsa-$TAG-linux-amd64.debug"
-    mv linux-arm64/FenOsa.debug "debug/FenOsa-$TAG-linux-arm64.debug"
+    mv linux-amd64/Feno.debug "debug/Feno-$TAG-linux-amd64.debug"
+    mv linux-arm64/Feno.debug "debug/Feno-$TAG-linux-arm64.debug"
     for dir in windows-amd64 windows-arm64 windowslegacy-386 windowslegacy-amd64; do
-        mv "$dir/FenOsa.pdb" "debug/FenOsa-$TAG-$dir.pdb"
+        mv "$dir/Feno.pdb" "debug/Feno-$TAG-$dir.pdb"
     done
-    mv darwin-arm64/FenOsa.dSYM "debug/FenOsa-$TAG-macos-arm64.dSYM"
-    mv darwin-amd64/FenOsa.dSYM "debug/FenOsa-$TAG-macos-amd64.dSYM"
-    mv darwinlegacy-amd64/FenOsa.dSYM "debug/FenOsa-$TAG-macoslegacy-amd64.dSYM"
+    mv darwin-arm64/Feno.dSYM "debug/Feno-$TAG-macos-arm64.dSYM"
+    mv darwin-amd64/Feno.dSYM "debug/Feno-$TAG-macos-amd64.dSYM"
+    mv darwinlegacy-amd64/Feno.dSYM "debug/Feno-$TAG-macoslegacy-amd64.dSYM"
     TASKS=("debug-symbols zip_debug")
     ;;
 *)

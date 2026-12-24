@@ -60,7 +60,7 @@ namespace Fenosa {
         QStringList known;
         if (pid > 0) known << QStringLiteral("PID %1").arg(pid);
         if (since > 0) known << QDateTime::fromSecsSinceEpoch(since).toString(QStringLiteral("'since' yyyy-MM-dd HH:mm:ss"));
-        const auto name = mode.isEmpty() ? QStringLiteral("another FenOsa") : mode;
+        const auto name = mode.isEmpty() ? QStringLiteral("another Feno") : mode;
         return known.isEmpty() ? name : QStringLiteral("%1 (%2)").arg(name, known.join(QStringLiteral(", ")));
     }
 

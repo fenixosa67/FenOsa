@@ -48,7 +48,7 @@ namespace Engine::SettingsRegistry {
                  [](const S &values) { return inUse(values.core_box_clash_api > 0, values.core_box_clash_api); }},
                 {u"the sing-box API"_s, u"core_box_api_port"_s, u"singbox_api_port"_s, &S::core_box_api_port,
                  [](const S &values) { return inUse(values.core_box_api_port > 0, values.core_box_api_port); }},
-                {u"the FenOsa API"_s, u"remote_api_port"_s, {}, &S::remote_api_port, ownApiPort},
+                {u"the Feno API"_s, u"remote_api_port"_s, {}, &S::remote_api_port, ownApiPort},
             };
             return all;
         }

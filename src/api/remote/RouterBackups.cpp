@@ -96,7 +96,7 @@ namespace RemoteApi {
             const auto names = readPartNames(body);
             if (body.failed()) return body.error();
             if (desk.transfers.isFull(Transfer::Kind::Backup)) {
-                return Answers::busy(QStringLiteral("FenOsa keeps %1 backups at most; delete one first").arg(Transfers::limit));
+                return Answers::busy(QStringLiteral("Feno keeps %1 backups at most; delete one first").arg(Transfers::limit));
             }
 
             const Configs::BackupParts everything{.profiles = true, .routes = true, .settings = true, .otp = true, .ipLists = true, .icons = true};

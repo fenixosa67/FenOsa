@@ -12,8 +12,8 @@ if $IS_LEGACY; then
   export GOTOOLCHAIN=local
 fi
 
-# FenOsa is built from source. Do not fetch an upstream GUI updater.
-CORE_NAME=FenOsaCore
+# Feno is built from source. Do not fetch an upstream GUI updater.
+CORE_NAME=FenoCore
 if [[ "$GOOS" == "windows" ]]; then CORE_NAME+=.exe; fi
 DEST="$(cd "$DEST" && pwd)"
 

@@ -29,7 +29,7 @@ namespace Engine {
             if (!adapter) return;
             PostNotice({NoticeLevel::Warning, QObject::tr("IPv4 forwarding breaks Tun mode"),
                         QObject::tr("IPv4 forwarding is on for the network adapter \"%1\", usually because Mobile Hotspot or Internet Connection Sharing is sharing it.\n\n"
-                                    "Windows then ignores the adapter binding that keeps FenOsa's own connections out of the Tun, so they loop back into it and fail.\n\n"
+                                    "Windows then ignores the adapter binding that keeps Feno's own connections out of the Tun, so they loop back into it and fail.\n\n"
                                     "To fix this, share the hotspot from the fenosa-tun adapter instead of \"%1\" (Settings > Mobile hotspot > Share my internet connection from), or turn the hotspot off while using Tun mode.")
                             .arg(*adapter)});
         }
@@ -40,9 +40,9 @@ namespace Engine {
             const auto services = lineAfter("The system DNS could not be restored on: ", output);
             if (!services) return;
             PostNotice({NoticeLevel::Warning, QObject::tr("System DNS not restored"),
-                        QObject::tr("After Tun stopped, FenOsa could not put back the DNS servers of these network services: %1. "
+                        QObject::tr("After Tun stopped, Feno could not put back the DNS servers of these network services: %1. "
                                     "Websites may not load until they are restored.\n\n"
-                                    "FenOsa keeps retrying in the background, and restarting FenOsa retries as well.")
+                                    "Feno keeps retrying in the background, and restarting Feno retries as well.")
                             .arg(*services)});
         }
 #endif

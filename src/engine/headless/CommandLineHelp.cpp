@@ -36,8 +36,8 @@ namespace Headless {
             {Option::kHeadless, nullptr, nullptr},
             {Option::kDataFolder, "DIR", dataFolderHelp},
             {Option::kRestartMode, "MODE",
-             "What a restart request (exit code 75) does: exit leaves it to the service manager, exec re-runs FenOsa "
-             "in place (on Windows: starts a new FenOsa process), auto picks exit under systemd, launchd, a container "
+             "What a restart request (exit code 75) does: exit leaves it to the service manager, exec re-runs Feno "
+             "in place (on Windows: starts a new Feno process), auto picks exit under systemd, launchd, a container "
              "init or as a Windows service and exec otherwise (FENOSA_RESTART_MODE). Default: auto."},
             {Option::kNoResume, nullptr, "Do not reconnect the last profile at start (FENOSA_RESUME=0)."},
             {Option::kNoKillSwitch, nullptr,
@@ -47,10 +47,10 @@ namespace Headless {
              "Log format on stderr: auto, journal (systemd priority prefixes) or plain (FENOSA_LOG_FORMAT). "
              "Default: auto."},
             {Option::kApiListen, "LISTEN",
-             "FenOsa API listener: PORT, IPv4:PORT, [IPv6]:PORT, *:PORT, or off (FENOSA_API_LISTEN). Default: "
+             "Feno API listener: PORT, IPv4:PORT, [IPv6]:PORT, *:PORT, or off (FENOSA_API_LISTEN). Default: "
              "127.0.0.1:19095, unless the settings enable the API."},
             {Option::kApiKeyFile, "FILE",
-             "FenOsa API key file; it must exist (create it with: fenosactl keygen -o FILE) "
+             "Feno API key file; it must exist (create it with: fenosactl keygen -o FILE) "
              "(FENOSA_API_KEY_FILE). Default: <data dir>/config/api.key, created on the first start."},
             {Option::kApiAdminLan, nullptr,
              "Accept management requests from the local network, not only from this device "
@@ -64,9 +64,9 @@ namespace Headless {
              "or starting, 2 no answer."},
             {Option::kPrintConnection, nullptr,
              "Print \"export THRONE_ADDR=...\" and \"export THRONE_KEY_FILE=...\" lines for fenosactl: "
-             "eval \"$(FenOsa --print-connection)\"."},
+             "eval \"$(Feno --print-connection)\"."},
             {Option::kCheck, nullptr,
-             "Check whether this host can run FenOsa headless (data dir, TLS, core, Tun, kill switch, ports) "
+             "Check whether this host can run Feno headless (data dir, TLS, core, Tun, kill switch, ports) "
              "and print one line per item."},
             {Option::kService, nullptr, serviceIsKnown ? serviceHelp : nullptr},
             {Option::kDebug, nullptr, "Debug logging."},
@@ -93,23 +93,23 @@ namespace Headless {
             "      never appeared); --health: not healthy or still starting; --check: an item failed\n"
             "  2   --health: no instance answered; --print-connection: the API is off or not listening, or its key is not\n"
             "      in a file\n"
-            "  3   the data directory is in use by another FenOsa\n"
+            "  3   the data directory is in use by another Feno\n"
             "  64  bad option, option value or environment value; --service not started by the Windows service manager\n"
-            "  70  the core kept failing and FenOsa gave up, or it was not usable for 60 s (see Recovery)\n"
+            "  70  the core kept failing and Feno gave up, or it was not usable for 60 s (see Recovery)\n"
             "  71  the progress watchdog found the engine stuck (a profile connecting for 180 s or stopping for 90 s)\n"
             "  75  restart requested (fenosactl restart, SIGHUP, backup restore) with --restart-mode exit, or as a\n"
             "      Windows service\n"
             "  78  configuration error (data directory, API key file, API listener, unusable database file)\n"
             "\n"
             "Recovery:\n"
-            "  If saved settings keep FenOsa unreachable (kill switch, Tun), start it once with --no-resume\n"
+            "  If saved settings keep Feno unreachable (kill switch, Tun), start it once with --no-resume\n"
             "  --no-kill-switch: no profile starts and the kill switch stays off for that run, so fenosactl on this host\n"
-            "  can change the settings. After three boots in a row without a working core, FenOsa stays up (degraded\n"
+            "  can change the settings. After three boots in a row without a working core, Feno stays up (degraded\n"
             "  core_gave_up) instead of exiting 70 or 71, so the API stays reachable.\n"
 #ifdef Q_OS_WIN
             "\n"
             "Windows:\n"
-            "  FenOsa.exe returns to the prompt at once. For the exit code run it with start \"\" /wait FenOsa.exe ... in\n"
+            "  Feno.exe returns to the prompt at once. For the exit code run it with start \"\" /wait Feno.exe ... in\n"
             "  cmd, or with Start-Process -Wait -PassThru in PowerShell.\n"
 #endif
             ;
@@ -119,7 +119,7 @@ namespace Headless {
         // First of all: otherwise -appdata would be read as seven options of one letter.
         m_parser.setSingleDashWordOptionMode(QCommandLineParser::ParseAsLongOptions);
         m_parser.setApplicationDescription(QStringLiteral(
-            "FenOsa without a window, driven through the FenOsa API (fenosactl). One or two dashes both work for every option."));
+            "Feno without a window, driven through the Feno API (fenosactl). One or two dashes both work for every option."));
         m_parser.addHelpOption();
         m_parser.addVersionOption();
         for (const auto &declared : declaredOptions) m_parser.addOption(toQt(declared));

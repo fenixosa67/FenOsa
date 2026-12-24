@@ -27,12 +27,12 @@ namespace Core {
     QString ProgramPath() {
 #ifdef FENOSA_CORE_IN_PATH
         // Some distributions start the core through a program of their own that gives it its rights.
-        if (const auto wrapper = QStandardPaths::findExecutable(u"FenOsaCore"_s); !wrapper.isEmpty()) return wrapper;
+        if (const auto wrapper = QStandardPaths::findExecutable(u"FenoCore"_s); !wrapper.isEmpty()) return wrapper;
 #endif
 #ifdef Q_OS_WIN
-        const auto name = u"FenOsaCore.exe"_s;
+        const auto name = u"FenoCore.exe"_s;
 #else
-        const auto name = u"FenOsaCore"_s;
+        const auto name = u"FenoCore"_s;
 #endif
         return QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + u'/' + name);
     }

@@ -73,7 +73,7 @@ namespace Headless::Preflight {
             }
 
             [[nodiscard]] QString whyNotOwner() const {
-                const auto owner = QStringLiteral("; the headless FenOsa of this data dir (PID %1)").arg(m_owner.pid);
+                const auto owner = QStringLiteral("; the headless Feno of this data dir (PID %1)").arg(m_owner.pid);
                 if (!m_isApi) return owner + QStringLiteral(" runs no profile now");
                 const auto error = m_owner.apiError.isEmpty() ? QString() : QStringLiteral(": ") + m_owner.apiError;
                 if (m_owner.hasApi()) return owner + QStringLiteral(" has its API on ") + m_owner.apiListen + error;
@@ -93,7 +93,7 @@ namespace Headless::Preflight {
             [[nodiscard]] Finding judgeWithoutAddress() const {
                 if (m_isApi && ApiPort{m_listener.address, quint16(m_listener.port)}.canDisappear()) {
                     return {Verdict::Warning,
-                            m_subject + QStringLiteral("the address is not on this computer now; FenOsa --headless waits up to 30 s for it at start"), {}};
+                            m_subject + QStringLiteral("the address is not on this computer now; Feno --headless waits up to 30 s for it at start"), {}};
                 }
                 return {Verdict::Failure, m_subject + QStringLiteral("the address is not on this computer"), m_fixes};
             }

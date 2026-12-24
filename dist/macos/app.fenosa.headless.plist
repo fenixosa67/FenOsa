@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  FenOsa headless as a LaunchDaemon (root). Install:
+  Feno headless as a LaunchDaemon (root). Install:
     sudo mkdir -p /Library/Logs/FenOsa
     sudo install -m 644 -o root -g wheel app.fenosa.headless.plist /Library/LaunchDaemons/
     sudo launchctl bootstrap system /Library/LaunchDaemons/app.fenosa.headless.plist
@@ -11,7 +11,7 @@
 <plist version="1.0"><dict>
   <key>Label</key><string>app.fenosa.headless</string>
   <key>ProgramArguments</key><array>
-    <string>/Applications/FenOsa.app/Contents/MacOS/FenOsa</string>
+    <string>/Applications/Feno.app/Contents/MacOS/Feno</string>
     <string>--headless</string>
     <string>--data-dir=/Library/Application Support/FenOsa</string>
   </array>

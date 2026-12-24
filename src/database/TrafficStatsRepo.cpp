@@ -134,8 +134,8 @@ namespace Configs {
         }
         LOG_ERROR(QStringLiteral("traffic statistics paused for this session after %1 failed: %2%3")
                       .arg(QString::fromUtf8(what), reason, broken ? QStringLiteral("; the database will be rebuilt at the next start") : QString()));
-        const auto text = broken ? QObject::tr("The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when FenOsa restarts.")
-                                 : QObject::tr("Writing statistics keeps failing (%1). Statistics are paused until FenOsa restarts.");
+        const auto text = broken ? QObject::tr("The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when Feno restarts.")
+                                 : QObject::tr("Writing statistics keeps failing (%1). Statistics are paused until Feno restarts.");
         PostNotice({NoticeLevel::Warning, QObject::tr("Traffic statistics paused"), text.arg(reason)});
     }
 

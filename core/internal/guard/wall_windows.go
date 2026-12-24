@@ -43,7 +43,7 @@ func newWall() (wall, error) {
 func (w *filterWall) raise(settings *settings) ([]string, error) {
 	self, err := os.Executable()
 	if err != nil {
-		return nil, fmt.Errorf("locate the FenOsaCore executable: %w", err)
+		return nil, fmt.Errorf("locate the FenoCore executable: %w", err)
 	}
 	programs, warnings, err := identify(allowedPrograms(self, settings.programs, permitted))
 	defer forget(programs)

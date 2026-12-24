@@ -155,7 +155,7 @@ namespace Subscription {
         };
         if (!identity.sendHwid && device.required()) {
             refuse("The server serves only apps that send their HWID",
-                   QCoreApplication::translate("Validation", "%1 serves its profiles only to apps that send this device's ID (HWID), so the group was left unchanged. FenOsa sends it only for the subscriptions you allow."));
+                   QCoreApplication::translate("Validation", "%1 serves its profiles only to apps that send this device's ID (HWID), so the group was left unchanged. Feno sends it only for the subscriptions you allow."));
             report.addAction(QCoreApplication::translate("Validation", "Send HWID for this subscription"),
                              [gid = group->id, surface = surface] { sendDeviceIdAndRetry(gid, surface); });
         } else if (device.limitReached) {

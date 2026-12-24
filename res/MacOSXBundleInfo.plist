@@ -22,11 +22,6 @@
 	<string>6.0</string>
 	<key>CFBundleLongVersionString</key>
 	<string>${MACOSX_BUNDLE_LONG_VERSION_STRING}</string>
-	<!-- Finder shows the name from ru.lproj only when this one equals the file name. -->
-	<key>CFBundleDisplayName</key>
-	<string>FenOsa</string>
-	<key>LSHasLocalizedDisplayName</key>
-	<true/>
 	<key>CFBundleName</key>
 	<string>${MACOSX_BUNDLE_BUNDLE_NAME}</string>
 	<key>CFBundlePackageType</key>

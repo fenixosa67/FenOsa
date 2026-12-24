@@ -1,5 +1,5 @@
 [Unit]
-Description=FenOsa proxy manager (headless)
+Description=Feno proxy manager (headless)
 Wants=network-online.target
 After=network-online.target time-sync.target
 StartLimitIntervalSec=0
@@ -7,7 +7,7 @@ StartLimitIntervalSec=0
 [Service]
 Type=notify
 NotifyAccess=main
-ExecStart=/opt/FenOsa/FenOsa --headless --data-dir=%S/fenosa
+ExecStart=/opt/Feno/Feno --headless --data-dir=%S/fenosa
 EnvironmentFile=-/etc/fenosa/fenosa.env
 Environment=HOME=%S/fenosa
 StateDirectory=fenosa

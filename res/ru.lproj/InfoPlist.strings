@@ -1,3 +1,0 @@
-/* The name that Finder, the Dock and the menu bar show. The bundle stays FenOsa.app: installed copies look for it when they update. */
-"CFBundleDisplayName" = "Feno";
-"CFBundleName" = "Feno";

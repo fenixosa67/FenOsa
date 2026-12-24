@@ -84,7 +84,7 @@ bool UrlScheme_AutoRegisterByDefault() {
     return true;
 #else
     const QString program = Sys::DesktopEntry::program();
-    for (const auto &entry : QStandardPaths::locateAll(QStandardPaths::ApplicationsLocation, QStringLiteral("FenOsa.desktop"))) {
+    for (const auto &entry : QStandardPaths::locateAll(QStandardPaths::ApplicationsLocation, QStringLiteral("Feno.desktop"))) {
         for (const auto &line : Sys::DesktopEntry::read(entry)) {
             if (line.startsWith(QStringLiteral("Exec=")) && line.contains(program)) return true;
         }

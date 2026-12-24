@@ -22,13 +22,13 @@ namespace Headless::Preflight {
 
         Finding findOtherHeadless(const QString &root) {
             const auto other = Sys::HostPresence::OtherHeadless();
-            if (!other) return {Verdict::Info, QStringLiteral("host: no other headless FenOsa on this computer"), {}};
+            if (!other) return {Verdict::Info, QStringLiteral("host: no other headless Feno on this computer"), {}};
             const auto pid = QString::number(other->pid);
             if (isSameFolder(other->dataDir, root)) {
-                return {Verdict::Info, QStringLiteral("host: the headless FenOsa of this data dir runs (PID %1)").arg(pid), {}};
+                return {Verdict::Info, QStringLiteral("host: the headless Feno of this data dir runs (PID %1)").arg(pid), {}};
             }
             return {Verdict::Info,
-                    QStringLiteral("host: another headless FenOsa runs on this computer (PID %1, data dir %2, version %3); only one FenOsa can "
+                    QStringLiteral("host: another headless Feno runs on this computer (PID %1, data dir %2, version %3); only one Feno can "
                                    "run Tun at a time").arg(pid, shown(other->dataDir), other->version),
                     {}};
         }
@@ -74,7 +74,7 @@ namespace Headless::Preflight {
             if (owner.hasStatus && owner.runsTun) return {Verdict::Info, subject + QStringLiteral(" (%1, PID %2, runs Tun)").arg(owner.who, pid), {}};
             if (!owner.hasStatus && owner.pid > 0) return {Verdict::Info, subject + QStringLiteral(" (perhaps %1, PID %2)").arg(owner.who, pid), {}};
             return {Verdict::Warning, subject,
-                    {QStringLiteral("stop the other FenOsa or VPN before turning Tun on; when it only holds the Tun address, fenosactl settings set "
+                    {QStringLiteral("stop the other Feno or VPN before turning Tun on; when it only holds the Tun address, fenosactl settings set "
                                     "tun_ipv4_cidr=CIDR also works")}};
         }
     } // namespace

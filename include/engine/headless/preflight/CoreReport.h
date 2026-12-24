@@ -10,7 +10,7 @@
 #include <optional>
 
 namespace Headless::Preflight {
-    // What FenOsaCore --check says about itself: JSON on one line. It runs the core for a moment, with the rights that it has.
+    // What FenoCore --check says about itself: JSON on one line. It runs the core for a moment, with the rights that it has.
     class CoreReport {
     public:
         // Waits five seconds at most.

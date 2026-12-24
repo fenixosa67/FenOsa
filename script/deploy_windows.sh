@@ -5,8 +5,8 @@ rm -rf "${DEST:?}"
 mkdir -p "$DEST"
 
 #### copy exe ####
-cp "$GITHUB_WORKSPACE/build/FenOsa.exe" "$DEST"
-cp "$GITHUB_WORKSPACE/build/FenOsa.pdb" "$DEST" || true
+cp "$GITHUB_WORKSPACE/build/Feno.exe" "$DEST"
+cp "$GITHUB_WORKSPACE/build/Feno.pdb" "$DEST" || true
 
 source "$(dirname "$0")/extract_core_artifact.sh"
 

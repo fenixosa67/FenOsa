@@ -17,7 +17,7 @@ namespace Headless {
 #ifdef Q_OS_WIN
         RestartChoice fittingRestart(const QProcessEnvironment &, qint64) {
             if (Sys::ServiceManager::IsService()) return leaveItToOthers(QStringLiteral("Windows service"));
-            return startAgain(QStringLiteral("not a Windows service; a new FenOsa process starts"));
+            return startAgain(QStringLiteral("not a Windows service; a new Feno process starts"));
         }
 #else
         RestartChoice fittingRestart(const QProcessEnvironment &env, qint64 parentPid) {

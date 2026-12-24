@@ -119,7 +119,7 @@ namespace Configs {
         if (profile == nullptr) {
             ParseDiag::Error(u"tls_profile"_s, ValidationText::tr("Unknown TLS profile."), name);
         } else if (profile->fingerprint.isEmpty()) {
-            ParseDiag::Warn(u"tls_profile"_s, ValidationText::tr("FenOsa has no OpenSSL fingerprint, so the default one is used."), name);
+            ParseDiag::Warn(u"tls_profile"_s, ValidationText::tr("Feno has no OpenSSL fingerprint, so the default one is used."), name);
         } else {
             tls.utls.enabled = true;
             tls.utls.fingerprint = profile->fingerprint;
@@ -168,7 +168,7 @@ namespace Configs {
         quic = entry.quic;
         if (quic) congestion_control = trustTunnelClashCongestion(entry.congestion_controller);
         if (quic && (entry.cwnd > 0 || !entry.bbr_profile.empty())) {
-            ParseDiag::Warn(u"cwnd"_s, ValidationText::tr("FenOsa's TrustTunnel has no cwnd or bbr-profile option, so the core's defaults are used."));
+            ParseDiag::Warn(u"cwnd"_s, ValidationText::tr("Feno's TrustTunnel has no cwnd or bbr-profile option, so the core's defaults are used."));
         }
         tls.readClash(entry);
         tls.enabled = true;

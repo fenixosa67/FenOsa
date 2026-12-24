@@ -42,23 +42,23 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_UNITY_BUILD=OFF 
     -DCMAKE_PREFIX_PATH="$PWD/Qt/lib/cmake" -DINPUT_VERSION="$INPUT_VERSION"
 cmake --build build --parallel 4 --target FenOsa -- -k 0
 
-export DEST="$PWD/deployment/FenOsa"
+export DEST="$PWD/deployment/Feno"
 if [[ "$target" == windows-amd64 ]]; then
     mkdir -p "$DEST"
-    cp build/FenOsa.exe build/core/FenOsaCore.exe build/core/libcronet.dll "$DEST/"
+    cp build/Feno.exe build/core/FenoCore.exe build/core/libcronet.dll "$DEST/"
     bash script/fetch_rulesets.sh "$DEST/rule-sets" build/srslist.h
     cp LICENSE "$DEST/LICENSE.txt"
     cp NOTICE.md "$DEST/"
     cd deployment
-    7z a -tzip -mx=5 "../FenOsa-$target.zip" FenOsa
+    7z a -tzip -mx=5 "../Feno-$target.zip" Feno
 else
     CORE_DIR="$PWD/build/core" bash script/deploy_linux64.sh
-    rm "$DEST/FenOsa.debug"
+    rm "$DEST/Feno.debug"
     cp LICENSE "$DEST/LICENSE.txt"
     cp NOTICE.md "$DEST/"
     printf '[Paths]\nPlugins=usr/plugins\n' > "$DEST/qt.conf"
-    test -x "$DEST/FenOsaCore"
-    test "$("$DEST/FenOsa" --headless --version)" = "FenOsa $INPUT_VERSION"
+    test -x "$DEST/FenoCore"
+    test "$("$DEST/Feno" --headless --version)" = "Feno $INPUT_VERSION"
     cd deployment
-    zip -qr "../FenOsa-$target.zip" FenOsa
+    zip -qr "../Feno-$target.zip" Feno
 fi

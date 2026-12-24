@@ -17,7 +17,7 @@ namespace Headless::Preflight {
     // Never wrong; it is there for reports of bugs.
     void checkBuild(Survey &survey) {
         QStringList facts;
-        facts << QStringLiteral("FenOsa " FENOSA_VERSION) << QStringLiteral("Qt ") + QLatin1String(qVersion());
+        facts << QStringLiteral("Feno " FENOSA_VERSION) << QStringLiteral("Qt ") + QLatin1String(qVersion());
         facts << QSysInfo::prettyProductName() + QLatin1Char(' ') + QSysInfo::currentCpuArchitecture();
 #ifdef Q_OS_UNIX
         facts << QStringLiteral("kernel ") + QSysInfo::kernelVersion();

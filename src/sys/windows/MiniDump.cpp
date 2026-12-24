@@ -219,7 +219,7 @@ namespace {
         CrashOutput out(file);
 
         FixedText<char, 512> head;
-        head << "FenOsa crash report\r\n===================\r\ntime      : " << time << "\r\nversion   : " << FENOSA_VERSION
+        head << "Feno crash report\r\n===================\r\ntime      : " << time << "\r\nversion   : " << FENOSA_VERSION
              << "\r\narch      : " << crashArch << "\r\nbuilt     : " << __DATE__ << " " << __TIME__ << "\r\npid/tid   : ";
         head.number(GetCurrentProcessId()) << " / ";
         head.number(GetCurrentThreadId()) << "\r\n";
@@ -267,7 +267,7 @@ namespace {
         if (crashIsWatched) {
             showCrash(folder, crash);
         } else if (const auto errors = GetStdHandle(STD_ERROR_HANDLE); errors != nullptr && errors != INVALID_HANDLE_VALUE) {
-            CrashOutput(errors) << "FenOsa crashed; a crash report was saved to " << folder << "\r\n";
+            CrashOutput(errors) << "Feno crashed; a crash report was saved to " << folder << "\r\n";
         }
     }
 

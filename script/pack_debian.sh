@@ -35,7 +35,7 @@ deb_package() {
 
 DEPENDS="desktop-file-utils, ca-certificates"
 declare -A listed=()
-for lib in $( (find "linux-$ARCH" -type f ! -name FenOsa.debug ! -name libqgtk3.so -exec readelf -d -W {} + 2>/dev/null || true) \
+for lib in $( (find "linux-$ARCH" -type f ! -name Feno.debug ! -name libqgtk3.so -exec readelf -d -W {} + 2>/dev/null || true) \
     | sed -n 's/.*(NEEDED).*\[\(.*\)\]$/\1/p' | sort -u); do
     [ ! -e "linux-$ARCH/usr/lib/$lib" ] || continue
     pkg=$(deb_package "$lib") || { echo "No Debian package known for $lib: add it to deb_package in $0" >&2; exit 1; }
@@ -44,7 +44,7 @@ done
 
 # No dpkg-shlibdeps here, so the glibc floor comes from the highest GLIBC_ symbol version any packed ELF file needs
 # (readelf skips the rest): apt then refuses a system whose loader would reject them.
-GLIBC_NEED=$( (find "linux-$ARCH" -type f ! -name FenOsa.debug -exec readelf -V -W {} + 2>/dev/null || true) \
+GLIBC_NEED=$( (find "linux-$ARCH" -type f ! -name Feno.debug -exec readelf -V -W {} + 2>/dev/null || true) \
     | { grep -o 'GLIBC_[0-9][0-9.]*' || true; } | sed 's/^GLIBC_//' | sort -Vu | tail -n1)
 if [ -n "$GLIBC_NEED" ]; then
     DEPENDS="libc6 (>= $GLIBC_NEED), $DEPENDS"
@@ -57,9 +57,9 @@ chmod 0755 "$PKG"
 
 [ -x "linux-$ARCH/fenosactl" ] || { echo "linux-$ARCH has no fenosactl" >&2; exit 1; }
 mkdir -p "$PKG/DEBIAN" "$PKG/opt" "$PKG/usr/bin" "$PKG/usr/lib/systemd/system" "$PKG/etc/fenosa"
-cp -r "linux-$ARCH" "$PKG/opt/FenOsa"
-rm -f "$PKG/opt/FenOsa/FenOsa.debug"
-ln -s /opt/FenOsa/fenosactl "$PKG/usr/bin/fenosactl"
+cp -r "linux-$ARCH" "$PKG/opt/Feno"
+rm -f "$PKG/opt/Feno/Feno.debug"
+ln -s /opt/Feno/fenosactl "$PKG/usr/bin/fenosactl"
 
 # headless service and web UI: shipped disabled, never enabled or started by the package
 install -m 0644 "$DIST/fenosa.service" "$PKG/usr/lib/systemd/system/fenosa.service"
@@ -82,12 +82,12 @@ EOF
 cat >"$PKG/DEBIAN/postinst" <<-'EOF'
 #!/bin/sh
 mkdir -p /usr/share/applications
-cat >/usr/share/applications/FenOsa.desktop<<-END
+cat >/usr/share/applications/Feno.desktop<<-END
 [Desktop Entry]
-Name=FenOsa
+Name=Feno
 Comment=Qt based cross-platform GUI proxy configuration manager (backend: sing-box)
-Exec=sh -c "PATH=/opt/FenOsa:$PATH exec /opt/FenOsa/FenOsa -appdata"
-Icon=/opt/FenOsa/FenOsa.png
+Exec=sh -c "PATH=/opt/Feno:$PATH exec /opt/Feno/Feno -appdata"
+Icon=/opt/Feno/Feno.png
 Terminal=false
 Type=Application
 Categories=Network;Application;
@@ -125,7 +125,7 @@ cat >"$PKG/DEBIAN/postrm" <<-'EOF'
 #!/bin/sh
 # postinst writes the launcher outside the package's file list, so it goes with the package.
 if [ "$1" = remove ] || [ "$1" = purge ]; then
-    rm -f /usr/share/applications/FenOsa.desktop
+    rm -f /usr/share/applications/Feno.desktop
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database >/dev/null 2>&1 || true
 fi
 if [ -d /run/systemd/system ]; then
@@ -139,4 +139,4 @@ chmod 0755 "$PKG/DEBIAN/postinst" "$PKG/DEBIAN/prerm" "$PKG/DEBIAN/postrm"
 # desktop && PATH
 
 # xz, not Ubuntu's zstd default: dpkg before Debian 12 (Debian 10/11, Raspberry Pi OS bullseye) cannot unpack zstd.
-dpkg-deb -Zxz --root-owner-group --build "$PKG" "FenOsa-$VERSION-debian-$ARCH.deb"
+dpkg-deb -Zxz --root-owner-group --build "$PKG" "Feno-$VERSION-debian-$ARCH.deb"

@@ -111,7 +111,7 @@ namespace Engine {
 
         const QString error = m_server->errorString();
         LOG_WARN("Failed to start IPC server: " + error);
-        m_lastFailure = tr("FenOsa could not open the local channel the core connects to (%1), so no profile can start.").arg(error);
+        m_lastFailure = tr("Feno could not open the local channel the core connects to (%1), so no profile can start.").arg(error);
         setState(CoreState::ListenFailed);
         emit listenFailed(error);
         PostNotice({NoticeLevel::Error, tr("Core unavailable"), m_lastFailure});

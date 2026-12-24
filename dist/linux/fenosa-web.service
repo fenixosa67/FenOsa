@@ -1,5 +1,5 @@
 [Unit]
-Description=FenOsa web UI (fenosactl web)
+Description=Feno web UI (fenosactl web)
 Wants=network-online.target
 After=fenosa.service network-online.target
 StartLimitIntervalSec=0
@@ -11,7 +11,7 @@ Environment=THRONE_ADDR=127.0.0.1:19095
 Environment=THRONE_WEB_LISTEN=127.0.0.1:19096
 EnvironmentFile=-/etc/fenosa/web.env
 DynamicUser=yes
-# /var/lib/fenosa is root-only. Until FenOsa's first start creates the key, the start fails and Restart= retries.
+# /var/lib/fenosa is root-only. Until Feno's first start creates the key, the start fails and Restart= retries.
 LoadCredential=api.key:/var/lib/fenosa/config/api.key
 # Password hash and TLS certificate; with DynamicUser it lives in /var/lib/private/fenosa-web.
 StateDirectory=fenosa-web

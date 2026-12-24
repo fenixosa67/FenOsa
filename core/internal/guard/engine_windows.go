@@ -31,7 +31,7 @@ type engine struct {
 
 func openEngine() (*engine, error) {
 	session := fwpmSession0{
-		displayData:          label("FenOsa kill switch"),
+		displayData:          label("Feno kill switch"),
 		flags:                fwpmSessionFlagDynamic,
 		txnWaitTimeoutInMSec: transactionWait,
 	}
@@ -82,13 +82,13 @@ func (e *engine) addSublayer() (err error) {
 	if e.sublayer, err = windows.GenerateGUID(); err != nil {
 		return err
 	}
-	provider := fwpmProvider0{providerKey: e.provider, displayData: label("FenOsa")}
+	provider := fwpmProvider0{providerKey: e.provider, displayData: label("Feno")}
 	if err = fwpmProviderAdd0(e.handle, &provider); err != nil {
 		return fmt.Errorf("add provider: %w", err)
 	}
 	sublayer := fwpmSublayer0{
 		subLayerKey: e.sublayer,
-		displayData: label("FenOsa kill switch"),
+		displayData: label("Feno kill switch"),
 		providerKey: &e.provider,
 		weight:      0xFFFF,
 	}
@@ -118,7 +118,7 @@ func (e *engine) add(rules []rule) ([]uint64, error) {
 
 func (e *engine) filter(rule rule, layer windows.GUID, pin *runtime.Pinner) *fwpmFilter0 {
 	filter := &fwpmFilter0{
-		displayData: label("FenOsa: " + rule.name),
+		displayData: label("Feno: " + rule.name),
 		providerKey: &e.provider,
 		layerKey:    layer,
 		subLayerKey: e.sublayer,

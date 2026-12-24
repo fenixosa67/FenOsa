@@ -84,7 +84,7 @@ namespace RemoteApi {
             InspectedArchive inspected;
             inspected.error = Archive::Inspect(path, &inspected.info);
             if (inspected.error.isEmpty() && !inspected.info.available.any()) {
-                inspected.error = QStringLiteral("The archive holds nothing FenOsa can restore");
+                inspected.error = QStringLiteral("The archive holds nothing Feno can restore");
             }
             return inspected;
         }

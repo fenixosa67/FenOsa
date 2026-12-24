@@ -9,7 +9,7 @@ namespace Headless::Preflight {
     // The FenOsa that works on the data folder right now, and what it says about itself.
     struct Owner {
         qint64 pid = 0; // 0: there is none
-        QString who;    // "the headless FenOsa of this data dir"
+        QString who;    // "the headless Feno of this data dir"
 
         // It has told its state; otherwise nothing of the following is known.
         bool hasStatus = false;

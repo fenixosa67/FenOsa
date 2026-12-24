@@ -27,7 +27,7 @@ namespace Headless::Preflight {
                 return add(ability, QStringLiteral("the core runs as root without CAP_NET_ADMIN"), {QStringLiteral("in a container: --cap-add NET_ADMIN")});
             }
             add(ability, QStringLiteral("the core does not run as root"),
-                rightsFixes({QStringLiteral("run FenOsa as root (a root systemd unit), or make the core setuid root: ") + setuidCommand(core)}));
+                rightsFixes({QStringLiteral("run Feno as root (a root systemd unit), or make the core setuid root: ") + setuidCommand(core)}));
             if (core.flag("net_admin") == true) {
                 ability.fixes << QStringLiteral("a unit that grants capabilities instead of root cannot use it");
             }

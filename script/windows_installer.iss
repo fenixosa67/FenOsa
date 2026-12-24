@@ -16,20 +16,20 @@
 
 [Setup]
 AppId={{BA1BC67A-5EE4-4D9F-9D8F-E46095A6ACFB}
-AppName=FenOsa
+AppName=Feno
 AppVersion={#AppVersion}
-AppVerName=FenOsa {#AppVersion}
-AppPublisher=FenOsa
+AppVerName=Feno {#AppVersion}
+AppPublisher=Feno
 VersionInfoVersion={#AppVersionMajor}.{#AppVersionMinor}.{#AppVersionPatch}.{#AppVersionBuild}
-VersionInfoProductName=FenOsa
-VersionInfoDescription=FenOsa Setup
-VersionInfoCopyright=Throne and FenOsa contributors
+VersionInfoProductName=Feno
+VersionInfoDescription=Feno Setup
+VersionInfoCopyright=Throne and Feno contributors
 SourceDir=..
 OutputDir=deployment
-OutputBaseFilename=FenOsaSetup
+OutputBaseFilename=FenoSetup
 SetupIconFile=res\FenOsa.ico
-UninstallDisplayName=FenOsa
-UninstallDisplayIcon={app}\FenOsa.exe
+UninstallDisplayName=Feno
+UninstallDisplayIcon={app}\Feno.exe
 WizardStyle=modern
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -57,7 +57,7 @@ SelectDirBrowseLabel=Нажмите «Далее», чтобы продолжи�
 
 [CustomMessages]
 NoRights=Нет прав на установку в папку «%1».%n%nВыберите другую папку или запустите установку заново и выберите установку для всех пользователей.
-DeleteData=Удалить также ваши подписки, серверы, настройки и журнал FenOsa?%n%nНажмите «Нет», если собираетесь поставить FenOsa снова.
+DeleteData=Удалить также ваши подписки, серверы, настройки и журнал Feno?%n%nНажмите «Нет», если собираетесь поставить FenOsa снова.
 
 [Files]
 Source: "deployment\windows-amd64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion; Check: IsX64OS; MinVersion: 10.0.17763
@@ -67,18 +67,18 @@ Source: "deployment\windowslegacy-386\*"; DestDir: "{app}"; Excludes: "*.pdb"; F
 Source: "deployment\windows-amd64\rule-sets\*"; DestDir: "{app}\rule-sets"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\FenOsa"; Filename: "{app}\FenOsa.exe"
-Name: "{autodesktop}\FenOsa"; Filename: "{app}\FenOsa.exe"
+Name: "{autoprograms}\Feno"; Filename: "{app}\Feno.exe"
+Name: "{autodesktop}\Feno"; Filename: "{app}\Feno.exe"
 
 [Registry]
 Root: HKA; Subkey: "Software\FenOsa"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"; Flags: uninsdeletekey
 
 [Run]
-Filename: "{app}\FenOsa.exe"; Description: "{cm:LaunchProgram,FenOsa}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Feno.exe"; Description: "{cm:LaunchProgram,Feno}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
-; Removes this user's elevated-core task and protected FenOsaCore copy; asks for UAC only when there is one.
-Filename: "{app}\FenOsa.exe"; Parameters: "--elevated-helper uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "RevokeCoreElevation"
+; Removes this user's elevated-core task and protected FenoCore copy; asks for UAC only when there is one.
+Filename: "{app}\Feno.exe"; Parameters: "--elevated-helper uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "RevokeCoreElevation"
 
 [Code]
 var
@@ -136,7 +136,7 @@ begin
   try
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
     Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Found := Service.ExecQuery('SELECT * FROM Win32_Process WHERE Name = ''FenOsa.exe'' OR Name = ''FenOsaCore.exe''');
+    Found := Service.ExecQuery('SELECT * FROM Win32_Process WHERE Name = ''Feno.exe'' OR Name = ''FenoCore.exe''');
     for I := 0 to Found.Count - 1 do
     begin
       Running := Found.ItemIndex(I);
@@ -150,7 +150,7 @@ begin
       Stopped := Stopped + 1;
     end;
   except
-    Log('Could not stop FenOsa: ' + GetExceptionMessage);
+    Log('Could not stop Feno: ' + GetExceptionMessage);
   end;
   if Stopped > 0 then
     Sleep(1000);
@@ -163,7 +163,7 @@ var
 begin
   Key := 'Software\Classes\' + Name;
   Result := RegQueryStringValue(HKEY_CURRENT_USER, Key + '\shell\open\command', '', Command) and
-    (Pos(Lowercase(ExpandConstant('{app}\FenOsa.exe')), Lowercase(Command)) > 0);
+    (Pos(Lowercase(ExpandConstant('{app}\Feno.exe')), Lowercase(Command)) > 0);
   if Result then
     RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, Key);
 end;
@@ -176,7 +176,7 @@ end;
 procedure RemoveAssociations;
 begin
   RemoveOwnClass('fenosa');
-  RemoveOwnClass('Applications\FenOsa.exe');
+  RemoveOwnClass('Applications\Feno.exe');
   if not RemoveOwnClass('FenOsa.Config') then
     Exit;
   RemoveOpenWith('.json');
@@ -219,8 +219,8 @@ begin
   begin
     StopThisCopy;
     RemoveAssociations;
-    RemoveCrashDumps('FenOsa.exe');
-    RemoveCrashDumps('FenOsaCore.exe');
+    RemoveCrashDumps('Feno.exe');
+    RemoveCrashDumps('FenoCore.exe');
     // A silent removal keeps the data: programs that update others remove them first.
     IsDeletingData := SuppressibleMsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
   end

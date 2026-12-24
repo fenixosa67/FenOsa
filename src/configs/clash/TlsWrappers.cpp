@@ -34,7 +34,7 @@ namespace clash {
         const auto name = QString::fromLatin1(protocol);
         // The one wrapper FenOsa can run, only not inside a single profile.
         if (entry.has_shadow_tls_opts) {
-            Configs::ParseDiag::Error("shadow-tls-opts", ValidationText::tr("FenOsa runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.").arg(name));
+            Configs::ParseDiag::Error("shadow-tls-opts", ValidationText::tr("Feno runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.").arg(name));
             return true;
         }
         const auto refusal = refusedLayer(entry);

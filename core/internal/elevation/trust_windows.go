@@ -64,11 +64,11 @@ func (h *heir) checkWindow(pid uint32, granted string) error {
 	const access = windows.SYNCHRONIZE | windows.PROCESS_QUERY_LIMITED_INFORMATION
 	window, err := windows.OpenProcess(access, false, pid)
 	if err != nil {
-		return fmt.Errorf("open FenOsa's process: %w", err)
+		return fmt.Errorf("open Feno's process: %w", err)
 	}
 	program, err := winproc.ResolvedImage(window)
 	if err != nil {
-		return fmt.Errorf("read FenOsa's executable: %w", err)
+		return fmt.Errorf("read Feno's executable: %w", err)
 	}
 	if !strings.EqualFold(program, winproc.ResolvedPath(granted)) {
 		return fmt.Errorf("the stub's parent is %q, not the granted %q", program, granted)

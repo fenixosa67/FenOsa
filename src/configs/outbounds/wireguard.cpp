@@ -155,7 +155,7 @@ namespace Configs {
 
         void WarnOfSplitTunnel(const QString &field, const QStringList &allowed) {
             if (allowed.isEmpty() || isFullTunnel(allowed)) return;
-            ParseDiag::Warn(field, ValidationText::tr("Ignored; FenOsa sends all traffic of this profile through the tunnel."), allowed.join(", "_L1));
+            ParseDiag::Warn(field, ValidationText::tr("Ignored; Feno sends all traffic of this profile through the tunnel."), allowed.join(", "_L1));
         }
     }
 
@@ -185,7 +185,7 @@ namespace Configs {
         const auto prefix = block == blocks.end() ? QString() : *block + u'.';
         readAmnezia(amnezia);
         if (const auto domain = amnezia.value("ip"_L1).toString().trimmed(); !domain.isEmpty()) {
-            ParseDiag::Warn(prefix + "ip"_L1, ValidationText::tr("FenOsa cannot build this masquerade packet, so none is sent; the server does not need it."), domain);
+            ParseDiag::Warn(prefix + "ip"_L1, ValidationText::tr("Feno cannot build this masquerade packet, so none is sent; the server does not need it."), domain);
         }
         const auto noise = object.value("noise"_L1).toObject().value("fake_packet"_L1).toObject();
         if (noise.value("enabled"_L1).toBool()) {

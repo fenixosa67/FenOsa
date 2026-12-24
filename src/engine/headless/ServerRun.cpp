@@ -114,7 +114,7 @@ namespace Headless {
 #endif
         const auto claim = Fenosa::claimFolderHeadless(m_lock, folder.config, previousCopy, Fenosa::Neighbours::ofHeadless(folder));
         if (claim.outcome == Outcome::HandedOver) {
-            return refuse(QStringLiteral("%1 is in use by an older FenOsa, which answered on its instance socket").arg(nativePath(folder)),
+            return refuse(QStringLiteral("%1 is in use by an older Feno, which answered on its instance socket").arg(nativePath(folder)),
                           ExitCode::DataDirOwned);
         }
         if (claim.outcome != Outcome::Ours) {
@@ -177,7 +177,7 @@ namespace Headless {
     QString ServerRun::firstLine() const {
         const auto &options = m_plan.options;
         QStringList parts{
-            QStringLiteral("FenOsa " FENOSA_VERSION " headless"),
+            QStringLiteral("Feno " FENOSA_VERSION " headless"),
             QStringLiteral("PID ") + QString::number(QCoreApplication::applicationPid()),
             QStringLiteral("started by ") + options.startedBy,
             QStringLiteral("data dir %1 (%2)").arg(nativePath(m_plan.folder), m_plan.folderSource),
@@ -232,7 +232,7 @@ namespace Headless {
         auto *engine = Engine::EngineHost::create(Engine::RuntimeOptions::Headless(options.resume, options.killSwitchOff));
         m_runtime = std::make_unique<Runtime>(engine, m_listener, m_plan.folder.config, m_plan.bootMs, m_plan.restart.mode == RestartMode::Exec);
         const auto start = m_listener.start();
-        if (start == ApiListener::Start::Hopeless) return giveUp(QStringLiteral("the FenOsa API listener could not start"), ExitCode::Config);
+        if (start == ApiListener::Start::Hopeless) return giveUp(QStringLiteral("the Feno API listener could not start"), ExitCode::Config);
         m_apiComesLater = start == ApiListener::Start::Later;
         if (!m_apiComesLater) m_runtime->status().done(Status::Api);
         return true;
@@ -258,8 +258,8 @@ namespace Headless {
         m_listener.follow([status = &m_runtime->status()] { status->done(Status::Api); },
                           [exits = &m_runtime->exits()](int exitCode) {
                               exits->request(exitCode, exitCode == ExitCode::Config
-                                                           ? QStringLiteral("the FenOsa API listener could not start")
-                                                           : QStringLiteral("the FenOsa API listen address never became available"));
+                                                           ? QStringLiteral("the Feno API listener could not start")
+                                                           : QStringLiteral("the Feno API listen address never became available"));
                           });
         handleStops();
         m_started = true;

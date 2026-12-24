@@ -65,17 +65,17 @@ func install(t *testing.T, path string) string {
 
 func TestOnlyTheWindowNextDoorMayStartTheCore(t *testing.T) {
 	folder := t.TempDir()
-	core := install(t, filepath.Join(folder, "app", "FenOsaCore"))
+	core := install(t, filepath.Join(folder, "app", "FenoCore"))
 	tests := []struct {
 		name   string
 		window string
 		want   bool
 	}{
-		{"the window of this install", install(t, filepath.Join(folder, "app", "FenOsa")), true},
+		{"the window of this install", install(t, filepath.Join(folder, "app", "Feno")), true},
 		{"another program in the folder", install(t, filepath.Join(folder, "app", "Other")), false},
-		{"a longer name", install(t, filepath.Join(folder, "app", "FenOsa2")), false},
-		{"a FenOsa somewhere else", install(t, filepath.Join(folder, "elsewhere", "FenOsa")), false},
-		{"a FenOsa below the folder", install(t, filepath.Join(folder, "app", "sub", "FenOsa")), false},
+		{"a longer name", install(t, filepath.Join(folder, "app", "Feno2")), false},
+		{"a Feno somewhere else", install(t, filepath.Join(folder, "elsewhere", "Feno")), false},
+		{"a Feno below the folder", install(t, filepath.Join(folder, "app", "sub", "Feno")), false},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

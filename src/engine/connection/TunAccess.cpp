@@ -34,7 +34,7 @@ namespace Engine {
         const auto other = Sys::HostPresence::OtherHeadless();
         if (!other) return {};
         return QCoreApplication::translate("Engine::ConnectionManager",
-                                           "A background FenOsa (PID %1) owns Tun on this computer; stop it or use fenosactl.")
+                                           "A background Feno (PID %1) owns Tun on this computer; stop it or use fenosactl.")
             .arg(other->pid);
     }
 
@@ -61,7 +61,7 @@ namespace Engine {
         if (api.state != RemoteApi::ApplyResult::State::Listening || api.address.isLoopback()) return;
         if (!Settings().vpn_auto_redirect && !std::exchange(warnedOfRedirect, true)) {
             LOG_WARN(QStringLiteral("[Tun] replies to API clients outside the bypassed address ranges go into the tunnel; remote API "
-                                    "clients may lose the connection. From this host: fenosactl tun off (after eval \"$(FenOsa "
+                                    "clients may lose the connection. From this host: fenosactl tun off (after eval \"$(Feno "
                                     "--headless --print-connection)\"), or restart with --no-resume"));
         }
         const auto protocol = api.address.protocol();

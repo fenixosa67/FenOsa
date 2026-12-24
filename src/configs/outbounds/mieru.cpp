@@ -175,7 +175,7 @@ namespace Configs {
                             ValidationText::tr("The configuration has %n more profile(s); only the active one was imported.", nullptr, profile->otherProfiles));
         }
         if (profile->password.isEmpty() && profile->isPasswordHashed) {
-            ParseDiag::Error(u"password"_s, ValidationText::tr("The configuration holds only a hashed password; FenOsa needs the password itself."));
+            ParseDiag::Error(u"password"_s, ValidationText::tr("The configuration holds only a hashed password; Feno needs the password itself."));
             return false;
         }
         if (profile->otherServers > 0) {

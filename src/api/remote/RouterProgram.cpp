@@ -33,7 +33,7 @@ namespace RemoteApi {
 
         Response ruleSetsAnswer(const Assets::RuleSetResult &result) {
             if (!result.coreReachable) {
-                const auto reason = result.error.isEmpty() ? QStringLiteral("FenOsa's core process is not reachable") : result.error;
+                const auto reason = result.error.isEmpty() ? QStringLiteral("Feno's core process is not reachable") : result.error;
                 return Response::Error(503, QStringLiteral("core_unavailable"), reason);
             }
             if (result.notRunning) return noRuleSetLoaded();

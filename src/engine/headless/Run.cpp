@@ -54,10 +54,10 @@ namespace Headless {
                     printLine(line.help().trimmed());
                     return Engine::ExitCode::Ok;
                 case CommandLine::Verdict::Version:
-                    printLine(QStringLiteral("FenOsa " FENOSA_VERSION));
+                    printLine(QStringLiteral("Feno " FENOSA_VERSION));
                     return Engine::ExitCode::Ok;
                 case CommandLine::Verdict::Mistake:
-                    return refuse(line.mistake() + QStringLiteral("\nThe options: FenOsa --headless --help"), Engine::ExitCode::Usage);
+                    return refuse(line.mistake() + QStringLiteral("\nThe options: Feno --headless --help"), Engine::ExitCode::Usage);
                 case CommandLine::Verdict::Run:
                     break;
             }

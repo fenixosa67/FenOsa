@@ -9,7 +9,7 @@
 #include <mutex>
 
 namespace Engine {
-    // The process of FenOsaCore, started again and again. On Windows it may be only a stub, which starts the real core
+    // The process of FenoCore, started again and again. On Windows it may be only a stub, which starts the real core
     // with administrator rights and ends with it.
     // Lives in the thread of the core; what is marked with (any) can be used from any other.
     class CoreProcess final : public QProcess {

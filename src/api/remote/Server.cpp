@@ -78,7 +78,7 @@ namespace RemoteApi {
 
     void Server::dispatch(const Request &request, const Responder &respond) {
         if (ended || !dispatcher) {
-            respond(Response::Error(503, QStringLiteral("exiting"), tr("FenOsa is shutting down")));
+            respond(Response::Error(503, QStringLiteral("exiting"), tr("Feno is shutting down")));
             return;
         }
         dispatcher(request, respond);

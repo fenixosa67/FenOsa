@@ -51,7 +51,7 @@ namespace Sys {
         QString missingRightsText() {
 #ifdef Q_OS_WIN
             if (CoreElevation::CurrentStatus() == CoreElevation::Status::Stale) {
-                return KillSwitch::tr("FenOsa was updated: grant the core administrator rights again to turn the kill switch back on.");
+                return KillSwitch::tr("Feno was updated: grant the core administrator rights again to turn the kill switch back on.");
             }
             return KillSwitch::tr("The kill switch needs the core to run as administrator.");
 #else
@@ -257,7 +257,7 @@ namespace Sys {
         m_armed = guard;
         m_coming = nullptr;
         LOG_INFO("kill switch: armed with " + QString::fromUtf8(m_armed->rules().json));
-        LogForUser(isFirst ? tr("[Kill switch] On: only traffic through FenOsa can leave this device.")
+        LogForUser(isFirst ? tr("[Kill switch] On: only traffic through Feno can leave this device.")
                             : tr("[Kill switch] New settings applied."));
         if (m_identityUnsupported) {
             failForIdentity();

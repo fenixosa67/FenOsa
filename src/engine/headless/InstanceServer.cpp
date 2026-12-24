@@ -50,7 +50,7 @@ namespace Headless {
         }
 
         QByteArray refuseLink(const QString &link) {
-            LOG_WARN(QStringLiteral("[Instance] Refused a %1 link from another launch: headless FenOsa takes links and files through fenosactl.")
+            LOG_WARN(QStringLiteral("[Instance] Refused a %1 link from another launch: headless Feno takes links and files through fenosactl.")
                          .arg(linkForLog(link)));
             return "REJECT headless";
         }

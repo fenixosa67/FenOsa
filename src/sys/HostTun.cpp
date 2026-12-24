@@ -54,7 +54,7 @@ namespace Sys::HostTun {
             const auto text = local ? QStringLiteral("the Tun address %1 is already used by the network interface %2 (a LAN, bridge or container "
                                                      "network such as Docker's); set tun_ipv4_cidr to an unused range (fenosactl settings set "
                                                      "tun_ipv4_cidr=CIDR)")
-                                    : QStringLiteral("the Tun address %1 is already on the network interface %2: another FenOsa or VPN runs on this "
+                                    : QStringLiteral("the Tun address %1 is already on the network interface %2: another Feno or VPN runs on this "
                                                      "computer; stop it or change tun_ipv4_cidr");
             return text.arg(address.toString(), network.humanReadableName());
         }
@@ -62,14 +62,14 @@ namespace Sys::HostTun {
 
     QString Conflict(const QString &tunIPv4Cidr, int dnsInPort) {
         if (const auto name = sameNameInTheWay(); !name.isEmpty()) {
-            return QStringLiteral("the network interface %1 already exists: another FenOsa (or another program) runs Tun on this computer").arg(name);
+            return QStringLiteral("the network interface %1 already exists: another Feno (or another program) runs Tun on this computer").arg(name);
         }
         const QHostAddress address(tunIPv4Cidr.section(u'/', 0, 0).trimmed());
         if (address.protocol() == QAbstractSocket::IPv4Protocol) {
             if (const auto problem = addressInTheWay(address); !problem.isEmpty()) return problem;
         }
         if (dnsInPort > 0 && dnsInPort <= 65535 && portInUse(dnsInPort)) {
-            return QStringLiteral("port %1 on 127.0.0.1 (the core's DNS server, dns_in_port) is in use (another FenOsa?); stop that program or "
+            return QStringLiteral("port %1 on 127.0.0.1 (the core's DNS server, dns_in_port) is in use (another Feno?); stop that program or "
                                   "change dns_in_port")
                 .arg(dnsInPort);
         }

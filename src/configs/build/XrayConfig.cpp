@@ -48,14 +48,14 @@ namespace Configs::Building {
             auto shared = sharedTag(inbounds, allInbounds);
             if (shared.isEmpty()) shared = sharedTag(outbounds, allOutbounds);
             if (!shared.isEmpty()) {
-                return QObject::tr("The custom Xray config uses the tag \"%1\", which FenOsa also generates for another Xray profile; rename it in the custom config").arg(shared);
+                return QObject::tr("The custom Xray config uses the tag \"%1\", which Feno also generates for another Xray profile; rename it in the custom config").arg(shared);
             }
             const auto beginnings = tagBeginnings(config);
             for (const auto &outbound: outbounds) {
                 const auto tag = tagOf(outbound);
                 for (const auto &beginning: beginnings) {
                     if (!tag.startsWith(beginning)) continue;
-                    return QObject::tr("The custom Xray config's selector \"%1\" also matches \"%2\", which FenOsa generates for another Xray profile; make the selector more specific in the custom config").arg(beginning, tag);
+                    return QObject::tr("The custom Xray config's selector \"%1\" also matches \"%2\", which Feno generates for another Xray profile; make the selector more specific in the custom config").arg(beginning, tag);
                 }
             }
 

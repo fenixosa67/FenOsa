@@ -72,13 +72,13 @@ namespace Headless::Preflight {
         const QFileInfo file(m_program);
         if (!file.exists()) {
             return {Verdict::Failure, QStringLiteral("core: %1 is missing").arg(shown(m_program)),
-                    {QStringLiteral("reinstall FenOsa: FenOsaCore must sit next to the FenOsa binary")}};
+                    {QStringLiteral("reinstall Feno: FenoCore must sit next to the Feno binary")}};
         }
         if (file.isFile() && file.isExecutable()) return {Verdict::Ok, {}, {}};
 #ifdef Q_OS_UNIX
         const auto fix = QStringLiteral("chmod +x ") + forCommand(m_program);
 #else
-        const auto fix = QStringLiteral("reinstall FenOsa");
+        const auto fix = QStringLiteral("reinstall Feno");
 #endif
         return {Verdict::Failure, QStringLiteral("core: %1 is not an executable file").arg(shown(m_program)), {fix}};
     }
@@ -128,12 +128,12 @@ namespace Headless::Preflight {
     Finding CoreReport::judgeSilence(const Run &run) const {
         const auto core = QStringLiteral("core: ") + shown(m_program);
         if (run.error.contains(QLatin1String("parent check"))) {
-            return {Verdict::Failure, core + QStringLiteral(" refuses to run under this FenOsa") + run.reason(),
-                    {QStringLiteral("FenOsa and FenOsaCore must come from the same release and sit in the same directory")}};
+            return {Verdict::Failure, core + QStringLiteral(" refuses to run under this Feno") + run.reason(),
+                    {QStringLiteral("Feno and FenoCore must come from the same release and sit in the same directory")}};
         }
         if (run.exitCode == 0 || run.error.contains(QLatin1String("FENOSA_CORE_SOCKET"))) {
-            return {Verdict::Warning, withoutRightsChecks(core + QStringLiteral(" does not support --check (an older FenOsaCore?)")),
-                    {QStringLiteral("install FenOsa and FenOsaCore from the same release")}};
+            return {Verdict::Warning, withoutRightsChecks(core + QStringLiteral(" does not support --check (an older FenoCore?)")),
+                    {QStringLiteral("install Feno and FenoCore from the same release")}};
         }
         return {Verdict::Failure, core + QStringLiteral(" exited with code %1").arg(run.exitCode) + run.reason(), wrongBuildFix()};
     }

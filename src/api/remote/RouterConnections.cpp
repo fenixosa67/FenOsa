@@ -59,7 +59,7 @@ namespace RemoteApi {
         }
 
         Response closeAnswer(const Engine::ConnectionCloseResult &result) {
-            if (!result.rpcOK) return coreTrouble(QStringLiteral("FenOsa's core process is not reachable: %1").arg(result.error));
+            if (!result.rpcOK) return coreTrouble(QStringLiteral("Feno's core process is not reachable: %1").arg(result.error));
             if (result.error.trimmed() == QLatin1String("no instance is running")) return nothingToClose(); // the core's words
             if (!result.error.isEmpty()) return coreTrouble(result.error);
             return Response::Ok(QJsonObject{{"closed", result.closed}});
@@ -73,7 +73,7 @@ namespace RemoteApi {
                 return Response::Ok(QJsonObject{{"running", false}, {"updated_at", 0}, {"connections", QJsonArray()}});
             }
             if (!Configs::dataManager->settingsRepo->enable_stats) {
-                return Response::Error(409, QStringLiteral("stats_disabled"), QStringLiteral("Statistics are turned off in FenOsa"));
+                return Response::Error(409, QStringLiteral("stats_disabled"), QStringLiteral("Statistics are turned off in Feno"));
             }
             const auto snapshot = desk.engine.connectionSnapshot();
             QJsonArray list;
@@ -99,7 +99,7 @@ namespace RemoteApi {
             }
 
             const auto pending = Pending::start(desk.owner, call.respond, closeWaitMs,
-                                                [] { return coreTrouble(QStringLiteral("FenOsa's core did not answer in time")); });
+                                                [] { return coreTrouble(QStringLiteral("Feno's core did not answer in time")); });
             desk.engine.closeConnections(*ids, desk.whileHere([pending](const Engine::ConnectionCloseResult &result) {
                 answerOrLog(pending, closeAnswer(result));
             }));

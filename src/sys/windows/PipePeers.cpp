@@ -42,7 +42,7 @@ namespace Sys::ServiceManager {
         QString judgeHidden(const QString &server, bool closedToOthers) {
             // To an administrator the service of FenOsa would not be hidden.
             if (RunningAsLocalSystem() || SelfElevated()) {
-                return server + QStringLiteral(" cannot be inspected even by an elevated caller, unlike a FenOsa service");
+                return server + QStringLiteral(" cannot be inspected even by an elevated caller, unlike a Feno service");
             }
             // For anybody else that is usual, as long as nobody else can have made this pipe.
             return closedToOthers ? QString() : server + QStringLiteral(" cannot be inspected, and the pipe lets other users serve it");

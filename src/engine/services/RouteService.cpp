@@ -82,7 +82,7 @@ namespace Engine::RouteService {
         const auto kind = fields.text(u"kind"_s).value_or(u"rules"_s);
         const auto name = fields.text(u"name"_s).value_or(QString());
         if (!fields.problem().isEmpty()) return BadRequest(fields.problem());
-        if (kind == "remote"_L1) return BadRequest(u"A remote routing profile cannot be created through the API; open its link in FenOsa"_s);
+        if (kind == "remote"_L1) return BadRequest(u"A remote routing profile cannot be created through the API; open its link in Feno"_s);
         if (kind != "rules"_L1 && kind != "raw"_L1) return BadRequest(u"\"kind\" must be rules or raw"_s);
         if (name.trimmed().isEmpty()) return BadRequest(u"\"name\" is required and must not be empty"_s);
 
@@ -113,7 +113,7 @@ namespace Engine::RouteService {
         ENGINE_CHECK_MAIN_THREAD();
         if (!routes().HasRouteProfile(routeId)) return unknownRoute(routeId);
         if (routes().GetAllRouteProfileIds().size() < 2) {
-            return ServiceError{409, u"last_route"_s, u"FenOsa needs at least one routing profile; add another one before deleting this one"_s};
+            return ServiceError{409, u"last_route"_s, u"Feno needs at least one routing profile; add another one before deleting this one"_s};
         }
         // Asked before, since another profile becomes the active one with the deletion.
         const bool wasActive = routeId == Session::ActiveRouteId();

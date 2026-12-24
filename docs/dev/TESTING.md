@@ -41,7 +41,7 @@ GOOS=windows GOARCH=amd64 DEST=$PWD/build/core bash script/build_go.sh
 | macOS | `darwin` / `arm64`, `amd64` | всё сразу делает `bash script/build_macos_local.sh`, результат в `../mac-build`. На Intel он сам скачивает Qt и Go с поддержкой macOS 11 |
 | Linux | `linux` / `amd64`, `arm64` | всё сразу делает `make`, затем `sudo make install` |
 
-Рядом с программой должны лежать `FenOsaCore` и библиотеки Qt (`windeployqt`, `macdeployqt`).
+Рядом с программой должны лежать `FenoCore` и библиотеки Qt (`windeployqt`, `macdeployqt`).
 
 ## Модульные тесты
 
@@ -86,8 +86,8 @@ go test -tags "with_clash_api,with_quic,with_wireguard,with_utls,with_dhcp,with_
 
 ```bash
 mkdir -p build/generic && cp build/tests/*fenosadriver* build/generic/
-python tests/ui/checks.py build/FenOsa.exe --jobs 3        # все
-python tests/ui/checks.py build/FenOsa.exe routes latency  # выбранные
+python tests/ui/checks.py build/Feno.exe --jobs 3        # все
+python tests/ui/checks.py build/Feno.exe routes latency  # выбранные
 ```
 
 У каждого сценария свои папка данных и локальные серверы. Системный прокси и Tun не включаются: если настройка окажется другой, сценарий останавливается. `--shots <папка>` сохраняет снимки окна.
@@ -148,7 +148,7 @@ python script/check_translations.py --lupdate <путь к lupdate>    # пер�
 
 Имена архивов менять нельзя: по ним программа находит своё обновление (`src/ui/fenosa/Updates.cpp`).
 
-Пользователь видит название Feno. Имена файлов и папок, `FenOsaCore`, ссылки `fenosa://` и адрес репозитория остаются прежними: на них держатся обновление, настройки и права, выданные ядру.
+Программа называется Feno. Прежнее имя осталось там, где его ждут: папка данных `FenOsa`, ссылки `fenosa://`, копии `.fenosabackup`, переменные `FENOSA_…`, адрес репозитория и цель сборки `FenOsa` в CMake.
 
 ## Упаковка
 

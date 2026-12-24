@@ -126,7 +126,7 @@ namespace Engine::GroupService {
         ENGINE_CHECK_MAIN_THREAD();
         const auto group = Configs::dataManager->groupsRepo->GetGroup(groupId);
         if (!group) return UnknownGroup(groupId);
-        if (groupsWithTab() == QList{group}) return conflict(QStringLiteral("last_group"), QStringLiteral("FenOsa needs at least one group"));
+        if (groupsWithTab() == QList{group}) return conflict(QStringLiteral("last_group"), QStringLiteral("Feno needs at least one group"));
         if (Subscription::updater()->IsBusy(groupId)) return conflict(QStringLiteral("busy"), QStringLiteral("The group's subscription is updating"));
         return std::nullopt;
     }

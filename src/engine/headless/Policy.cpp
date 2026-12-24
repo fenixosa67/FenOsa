@@ -28,7 +28,7 @@ namespace Headless {
 #endif
             if (!killSwitch.failedForPrivileges()) return {};
 #ifdef Q_OS_WIN
-            return QStringLiteral("run FenOsa as a service or elevated");
+            return QStringLiteral("run Feno as a service or elevated");
 #else
             return QStringLiteral("it needs root (euid 0)");
 #endif
@@ -36,9 +36,9 @@ namespace Headless {
 
         QString tunRightsAdvice() {
 #if defined(Q_OS_WIN)
-            return QStringLiteral("run FenOsa as a service or from an elevated prompt");
+            return QStringLiteral("run Feno as a service or from an elevated prompt");
 #elif defined(Q_OS_MACOS)
-            return QStringLiteral("run FenOsa as a LaunchDaemon (root) or install a setuid core");
+            return QStringLiteral("run Feno as a LaunchDaemon (root) or install a setuid core");
 #else
             return QStringLiteral("run the unit as root, grant it CAP_NET_ADMIN, or install a setuid core");
 #endif

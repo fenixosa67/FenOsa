@@ -95,8 +95,8 @@ namespace Headless {
         return false;
 #else
         if (!has(Option::kService)) return true;
-        return wrong(QStringLiteral("--service is for Windows only (it runs FenOsa under the Windows Service Control Manager); here a systemd "
-                                    "unit, a launchd plist or a container runs FenOsa headless"));
+        return wrong(QStringLiteral("--service is for Windows only (it runs Feno under the Windows Service Control Manager); here a systemd "
+                                    "unit, a launchd plist or a container runs Feno headless"));
 #endif
     }
 

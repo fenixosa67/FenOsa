@@ -23,7 +23,7 @@ const (
 	textOwnership = "the kill switch needs Linux 5.12 or newer (nftables table ownership)"
 	textLabels    = "the kill switch needs nftables conntrack labels in the kernel (CONFIG_NFT_CT and CONFIG_NF_CONNTRACK_LABELS)"
 	textNoSetuid  = "this installation gives the core capabilities instead of root; the kill switch needs the setuid-root core so the core can switch to the guard group"
-	textResolver  = "the system DNS server %v is on the local network and the kill switch blocks DNS to it; in Tun mode use systemd-resolved (FenOsa points it at the tunnel) or a DNS server outside the LAN"
+	textResolver  = "the system DNS server %v is on the local network and the kill switch blocks DNS to it; in Tun mode use systemd-resolved (Feno points it at the tunnel) or a DNS server outside the LAN"
 )
 
 // nftWall blocks with a table of nftables.

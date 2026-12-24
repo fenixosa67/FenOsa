@@ -94,7 +94,7 @@ func TestFilterForWindows(t *testing.T) {
 	var pin runtime.Pinner
 	defer pin.Unpin()
 	filter := (&engine{}).filter(tunRules([]tunAdapter{{luid: 5, index: 6}})[0], layerIPForwardV4, &pin)
-	if name := windows.UTF16PtrToString(filter.displayData.name); name != "FenOsa: permit tun" {
+	if name := windows.UTF16PtrToString(filter.displayData.name); name != "Feno: permit tun" {
 		t.Errorf("name %q", name)
 	}
 	if filter.layerKey != layerIPForwardV4 || filter.action.typ != fwpActionPermit || filter.weight.value != weightTun {

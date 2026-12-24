@@ -79,7 +79,7 @@ namespace Configs {
         const auto uri = QString::fromStdString(entry.uri).trimmed();
         if (!uri.isEmpty() && !isWarpRequest(QUrl(uri))) {
             ParseDiag::Warn(u"uri"_s,
-                            ValidationText::tr("FenOsa always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it."),
+                            ValidationText::tr("Feno always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it."),
                             uri);
         }
         return !private_key.isEmpty();
@@ -87,7 +87,7 @@ namespace Configs {
 
     // The same device can use the whole tunnel too, only at another server and with an address, which that mode does not need.
     void masque::readClashProxyMode(const clash::Entry &entry) {
-        ParseDiag::Warn(u"network"_s, ValidationText::tr("FenOsa has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included."),
+        ParseDiag::Warn(u"network"_s, ValidationText::tr("Feno has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included."),
                         QString::fromStdString(entry.network));
         if (address.isEmpty()) address << warpDeviceAddress;
         if (tls.server_name.compare(warpTcpProxyName, Qt::CaseInsensitive) == 0) tls.server_name = warpTunnelName;

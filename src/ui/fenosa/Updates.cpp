@@ -18,13 +18,13 @@ namespace Fenosa {
 namespace {
     QString package() {
 #if defined(Q_OS_MACOS) && defined(Q_PROCESSOR_ARM_64)
-        return QStringLiteral("FenOsa-macos-arm64.zip");
+        return QStringLiteral("Feno-macos-arm64.zip");
 #elif defined(Q_OS_MACOS) && defined(Q_PROCESSOR_X86_64)
-        return QStringLiteral("FenOsa-macos-amd64.zip");
+        return QStringLiteral("Feno-macos-amd64.zip");
 #elif defined(Q_OS_WIN) && defined(Q_PROCESSOR_X86_64)
-        return QStringLiteral("FenOsa-windows-amd64.zip");
+        return QStringLiteral("Feno-windows-amd64.zip");
 #elif defined(Q_OS_LINUX) && defined(Q_PROCESSOR_X86_64)
-        return QStringLiteral("FenOsa-linux-amd64.zip");
+        return QStringLiteral("Feno-linux-amd64.zip");
 #else
         return {};
 #endif
@@ -116,7 +116,7 @@ namespace {
                 helper.setWorkingDirectory(stage->path());
                 const auto pid = QString::number(QCoreApplication::applicationPid());
 #ifdef Q_OS_WIN
-                if (!QFile::exists(stage->filePath("FenOsa/FenOsa.exe")) || !QFile::exists(stage->filePath("FenOsa/FenOsaCore.exe"))) return failed();
+                if (!QFile::exists(stage->filePath("Feno/Feno.exe")) || !QFile::exists(stage->filePath("Feno/FenoCore.exe"))) return failed();
                 auto env = QProcessEnvironment::systemEnvironment();
                 env.insert("FENOSA_PID", pid);
                 helper.setProcessEnvironment(env);
@@ -126,11 +126,11 @@ namespace {
                 helper.setArguments({"-NoProfile", "-NonInteractive", "-Command", QString::fromUtf8(script.readAll())});
 #else
 #ifdef Q_OS_MACOS
-                const auto base = stage->filePath("FenOsa.app/Contents/MacOS/");
+                const auto base = stage->filePath("Feno.app/Contents/MacOS/");
 #else
-                const auto base = stage->filePath("FenOsa/");
+                const auto base = stage->filePath("Feno/");
 #endif
-                if (!QFileInfo(base + "FenOsa").isExecutable() || !QFileInfo(base + "FenOsaCore").isExecutable()) return failed();
+                if (!QFileInfo(base + "Feno").isExecutable() || !QFileInfo(base + "FenoCore").isExecutable()) return failed();
                 if (!QFile::copy(":/fenosa/update.sh", stage->filePath("update.sh"))) return failed();
                 helper.setProgram("/bin/sh");
                 helper.setArguments({"update.sh", target, pid});

@@ -40,7 +40,7 @@ namespace Sys {
         static QString nativePath(const QString &path);
     };
 
-    // One run of `FenOsaCore --guard`, the process that has the firewall rules. They last as long as its input stays open: when that
+    // One run of `FenoCore --guard`, the process that has the firewall rules. They last as long as its input stays open: when that
     // ends, with close() or with FenOsa, the guard takes them away and leaves. It deletes itself afterwards.
     class KillSwitchGuard : public QObject {
         Q_OBJECT

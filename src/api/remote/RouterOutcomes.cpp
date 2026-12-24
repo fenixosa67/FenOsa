@@ -34,7 +34,7 @@ namespace RemoteApi::Outcomes {
             case Failure::Empty:
                 return QStringLiteral("No usable profile was found");
             case Failure::Database:
-                return QStringLiteral("FenOsa could not save the result");
+                return QStringLiteral("Feno could not save the result");
             case Failure::Internal:
             case Failure::None:
                 break;

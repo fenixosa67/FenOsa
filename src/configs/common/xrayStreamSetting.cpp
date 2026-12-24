@@ -331,7 +331,7 @@ namespace Configs {
         QString XrayNetwork(const QString &network) {
             const auto usual = network.trimmed();
             if (usual.isEmpty() || XrayNetworks.contains(NormalizeXrayNetwork(usual))) return {};
-            return ValidationText::tr("FenOsa does not support the Xray transport \"%1\". Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.").arg(usual);
+            return ValidationText::tr("Feno does not support the Xray transport \"%1\". Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.").arg(usual);
         }
 
         QString XrayRealityNetwork(const QString &security, const QString &network) {

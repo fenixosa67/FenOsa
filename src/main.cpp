@@ -58,7 +58,7 @@ namespace {
                 Fenosa::useParentConsole();
                 if (_fileno(stderr) >= 0) {
                     std::fputs("--service is for the Windows Service Control Manager. Install the service with install-service.bat, "
-                               "or start FenOsa without --service.\n", stderr);
+                               "or start Feno without --service.\n", stderr);
                     std::fflush(stderr);
                 }
                 return Engine::ExitCode::Usage;
@@ -89,10 +89,10 @@ namespace {
         const bool headless = claim.outcome == Fenosa::Claim::Outcome::TakenByHeadless;
         QString text;
         if (headless) {
-            text = pid > 0 ? QObject::tr("FenOsa is running in the background (PID %1). Stop the service or use fenosactl.").arg(pid)
-                           : QObject::tr("FenOsa is running in the background. Stop the service or use fenosactl.");
+            text = pid > 0 ? QObject::tr("Feno is running in the background (PID %1). Stop the service or use fenosactl.").arg(pid)
+                           : QObject::tr("Feno is running in the background. Stop the service or use fenosactl.");
         } else {
-            const auto owner = pid > 0 ? QObject::tr("Another FenOsa instance (PID %1)").arg(pid) : QObject::tr("Another FenOsa instance");
+            const auto owner = pid > 0 ? QObject::tr("Another Feno instance (PID %1)").arg(pid) : QObject::tr("Another Feno instance");
             text = QObject::tr("%1 is using this data directory:\n%2").arg(owner, path);
         }
         std::fputs(qPrintable(QStringLiteral("%1 [%2]\n").arg(text, path)), stderr);
@@ -179,7 +179,7 @@ namespace {
         Fenosa::tellAboutHeadlessCopy();
         Configs::dataManager->RunDeferredMaintenance();
         if (Logging::PreviousSessionCrashed()) {
-            LogForUser(QObject::tr("[Warn] FenOsa did not shut down cleanly last time. "
+            LogForUser(QObject::tr("[Warn] Feno did not shut down cleanly last time. "
                                     "Diagnostics were saved to: %1").arg(Logging::LogDir()));
         }
         inbox.deliverTo([window](const Fenosa::LaunchRequest &opened) { window->open(opened); });

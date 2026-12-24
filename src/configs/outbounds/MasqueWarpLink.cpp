@@ -78,7 +78,7 @@ namespace Configs {
             if (!host.isEmpty() && host.compare("cloudflareaccess.com"_L1, Qt::CaseInsensitive) != 0) ignored << u"host"_s;
             if (ignored.isEmpty()) return;
             ParseDiag::Warn(ignored.join(", "_L1),
-                            ValidationText::tr("Ignored; FenOsa opens a WARP tunnel with Cloudflare's own request, without custom headers, host or path."));
+                            ValidationText::tr("Ignored; Feno opens a WARP tunnel with Cloudflare's own request, without custom headers, host or path."));
         }
     }
 

@@ -21,7 +21,7 @@ class TestBase : public QObject {
 
 private slots:
     void officialUpdatesOnly() {
-        const auto asset = u"FenOsa-linux-amd64.zip"_s;
+        const auto asset = u"Feno-linux-amd64.zip"_s;
         QJsonObject file{{"name",asset},{"size",100},{"digest",u"sha256:"_s + QString(64, u'a')},
             {"browser_download_url",u"https://github.com/fenixosa67/FenOsa/releases/download/v0.10.0/"_s + asset}};
         QJsonObject meta{{"tag_name","v0.10.0"},{"assets",QJsonArray{file}}};

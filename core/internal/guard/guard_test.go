@@ -58,7 +58,7 @@ func TestReadSettingsRefuses(t *testing.T) {
 
 func TestPermitExecutable(t *testing.T) {
 	defer func() { permitted = nil }()
-	first := filepath.Join(t.TempDir(), "FenOsaCore.exe")
+	first := filepath.Join(t.TempDir(), "FenoCore.exe")
 	PermitExecutable(first)
 	PermitExecutable(first + string(filepath.Separator))
 	PermitExecutable(filepath.Join(filepath.Dir(first), "other.exe"))

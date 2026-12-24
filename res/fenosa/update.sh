@@ -12,9 +12,9 @@ while kill -0 "$pid" 2>/dev/null; do
     sleep 1
 done
 if [ "$(uname)" = Darwin ]; then
-    /usr/bin/codesign --verify --deep --strict FenOsa.app
+    /usr/bin/codesign --verify --deep --strict Feno.app
     mv "$target" previous.app
-    if ! mv FenOsa.app "$target" || ! /usr/bin/open "$target"; then
+    if ! mv Feno.app "$target" || ! /usr/bin/open "$target"; then
         if [ -e "$target" ]; then mv "$target" failed.app; fi
         mv previous.app "$target"
         /usr/bin/open "$target"
@@ -29,16 +29,16 @@ else
             if [ -e "$target/$name" ]; then mv "$target/$name" "$stage/$name"; fi
             mv "$old" "$target/"
         done
-        (cd "$target" && ./FenOsa) &
+        (cd "$target" && ./Feno) &
     }
     trap rollback EXIT
-    for name in FenOsa FenOsaCore usr libcronet.so rule-sets qt.conf FenOsa.png NOTICE.md LICENSE.txt; do
-        [ -e "FenOsa/$name" ] || continue
+    for name in Feno FenoCore usr libcronet.so rule-sets qt.conf Feno.png NOTICE.md LICENSE.txt; do
+        [ -e "Feno/$name" ] || continue
         if [ -e "$target/$name" ]; then mv "$target/$name" previous/; fi
-        mv "FenOsa/$name" "$target/"
+        mv "Feno/$name" "$target/"
     done
     trap - EXIT
-    (cd "$target" && ./FenOsa) &
+    (cd "$target" && ./Feno) &
 fi
 cd /
 rm -r "$stage"

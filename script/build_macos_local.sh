@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds FenOsa.app on this Mac, for this Mac's processor. Run: bash script/build_macos_local.sh
+# Builds Feno.app on this Mac, for this Mac's processor. Run: bash script/build_macos_local.sh
 # Installs nothing. Go modules and two Go helpers are downloaded into ../mac-build. Mirrors script/deploy_macos.sh, without CI.
 # Apple silicon: needs macOS 14.4, takes Qt from PATH. Intel: runs from macOS 11 on, for Macs that get no newer system;
 # the official Qt and Go no longer support it, so their patched builds are downloaded and checked here.
@@ -64,8 +64,8 @@ cmake -S . -B "$OUT/app" -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION="${
 cmake --build "$OUT/app" --target FenOsa --parallel 4
 
 echo "3/4 packing"
-APP="$OUT/app/FenOsa.app"
-cp "$OUT/core/FenOsaCore" "$APP/Contents/MacOS/"
+APP="$OUT/app/Feno.app"
+cp "$OUT/core/FenoCore" "$APP/Contents/MacOS/"
 macdeployqt "$APP"
 # Resources, not MacOS: codesign expects only code in MacOS.
 if [ -d ../program/rule-sets ]; then
@@ -74,8 +74,6 @@ if [ -d ../program/rule-sets ]; then
 else
     bash script/fetch_rulesets.sh "$APP/Contents/Resources/rule-sets" script/srslist.h
 fi
-mkdir -p "$APP/Contents/Resources/ru.lproj"
-cp res/ru.lproj/InfoPlist.strings "$APP/Contents/Resources/ru.lproj/"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp NOTICE.md "$APP/Contents/Resources/"
 
@@ -98,8 +96,8 @@ find "$APP/Contents" -type f | while read -r f; do
     fi
 done
 # New in macOS 12: the patched Go links it as optional. A plain link would stop the engine from starting on macOS 11.
-if [ "$CPU" = x86_64 ] && nm -m "$APP/Contents/MacOS/FenOsaCore" | grep "(undefined) external _SecTrustCopyCertificateChain " >/dev/null; then
-    echo "FenOsaCore requires SecTrustCopyCertificateChain, which macOS 11 does not have" >&2
+if [ "$CPU" = x86_64 ] && nm -m "$APP/Contents/MacOS/FenoCore" | grep "(undefined) external _SecTrustCopyCertificateChain " >/dev/null; then
+    echo "FenoCore requires SecTrustCopyCertificateChain, which macOS 11 does not have" >&2
     exit 1
 fi
 
@@ -107,7 +105,6 @@ echo "4/4 signing for this Mac"
 # Last: changing any file after this breaks the signature.
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep "$APP"
-rm -rf "$OUT/FenOsa.app"
-mv "$APP" "$OUT/FenOsa.app"
-echo "Ready: $OUT/FenOsa.app"
-echo "Finder shows it as: $(osascript -l JavaScript -e "ObjC.import('Foundation'); ObjC.unwrap(\$.NSFileManager.defaultManager.displayNameAtPath('$(cd "$OUT" && pwd)/FenOsa.app'))" || true)"
+rm -rf "$OUT/Feno.app"
+mv "$APP" "$OUT/Feno.app"
+echo "Ready: $OUT/Feno.app"

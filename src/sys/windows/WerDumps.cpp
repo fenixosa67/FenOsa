@@ -13,7 +13,7 @@
 namespace {
     enum class DumpRequest { Written, Kept, Failed };
 
-    const QString coreProgram = QStringLiteral("FenOsaCore.exe");
+    const QString coreProgram = QStringLiteral("FenoCore.exe");
 
     void setDword(HKEY key, const wchar_t *name, DWORD value) {
         RegSetValueExW(key, name, 0, REG_DWORD, reinterpret_cast<const BYTE *>(&value), sizeof value);
@@ -62,9 +62,9 @@ void Windows_ConfigureWER() {
         LOG_INFO(QStringLiteral("WER LocalDumps registered for %1; the existing key for %2 was left as is")
                      .arg(wroteApp ? program : coreProgram, wroteApp ? coreProgram : program));
     } else if (app == DumpRequest::Kept) {
-        LOG_INFO(QStringLiteral("WER LocalDumps already registered for %1 and FenOsaCore.exe; left as is").arg(program));
+        LOG_INFO(QStringLiteral("WER LocalDumps already registered for %1 and FenoCore.exe; left as is").arg(program));
     } else {
-        LOG_INFO(QStringLiteral("WER LocalDumps registered for %1 and FenOsaCore.exe").arg(program));
+        LOG_INFO(QStringLiteral("WER LocalDumps registered for %1 and FenoCore.exe").arg(program));
     }
 }
 
