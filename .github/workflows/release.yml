@@ -13,13 +13,14 @@ on:
         description: Платформа для пробной сборки
         type: choice
         default: all
-        options: [all, windows-amd64, linux-amd64, macos-arm64, macos-amd64]
+        options: [all, windows-amd64, linux-amd64, macos-arm64, macos-amd64, android]
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: inputs.target != 'android'
     strategy:
       fail-fast: false
       matrix:
@@ -98,9 +99,56 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  android:
+    if: inputs.target == '' || inputs.target == 'all' || inputs.target == 'android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Validate release version
+        env:
+          REF_VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          version="${REF_VERSION#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "INPUT_VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: core/go.sum
+      # Android installs an update only when it is signed with the key of the first version. The key is a secret of the repository.
+      - name: Package Android
+        env:
+          KEY: ${{ secrets.FENO_ANDROID_KEY }}
+          FENO_KEY_PASSWORD: ${{ secrets.FENO_ANDROID_KEY_PASSWORD }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          if [[ -n "$KEY" ]]; then
+            export FENO_KEY_FILE="$RUNNER_TEMP/feno.jks"
+            base64 -d <<< "$KEY" > "$FENO_KEY_FILE"
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "The key of the Android version is missing" >&2; exit 1
+          fi
+          bash script/build_android.sh "$INPUT_VERSION"
+          rm -f "$RUNNER_TEMP/feno.jks"
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          for file in Feno-android*.apk; do "$tools/apksigner" verify --min-sdk-version 21 "$file"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Feno-android
+          path: Feno-android*.apk
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -115,6 +163,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           files=(Feno-windows-amd64.zip Feno-macos-arm64.zip Feno-macos-amd64.zip Feno-linux-amd64.zip)
+          for abi in '' -arm64-v8a -armeabi-v7a -x86_64 -x86; do files+=("Feno-android$abi.apk"); done
           for file in "${files[@]}"; do unzip -tq "$file"; done
           sha256sum "${files[@]}" > SHA256SUMS
           url="https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME"
@@ -126,8 +175,11 @@ jobs:
           | macOS 14.4 и новее, Mac с процессором Apple (M1 и новее) | [Скачать]($url/Feno-macos-arm64.zip) |
           | macOS 11 и новее, Mac с процессором Intel | [Скачать]($url/Feno-macos-amd64.zip) |
           | Linux x64 | [Скачать]($url/Feno-linux-amd64.zip) |
+          | Android 5.0 и новее, любой телефон | [Скачать]($url/Feno-android.apk) |
+          | Android, современный телефон (ARM64), файл меньше | [Скачать]($url/Feno-android-arm64-v8a.apk) |
+          | Android, старый телефон (32 бита), файл меньше | [Скачать]($url/Feno-android-armeabi-v7a.apk) |
 
-          Какой у вас Mac: меню Apple → «Об этом Mac». [Как установить и открыть первый раз](https://github.com/$GH_REPO#установка)
+          Файлы x86 и x86_64 нужны только редким планшетам и эмуляторам. Какой у вас Mac: меню Apple → «Об этом Mac». [Как установить и открыть первый раз](https://github.com/$GH_REPO#установка)
           NOTES
           title="Feno ${GITHUB_REF_NAME#v}"
           # A release made on the GitHub site brings its tag along. Mark it as a pre-release there: it becomes the latest
