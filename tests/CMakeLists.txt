@@ -33,6 +33,9 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/stub/FenOsaVersion.h "#pragma once\n#defi
 fenosa_test(tst_base SOURCES src/base/Dialogs.cpp src/base/Json.cpp src/base/Log.cpp src/base/LogBuffer.cpp src/base/Net.cpp
         src/base/Text.cpp src/base/Threads.cpp src/base/UserLog.cpp
         src/startup/CommandLine.cpp $<$<BOOL:${WIN32}>:src/sys/windows/guihelper.cpp> LIBS Qt6::Widgets Qt6::Network)
+if (WIN32)
+    fenosa_test(tst_shortcut SOURCES src/sys/windows/Shortcut.cpp LIBS ole32 uuid)
+endif ()
 fenosa_test(tst_logger SOURCES include/base/Log.h src/base/Log.cpp src/startup/CommandLine.cpp)
 target_include_directories(tst_logger PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/stub)
 target_include_directories(tst_base PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/stub)

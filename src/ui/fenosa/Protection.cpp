@@ -199,6 +199,10 @@ namespace Fenosa {
         begin(tr("Запуск"));
         row(ShieldItem::StartWithSystem, Glyph::Power, tr("Запускать при входе в систему"),
             tr("Feno будет запускаться вместе с компьютером."));
+#ifdef Q_OS_WIN
+        row(ShieldItem::DesktopShortcut, Glyph::Link, tr("Ярлык на рабочем столе"),
+            tr("Открывает Feno из её папки. Сам файл Feno.exe отдельно от папки не работает."));
+#endif
         row(ShieldItem::StartHidden, Glyph::Screen, tr("Запускать в фоне"),
             tr("Окно можно открыть через значок Feno в области уведомлений."));
         row(ShieldItem::Resume, Glyph::Refresh, tr("Восстанавливать подключение"),
@@ -465,6 +469,10 @@ namespace Fenosa {
         put(ShieldItem::LanOpen, s.lanOpen, s.lanOpen && !passwordActive ? tr("Устройства в сети могут подключаться без пароля.") : QString(), true);
         put(ShieldItem::RemoteControl, s.remoteControl);
         put(ShieldItem::StartWithSystem, s.startWithSystem);
+#ifdef Q_OS_WIN
+        put(ShieldItem::DesktopShortcut, s.desktopShortcut);
+        m_rows[static_cast<int>(ShieldItem::DesktopShortcut)].toggle->setEnabled(s.desktopPossible);
+#endif
         put(ShieldItem::Resume, s.resume);
         put(ShieldItem::StartHidden, s.startHidden, s.trayAvailable ? QString() : tr("Значок Feno недоступен."), true);
         put(ShieldItem::Animations, s.animations);

@@ -11,6 +11,7 @@ namespace Configs {
         inline constexpr auto SimpleDownload5mb = "migration.simple_dl_url_5mb";
         inline constexpr auto UrlTestTimeout5s = "migration.url_test_timeout_5s";
         inline constexpr auto AutoUpdate5Minutes = "migration.sub_auto_update_5m";
+        inline constexpr auto DesktopShortcutOffered = "asked.desktop_shortcut";
         inline constexpr auto TailscaleStatePerProfile = "migration.tailscale_state_per_profile";
     }
 

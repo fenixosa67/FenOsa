@@ -1,6 +1,6 @@
 # FenOsa · 2026-12-22 · GPL-3.0
 """Checks of a whole built FenOsa, see docs/dev/TESTING.md.  python checks.py <FenOsa executable> [name of a check ...] [--jobs N]"""
-import atexit, base64, concurrent.futures, json, os, re, shutil, signal, socket, sqlite3, subprocess, sys, tempfile, threading, time, traceback
+import atexit, base64, concurrent.futures, json, os, re, shutil, signal, socket, sqlite3, struct, subprocess, sys, tempfile, threading, time, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import App, Fixtures, Processes, change_settings, children_of, link, memory_mb, remove, through  # noqa: E402
@@ -704,6 +704,128 @@ def bypass_first(t):
             time.sleep(4)
             settles({"messenger.test": True, "other.test": True, "site.test": False}, "the app is on the list of the VPN")
     settles({host: False for host in hosts}, "an app on both lists goes directly, also where the provider says otherwise")
+
+
+@check
+def with_provider(t):
+    """The own lists and the rules of the provider work together: a list decides only about what is on it, the provider about the rest."""
+    port, folder = t.fx.server(), t.data(sub_auto_update="-5")
+    app = t.start(folder)
+    t.subscribe(app, "json", "Локальная", [whole(port, "Сервер", direct=["direct.test", "wanted.test"], block=["block.test", "allowed.test"],
+                                                 proxy=["vpn.test", "bypassed.test"])])
+    for direction, sites, title in (("Без VPN", "bypassed.test\nallowed.test\nown-direct.test", "Сайты без VPN"),
+                                    ("Через VPN", "own-vpn.test\nwanted.test", "Сайты, которые идут через сервер")):
+        open_sites(app, direction)
+        app.type(sites, a11y="Адреса сайтов, по одному на строку")
+        app.click(cls="QPushButton", text="Добавить")
+        app.wait(cls="QListWidget", a11y=title)
+    app.click(cls="Fenosa::NavButton", text="Подключение")
+    connect(t, app)
+    local = int(app.setting("inbound_socks_port"))
+
+    def answer(host):
+        """Where the engine sends a request: the server notes what came, a refused one is hung up on at once."""
+        t.fx.proxied[port].clear()
+        with socket.create_connection(("127.0.0.1", local), 5) as s:
+            s.settimeout(5)
+            name = host.encode()
+            s.sendall(b"\x05\x01\x00")
+            s.recv(2)
+            s.sendall(b"\x05\x01\x00\x03" + bytes([len(name)]) + name + struct.pack("!H", 80))
+            try:
+                s.recv(10)
+                s.sendall(f"GET / HTTP/1.0\r\nHost: {host}\r\n\r\n".encode())
+                s.recv(1024)
+            except OSError:
+                pass
+        time.sleep(0.2)
+        return "vpn" if any(h == host for h, _ in t.fx.proxied[port]) else "past it"
+
+    def outbounds():
+        """host -> what the rule that matches it first does"""
+        rules = shown_config(app, 0)["route"]["rules"]
+        return {host: next((r.get("outbound") or r["action"] for r in rules if any(host == v or host.endswith("." + v) for k in ("domain", "domain_suffix")
+                                                                                 for v in (r.get(k) if isinstance(r.get(k), list) else [r.get(k)]) if v)), "final")
+                for host in ("bypassed.test", "allowed.test", "own-direct.test", "own-vpn.test", "wanted.test", "direct.test", "block.test", "vpn.test", "other.test")}
+
+    got = outbounds()
+    t.expect({h: got[h] for h in ("bypassed.test", "allowed.test", "own-direct.test")} == {h: "direct" for h in ("bypassed.test", "allowed.test", "own-direct.test")},
+             f"«Без VPN» wins for what is on it: {got}")
+    t.expect((got["direct.test"], got["block.test"], got["vpn.test"]) == ("direct", "reject", "proxy"), "the provider decides about its other sites")
+    t.expect((got["own-vpn.test"], got["wanted.test"], got["other.test"]) == ("proxy", "proxy", "final"),
+             "a site on «Через VPN» goes there, also when the provider sends it directly; the rest has the default")
+    dns = shown_config(app, 0)["dns"]["rules"]
+    place = lambda site: next(i for i, r in enumerate(dns) if site in r.get("domain_suffix", []))
+    t.expect("direct" in dns[place("bypassed.test")]["server"] and "remote" in dns[place("wanted.test")]["server"],
+             f"names are looked up the same way: {dns[place('bypassed.test')]['server']}, {dns[place('wanted.test')]['server']}")
+
+    def goes(vpn, what):
+        got, end = {}, time.time() + 30
+        while time.time() < end and got != (want := {host: "vpn" if host in vpn else "past it" for host in outside}):
+            got = {host: answer(host) for host in outside}
+        t.expect(got == want, f"{what}: through the VPN go {[h for h in got if got[h] == 'vpn']}")
+
+    outside = list(got)
+    goes(["own-vpn.test", "wanted.test", "vpn.test", "other.test"], "all but exceptions")
+    open_sites(app, "Через VPN")
+    shot(app, "provider-sites")
+    app.key("Right", cls="Fenosa::Segments", a11y="Что пускать через сервер")
+    app.click(**YES) if app.find(**YES) else app.click(cls="QPushButton", text="Только выбранное")
+    goes(["own-vpn.test", "wanted.test", "vpn.test"], "only what is chosen, by the user or the provider")
+    # The connections of these checks come from this very program.
+    app.key("Left", cls="Fenosa::Segments", a11y="Тип правила")
+    app.type(sys.executable, a11y="Имя программы или полный путь")
+    app.click(cls="QPushButton", text="Добавить")
+    app.wait(30, cls="QListWidget", a11y="Приложения, которые идут через сервер")
+    goes(["own-vpn.test", "wanted.test", "vpn.test", "other.test"], "an app on «Через VPN» keeps the exceptions of both")
+    shot(app, "provider-apps")
+
+
+@check
+def shortcut(t):
+    """A shortcut on the desktop of Windows: offered once, leads to the program in its folder, a switch in the settings, follows a move."""
+    if sys.platform != "win32":
+        return
+    desktop = tempfile.mkdtemp(prefix="fenosa-test-")
+    t.folders.append(desktop)
+    file = os.path.join(desktop, "Feno.lnk")
+    folder, env = t.data(sub_auto_update="-5"), {"FENOSA_DESKTOP": desktop}
+
+    def shell(script):
+        return subprocess.run(["powershell", "-NoProfile", "-Command", "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:LNK); " + script],
+                              capture_output=True, text=True, env=dict(os.environ, LNK=file)).stdout.split("\n")
+
+    def leads():
+        target, where, icon, *_ = shell("$s.TargetPath; $s.WorkingDirectory; $s.IconLocation") + ["", "", ""]
+        same = lambda a, b: os.path.normcase(a.strip()) == os.path.normcase(b)
+        return same(target, t.exe) and same(where, os.path.dirname(t.exe)) and same(icon.split(",")[0], t.exe)
+
+    app = t.start(folder, env=env)
+    app.wait(cls="QPushButton", text="Создать ярлык")
+    shot(app, "shortcut-question", cls="Fenosa::Question")
+    t.expect(not os.path.exists(file), "nothing is made without a yes")
+    app.click(cls="QPushButton", text="Создать ярлык")
+    app.until(lambda: os.path.exists(file), what="the shortcut is on the desktop")
+    t.expect(leads(), "it leads to the program and starts it in its folder")
+    app.kill()
+
+    # The folder of the program was somewhere else before. A new file: Windows keeps the first target in an old one.
+    os.remove(file)
+    shell("$s.TargetPath = 'C:\\no such folder\\" + os.path.basename(t.exe) + "'; $s.WorkingDirectory = 'C:\\no such folder'; $s.Save()")
+    t.expect(not leads(), "the shortcut leads to the old place")
+    app = t.start(folder, env=env)
+    app.until(leads, 20, "the shortcut leads to the program again")
+    time.sleep(2)
+    t.expect(not app.find(cls="QPushButton", text="Создать ярлык"), "the question comes once")
+
+    switch = dict(cls="Fenosa::Toggle", a11y="Ярлык на рабочем столе")
+    app.click(cls="Fenosa::NavButton", text="Настройки")
+    shot(app, "shortcut-settings")
+    app.click(**switch)
+    app.until(lambda: not os.path.exists(file), what="switched off, the shortcut is gone")
+    app.click(**switch)
+    app.until(lambda: os.path.exists(file), what="switched on, it is back")
+    t.expect(leads(), "and leads to the program")
 
 
 @check

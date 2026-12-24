@@ -106,6 +106,8 @@ namespace Fenosa {
         bool checkCertificates = true;
         bool remoteControl = false;
         bool startWithSystem = false;
+        bool desktopShortcut = false;
+        bool desktopPossible = false; // Windows only
         bool resume = false;
         bool ipv6 = false;
         bool startHidden = false;
@@ -115,7 +117,7 @@ namespace Fenosa {
 
     enum class ShieldItem {
         KillSwitch, DnsGuard, RandomPort, ProxyPassword, LanOpen, BlockAds, HttpsOnly, CheckCertificates, RemoteControl,
-        StartWithSystem, Resume, Ipv6, StartHidden, Animations,
+        StartWithSystem, Resume, Ipv6, StartHidden, Animations, DesktopShortcut,
     };
 
     enum class Tone { Neutral, Good, Bad };

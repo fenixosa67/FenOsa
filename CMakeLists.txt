@@ -416,6 +416,8 @@ set(PROJECT_SOURCES
         include/ui/fenosa/Sheet.h
         src/ui/fenosa/Sheet.cpp
         include/ui/fenosa/Tray.h
+        include/ui/fenosa/DesktopShortcut.h
+        src/ui/fenosa/DesktopShortcut.cpp
         src/ui/fenosa/Tray.cpp
         include/ui/fenosa/Window.h
         src/ui/fenosa/Window.cpp

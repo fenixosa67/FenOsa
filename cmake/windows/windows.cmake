@@ -1,5 +1,6 @@
 set(PLATFORM_SOURCES 3rdparty/WinCommander.cpp src/sys/windows/guihelper.cpp src/sys/windows/MiniDump.cpp src/sys/windows/eventHandler.cpp src/sys/windows/AutoRun.cpp src/sys/windows/UrlScheme.cpp src/sys/windows/SystemProxy.cpp src/sys/windows/CoreElevation.cpp src/sys/windows/Hardening.cpp
-        src/sys/windows/Account.cpp src/sys/windows/Trust.cpp src/sys/windows/TaskScheduler.cpp src/sys/windows/WerDumps.cpp src/sys/windows/CoreGrant.cpp)
+        src/sys/windows/Account.cpp src/sys/windows/Trust.cpp src/sys/windows/TaskScheduler.cpp src/sys/windows/WerDumps.cpp src/sys/windows/CoreGrant.cpp
+        src/sys/windows/Shortcut.cpp)
 set(PLATFORM_LIBRARIES wininet wsock32 ws2_32 user32 rasapi32 iphlpapi ntdll wbemuuid psapi shell32 advapi32)
 # Headless glue that includes <windows.h>; appended after ENGINE_SOURCES so no portable TU follows it in an MSVC unity batch.
 set(PLATFORM_HEADLESS_SOURCES src/sys/windows/ServiceManager_win.cpp src/sys/windows/HostPresence_win.cpp

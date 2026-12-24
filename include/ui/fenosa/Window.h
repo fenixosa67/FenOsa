@@ -39,6 +39,8 @@ namespace Fenosa {
 
     private:
         void listen();
+        // Once: a shortcut on the desktop of Windows.
+        void offerShortcut();
         void restoreSize();
         void keepSize() const;
         void toggle();

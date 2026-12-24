@@ -29,6 +29,7 @@
 #include "include/sys/AutoRun.hpp"
 #include "include/sys/KillSwitch.hpp"
 #include "include/ui/fenosa/ConfigView.h"
+#include "include/ui/fenosa/DesktopShortcut.h"
 #include "include/ui/fenosa/Dialogs.h"
 #include "include/ui/fenosa/Motion.h"
 #include "include/ui/fenosa/Refusal.h"
@@ -961,6 +962,8 @@ namespace Fenosa {
         shield.remoteControl = s.remote_api_enable;
         if (m_autoRun < 0) m_autoRun = AutoRun_IsEnabled() ? 1 : 0;
         shield.startWithSystem = m_autoRun == 1;
+        shield.desktopPossible = DesktopShortcut::isPossible();
+        shield.desktopShortcut = shield.desktopPossible && DesktopShortcut::exists();
         shield.resume = s.remember_enable;
         shield.ipv6 = s.vpn_ipv6;
         shield.startHidden = s.start_minimal;
@@ -1023,6 +1026,12 @@ namespace Fenosa {
                 QString error;
                 if (!AutoRun_SetEnabled(on, &error)) emit notice(tr("Система не сохранила автозапуск. %1").arg(error), Tone::Bad);
                 m_autoRun = -1;
+                emit shieldChanged();
+                return;
+            }
+            case ShieldItem::DesktopShortcut: {
+                const auto error = on ? DesktopShortcut::create() : DesktopShortcut::remove();
+                if (!error.isEmpty()) emit notice((on ? tr("Не удалось создать ярлык. %1") : tr("Не удалось убрать ярлык. %1")).arg(error), Tone::Bad);
                 emit shieldChanged();
                 return;
             }

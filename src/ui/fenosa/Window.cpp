@@ -8,14 +8,17 @@
 #include "include/base/Threads.h"
 #include "include/base/UserLog.h"
 #include "include/database/DatabaseManager.h"
+#include "include/database/MarkersRepo.h"
 #include "include/database/SettingsSchema.h"
 #include "include/engine/EngineEvents.h"
 #include "include/engine/EngineHost.h"
 #include "include/engine/app/ExitController.h"
 #include "include/sys/AutoRun.hpp"
 #include "include/sys/UrlScheme.hpp"
+#include "include/ui/fenosa/DesktopShortcut.h"
 #include "include/ui/fenosa/EngineBackend.h"
 #include "include/ui/fenosa/Import.h"
+#include "include/ui/fenosa/Question.h"
 #include "include/ui/fenosa/Questions.h"
 #include "include/ui/fenosa/Quit.h"
 #include "include/ui/fenosa/Shell.h"
@@ -36,6 +39,7 @@
 #include <QMimeData>
 #include <QProcess>
 #include <QScreen>
+#include <QTimer>
 
 namespace Fenosa {
     namespace {
@@ -97,10 +101,41 @@ namespace Fenosa {
         if (!settings().flag_tray) show();
         // Without an icon there would be no way to the window.
         else if (!m_tray->isShown()) showMinimized();
+        DesktopShortcut::repair();
+        if (isVisible() && !isMinimized()) QTimer::singleShot(700, this, &Window::offerShortcut);
         watchReleases(this, [this] {
             leave(Engine::ExitReason::None, false);
             return Engine::host()->exitController()->exitInProgress();
         });
+    }
+
+    void Window::offerShortcut() {
+        auto &markers = *Configs::dataManager->markersRepo;
+        if (!DesktopShortcut::isPossible() || markers.IsMarked(Configs::Markers::DesktopShortcutOffered)) return;
+        // Something else is being asked, about a link that the program was opened with for instance. The next start is as good.
+        if (!isVisible() || QApplication::activeModalWidget() != nullptr) return;
+        for (const auto *other : QApplication::topLevelWidgets()) {
+            if (other->isVisible() && qobject_cast<const QDialog *>(other) != nullptr) return;
+        }
+        if (DesktopShortcut::isInArchive()) {
+            return tell(this, QStringLiteral("archive"), tr("Сначала распакуйте архив"),
+                        tr("Feno открыта прямо из архива, поэтому Windows скоро удалит её файлы вместе с настройками.\n\n"
+                           "Распакуйте архив в постоянную папку, например в «Документы», и запустите Feno.exe оттуда."));
+        }
+        markers.Mark(Configs::Markers::DesktopShortcutOffered);
+        if (DesktopShortcut::exists()) return;
+        const Question::Text text{
+            .title = tr("Создать ярлык на рабочем столе?"),
+            .body = tr("Feno будет открываться прямо с рабочего стола.\n\n"
+                       "Сам файл Feno.exe не переносите: он работает только в своей папке. Её тоже не удаляйте:\n%1")
+                        .arg(QDir::toNativeSeparators(QCoreApplication::applicationDirPath())),
+            .yes = tr("Создать ярлык"),
+            .no = tr("Не нужно"),
+        };
+        auto *question = new Question(this, text, [this](Question::Answer answer) {
+            if (answer == Question::Answer::Yes) m_backend->setShield(ShieldItem::DesktopShortcut, true);
+        });
+        question->present();
     }
 
     void Window::listen() {
