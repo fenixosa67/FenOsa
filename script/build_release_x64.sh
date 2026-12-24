@@ -20,17 +20,18 @@ case "$target" in
         fetch "$protoc-win64.zip" protoc.zip f0c128dc0d8492eceece83bb459a4c0e316764b929ffbf1aa416357fd644edd3
         7z x qt.7z
         7z x openssl.7z
+        7z x -oprotoc protoc.zip
         export OPENSSL_ROOT_DIR="$PWD/openssl"
         ;;
     linux-amd64)
         fetch "${qt}_linux_x86_64.tar.xz" qt.tar.xz cfe224df896439a9645f7cbe1d2e0d993a4246f6215e547efd62d0e671a1b238
         fetch "$protoc-linux-x86_64.zip" protoc.zip 121f6c7afe1d4d0e3ea6aab9432038599250134cbf4474cb1167d2c7decd4278
         tar xJf qt.tar.xz
+        unzip -q protoc.zip -d protoc
         export CRONET_PUREGO=1
         ;;
     *) exit 2 ;;
 esac
-unzip -q protoc.zip -d protoc
 export PATH="$PWD/protoc/bin:$PATH"
 go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
 go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2

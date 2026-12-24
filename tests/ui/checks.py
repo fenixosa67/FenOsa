@@ -597,9 +597,10 @@ def route_lists(t):
         app.click(cls="QPushButton", text="Добавить")
         app.wait(30, cls="QListWidget", a11y=apps)
         open_sites(app, direction)
-        app.type("own-" + tag + ".test", a11y="Адреса сайтов, по одному на строку")
+        app.type("own-" + tag + ".test\nshared.test", a11y="Адреса сайтов, по одному на строку")
         app.click(cls="QPushButton", text="Добавить")
         app.wait(cls="QListWidget", a11y=sites)
+        shot(app, "sites-" + tag)
     app.click(cls="Fenosa::NavButton", text="Подключение")
     t.fx.subscriptions["lists"] = (subscription("new-"), t.fx.subscriptions["lists"][1])
     app.click(cls="Fenosa::ActionTile", has="Обновить подписку")
@@ -622,6 +623,12 @@ def route_lists(t):
         dns = json.dumps(config["dns"]["rules"])
         t.expect("own-direct.test" in dns and "new-" + own + ".test" in dns and "new-" + other + ".test" not in dns,
                  f"{own}: only applicable direct exceptions reach DNS")
+        connect(t, app, row)
+        got = paths(t, app, (a, b)[row], ["own-direct.test", "own-proxy.test", "shared.test"])
+        t.expect(got == {"own-direct.test": False, "own-proxy.test": True, "shared.test": False},
+                 f"{own}: personal bypass takes priority over personal VPN rules: {got}")
+        app.click(cls="Fenosa::PowerButton")
+        app.wait(cls="Fenosa::Hero", has="Отключено")
 
 
 @check

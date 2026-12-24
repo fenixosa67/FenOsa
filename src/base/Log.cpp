@@ -163,6 +163,7 @@ namespace Logging {
         class RotatingFile {
         public:
             bool open(const QString &path) {
+                m_path = path;
                 m_file.setFileName(path);
                 m_size = 0;
                 m_flushed.start();
@@ -185,7 +186,7 @@ namespace Logging {
                 for (int i = m_rotations; i > 0; --i) {
                     if (QFile::exists(numbered(i))) files << numbered(i);
                 }
-                return files << m_file.fileName();
+                return files << m_path;
             }
 
             [[nodiscard]] bool isOpen() const { return m_file.isOpen(); }
@@ -195,7 +196,7 @@ namespace Logging {
         private:
             static constexpr int old = 3;
 
-            [[nodiscard]] QString numbered(int i) const { return i == 0 ? m_file.fileName() : m_file.fileName() + u'.' + QString::number(i); }
+            [[nodiscard]] QString numbered(int i) const { return i == 0 ? m_path : m_path + u'.' + QString::number(i); }
 
             void rotate() {
                 m_file.close();
@@ -203,9 +204,11 @@ namespace Logging {
                 for (int i = old; i > 0; --i) QFile::rename(numbered(i - 1), numbered(i));
                 m_rotations = std::min(m_rotations + 1, old);
                 m_size = 0;
+                m_file.setFileName(m_path);
                 openEmpty(m_file);
             }
 
+            QString m_path; // QFile loses its name when opened on a Unix descriptor.
             QFile m_file;
             qint64 m_size = 0;
             QElapsedTimer m_flushed;
