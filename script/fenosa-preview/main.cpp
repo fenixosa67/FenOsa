@@ -140,7 +140,7 @@ public:
     void setScheme(int scheme) override { look = scheme; }
     QWidget *makeRoutes(bool, QWidget *parent) override { return new QLabel("routes", parent); }
     void openSection(Section) override {}
-    QString version() const override { return "0.1.0"; }
+    QString version() const override { return "1.1.0"; }
 };
 
 static void settle() {

@@ -59,7 +59,7 @@ GOOS=$CORE_OS GOARCH=$GOARCH DEST="$OUT/core" bash script/build_go.sh
 
 echo "2/4 program"
 cp script/srslist.h "$OUT/app/"
-cmake -S . -B "$OUT/app" -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION="${INPUT_VERSION:-1.0.0}" \
+cmake -S . -B "$OUT/app" -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION="${INPUT_VERSION:-}" \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=$MIN_OS -DCMAKE_OSX_ARCHITECTURES=$CPU -DCMAKE_PREFIX_PATH="$(qmake6 -query QT_INSTALL_PREFIX)"
 cmake --build "$OUT/app" --target FenOsa --parallel 4
 

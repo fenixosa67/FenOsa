@@ -90,7 +90,6 @@ namespace Configs {
 
     QString SettingsRepo::GetUserAgent(bool isDefault) const {
         if (!isDefault && !user_agent.isEmpty()) return user_agent;
-        const auto version = QStringLiteral(FENOSA_VERSION).section(u'-', 0, 0);
-        return u"FenOsa/"_s + (version.contains(u'.') ? version : u"1.0.0"_s);
+        return u"FenOsa/"_s + QStringLiteral(FENOSA_VERSION).section(u'-', 0, 0);
     }
 }

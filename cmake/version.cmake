@@ -1,8 +1,13 @@
 # FenOsa · 2026-12-23 · GPL-3.0
 #
 # The version comes from -DINPUT_VERSION=… or from the environment variable of the same name, for example 1.5.0 or v1.5.0-beta.2.
+# Without them it is the one in version.txt, which the Android version reads too.
 if (NOT DEFINED INPUT_VERSION)
     set(INPUT_VERSION "$ENV{INPUT_VERSION}")
+endif ()
+if ("${INPUT_VERSION}" STREQUAL "")
+    file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/version.txt" INPUT_VERSION LIMIT_COUNT 1)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/version.txt")
 endif ()
 set(FENOSA_VERSION "${INPUT_VERSION}")
 
