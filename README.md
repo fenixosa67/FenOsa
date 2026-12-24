@@ -2,9 +2,21 @@
 
 <img src="res/public/FenOsa.png" width="96" alt="FenOsa">
 
+## Скачать FenOsa
+
+[![Скачать для Windows x64](https://img.shields.io/badge/Скачать-Windows_x64-0969da?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-windows-amd64.zip)
+[![Скачать для macOS Apple Silicon](https://img.shields.io/badge/Скачать-macOS_Apple_Silicon-24292f?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-macos-arm64.zip)
+[![Скачать для Linux x64](https://img.shields.io/badge/Скачать-Linux_x64-157347?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/FenOsa-linux-amd64.zip)
+
+[Все версии и контрольные суммы](https://github.com/fenixosa67/FenOsa/releases) · [Авторство и условия использования](NOTICE.md)
+
+Распакуйте архив целиком. На Windows запустите `FenOsa.exe`, на Linux — `FenOsa`. На Mac с Apple Silicon и macOS 14.4 или новее перенесите FenOsa.app в «Программы». Сборки без сертификата издателя. Для работы TUN после обновления может понадобиться повторное подтверждение прав.
+
+## Возможности
+
 Настольный прокси-клиент для Windows, macOS и Linux: Qt 6, C++20, внутри ядра [sing-box](https://github.com/SagerNet/sing-box) и [Xray-core](https://github.com/XTLS/Xray-core).
 
-- **Одно окно.** Вкладки «Подключение», «Приложения», «Сайты» и «Настройки»; второго, «расширенного» окна нет.
+- **Одно окно.** В разделах «Через VPN» и «Без VPN» переключайтесь между приложениями и сайтами. Если личные правила совпали, действует «Без VPN».
 - **Два способа подключения.** «Системный прокси» и «Все приложения» (Tun).
 - **Подписки** обновляются сами, по умолчанию раз в 5 минут; интервал и расписание можно менять для каждой.
 - **«Самый быстрый»** измеряет ответ через сами серверы (HTTP GET, не ICMP) по всей подписке. Если проверку отменить или никто не ответил, текущее подключение остаётся.
@@ -12,13 +24,19 @@
 - **В «Настройках»**: защита от утечки DNS и обрыва, DNS, резервные копии, одноразовые пароли, управление по HTTP, диагностика.
 - **Без окна**: на сервере программа работает как служба, `FenOsa --headless`.
 
+## Обновления
+
+При открытом окне FenOsa проверяет стабильные выпуски на GitHub при запуске и затем раз в шесть часов. Нажмите «Обновить», чтобы загрузить архив для своей системы, сверить SHA-256 и перезапустить приложение. «Позже» отложит предложение до следующего запуска. Нужна запись в папку установки, на Linux также нужна утилита `unzip`. Проверка отключена при запуске с `-appdata`.
+
+Для выпуска отправьте тег вида `v0.2.1` на GitHub. Процесс FenOsa Release соберёт три архива и опубликует их вместе, когда все сборки будут готовы. Обычный push в main не вызывает обновление.
+
 ## Сборка
 
 Нужны CMake ≥ 3.20, Ninja, компилятор с C++20, Qt 6 (Widgets, Network, Svg, LinguistTools), Go версии из `core/go.mod` и `protoc`.
 
 ```bash
 # интерфейс
-curl -fLo build/srslist.h --create-dirs https://raw.githubusercontent.com/throneproj/routeprofiles/rule-set/srslist.h
+mkdir -p build && cp script/srslist.h build/
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<путь к Qt>
 cmake --build build --target FenOsa
 

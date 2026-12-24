@@ -20,6 +20,7 @@
 #include "include/ui/fenosa/Quit.h"
 #include "include/ui/fenosa/Shell.h"
 #include "include/ui/fenosa/Tray.h"
+#include "include/ui/fenosa/Release.h"
 
 #ifdef Q_OS_WIN
 #include "3rdparty/WinCommander.hpp"
@@ -96,6 +97,10 @@ namespace Fenosa {
         if (!settings().flag_tray) show();
         // Without an icon there would be no way to the window.
         else if (!m_tray->isShown()) showMinimized();
+        watchReleases(this, [this] {
+            leave(Engine::ExitReason::None, false);
+            return Engine::host()->exitController()->exitInProgress();
+        });
     }
 
     void Window::listen() {

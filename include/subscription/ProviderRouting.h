@@ -9,7 +9,6 @@ namespace Subscription {
     // "off" when the provider says that it has none; empty when it says nothing.
     QString RoutingOf(const Download &download);
 
-    // Some providers send rules only to the program Happ, so this asks as if it were that one. Everything else in the answer
-    // is left alone.
-    QString AskForRouting(const QString &url, RequestIdentity identity);
+    // The alternate document may also contain complete Xray balancers for placeholder links.
+    QString AskForRouting(const QString &url, RequestIdentity identity, QByteArray *alternate = nullptr);
 }

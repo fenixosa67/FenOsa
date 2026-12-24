@@ -3,5 +3,7 @@
         <file alias="check-dark.png">fenosa/check-dark.png</file>
         <file alias="check-light.png">fenosa/check-light.png</file>
         <file alias="places.tsv">fenosa/places.tsv</file>
+        <file alias="update.sh">fenosa/update.sh</file>
+        <file alias="update.ps1">fenosa/update.ps1</file>
     </qresource>
 </RCC>

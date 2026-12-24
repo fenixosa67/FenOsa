@@ -15,7 +15,7 @@ namespace Subscription {
         return off ? download.routing : Routing::EmbeddedRouting(download.body);
     }
 
-    QString AskForRouting(const QString &url, RequestIdentity identity) {
+    QString AskForRouting(const QString &url, RequestIdentity identity, QByteArray *alternate) {
         if (QUrl(url).scheme() != QLatin1String("https")) return {};
         identity.userAgent = QStringLiteral("Happ/2.0");
         const auto download = Fetch(url, {}, identity);
@@ -23,6 +23,7 @@ namespace Subscription {
             LogForUser(QStringLiteral("[Routes] provider refused: required %1, limit %2, blocked %3").arg(device.required()).arg(device.limitReached).arg(device.blocked));
             return {};
         }
+        if (alternate && download.ok()) *alternate = download.body;
         return download.ok() ? RoutingOf(download) : QString();
     }
 }

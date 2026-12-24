@@ -1,6 +1,10 @@
 // FenOsa · 2026-12-23 · GPL-3.0
 #include "include/subscription/GroupRefresh.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
 #include "include/base/UserLog.h"
 #include "include/routing/GroupRoute.h"
 #include "include/database/DatabaseManager.h"
@@ -100,6 +104,35 @@ namespace Subscription {
         // Now, as the document is not kept.
         wantsRouting = group->import_sub_route;
         if (wantsRouting) download.routing = RoutingOf(download);
+        if (wantsRouting && download.routing.isEmpty() && !identity.userAgent.startsWith(QLatin1String("Happ/"), Qt::CaseInsensitive)) {
+            QByteArray alternate;
+            download.routing = AskForRouting(url, identity, &alternate);
+            if (group->url.trimmed() != url || !group->import_sub_route) {
+                outcome.failure = Failure::Fetch;
+                outcome.error = QObject::tr("The subscription settings changed during the update.");
+                return false;
+            }
+            // Only unambiguous leastPing entries can replace a single VLESS link.
+            // Never bring across unrelated listeners, file logging or API configuration.
+            QSet<QString> seen, repeated;
+            for (const auto &entry : QJsonDocument::fromJson(alternate).array()) {
+                const auto config = entry.toObject();
+                const auto name = config["remarks"].toString();
+                if (name.isEmpty()) continue;
+                if (seen.contains(name)) repeated.insert(name);
+                seen.insert(name);
+                const auto balancers = config["routing"].toObject()["balancers"].toArray();
+                if (!std::any_of(balancers.begin(), balancers.end(), [](const QJsonValue &b) {
+                    return b.toObject()["strategy"].toObject()["type"].toString() == QLatin1String("leastPing");
+                })) continue;
+                QJsonObject safe;
+                for (const auto key : {"remarks", "inbounds", "outbounds", "routing", "dns", "observatory", "burstObservatory"})
+                    if (config.contains(key)) safe.insert(key, config[key]);
+                ReadDocument(QJsonDocument(QJsonArray{safe}).toJson(QJsonDocument::Compact),
+                             {.server = [&](ServerPtr p) { if (p->Custom()) balanced.insert(name, p); }});
+            }
+            for (const auto &name : repeated) balanced.remove(name);
+        }
         nameless = group->name.isEmpty() || group->name == QUrl(url).host() || (group->sub_last_update == 0 && group->name == QStringLiteral("Подписка"));
         options = group->sub_options;
         filter.emplace(options);
@@ -159,8 +192,12 @@ namespace Subscription {
         int found = 0;
         int accepted = 0;
         ImportReport remarks;
+        QSet<QString> seenNames;
         ReadDocument(download.body, {.server = [&](const std::shared_ptr<Configs::Profile> &server) {
                                          ++found;
+                                         const auto name = server->outbound->name;
+                                         if (seenNames.contains(name)) balanced.remove(name);
+                                         seenNames.insert(name);
                                          if (passes(*server, verdicts.isEmpty() ? QByteArray() : ContentOf(*server))) ++accepted;
                                      },
                                      .report = [&remarks](const ParseReport &item) { remarks.add(item); }});
@@ -264,7 +301,8 @@ namespace Subscription {
         int filteredOut = 0;
 
         LogForUser(QStringLiteral(">>>>>>>> ") + QObject::tr("Processing subscription data..."));
-        ReadDocument(std::move(download.body), {.server = [&](const std::shared_ptr<Configs::Profile> &server) {
+        ReadDocument(std::move(download.body), {.server = [&](ServerPtr server) {
+                                                    if (server->XrayVLESS()) server = balanced.value(server->outbound->name, server);
                                                     const auto content = byCountry || !saved.isEmpty() ? ContentOf(*server) : QByteArray();
                                                     if (byCountry) contents << content;
                                                     if (passes(*server, content)) intake.add(server, content);
@@ -444,8 +482,6 @@ namespace Subscription {
     }
 
     void GroupRefresh::takeRouting() {
-        auto routing = download.routing;
-        if (routing.isEmpty() && !identity.userAgent.startsWith(QLatin1String("Happ/"), Qt::CaseInsensitive)) routing = AskForRouting(url, identity);
-        Routing::ImportForGroup(group->id, routing);
+        Routing::ImportForGroup(group->id, download.routing);
     }
 }

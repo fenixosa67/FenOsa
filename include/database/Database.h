@@ -148,9 +148,9 @@ namespace Configs {
 
     private:
         template<typename Value>
-        static constexpr bool isOptional = false;
+        struct IsOptional : std::false_type {};
         template<typename Value>
-        static constexpr bool isOptional<std::optional<Value>> = true;
+        struct IsOptional<std::optional<Value>> : std::true_type {};
 
         std::string path;
         SQLite::Database db;
@@ -174,7 +174,7 @@ namespace Configs {
         static void bindOne(SQLite::Statement &statement, int place, const Value &value) {
             if constexpr (std::is_integral_v<Value> || std::is_enum_v<Value>) statement.bind(place, static_cast<std::int64_t>(value));
             else if constexpr (std::is_same_v<Value, QString> || std::is_same_v<Value, QByteArray>) statement.bind(place, value.toStdString());
-            else if constexpr (isOptional<Value>) value ? bindOne(statement, place, *value) : statement.bind(place); // NULL
+            else if constexpr (IsOptional<Value>::value) value ? bindOne(statement, place, *value) : statement.bind(place); // NULL
             else statement.bind(place, value);
         }
     };

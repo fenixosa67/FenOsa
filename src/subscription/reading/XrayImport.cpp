@@ -1,4 +1,5 @@
 // FenOsa · 2026-12-23 · GPL-3.0
+#include "include/subscription/Balancer.h"
 #include "include/subscription/reading/Importers.h"
 
 #include "include/base/Json.h"
@@ -86,6 +87,7 @@ namespace {
         if (config["outbounds"].isArray()) config["outbounds"] = withoutProxySettings(config["outbounds"].toArray());
         // FenOsa listens in place of the config's own client port. Other listeners could only collide with something.
         Configs::KeepXrayClientListener(config);
+        RepairMissingFallback(config);
         const auto name = config.value("remarks").toString();
         auto server = CustomServer(Configs::Custom::CustomXrayFullConfig, QJsonObject2QString(config, false), name);
         collector.add({std::move(server)}, [&] { return EntryLabel(EntryKind::XrayConfig, name, number); });
@@ -156,7 +158,9 @@ namespace {
             for (const auto &config : json.array()) importConfig(config.toObject(), ++number, collector);
             return;
         }
-        case JsonFormat::XrayConfig: return importOutbounds(json.object()["outbounds"].toArray(), collector);
+        case JsonFormat::XrayConfig:
+            if (!json.object()["routing"].toObject()["balancers"].toArray().isEmpty()) return importConfig(json.object(), 1, collector);
+            return importOutbounds(json.object()["outbounds"].toArray(), collector);
         case JsonFormat::XrayOutbounds: return importOutbounds(json.array(), collector);
         case JsonFormat::XrayOutbound: return importOutbound(json.object(), 1, collector);
         default: return;

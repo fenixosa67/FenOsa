@@ -1,3 +1,4 @@
+#include "include/subscription/Balancer.h"
 // FenOsa · 2026-12-23 · GPL-3.0
 // What a subscription's document and headers say, and what an update changes in a group. Whole imports of real formats are
 // checked on the program itself (tests/ui).
@@ -73,6 +74,17 @@ class TestSubscriptions : public QObject {
     Q_OBJECT
 
 private slots:
+    void missingAutoFallback() {
+        auto config = QJsonDocument::fromJson(R"({
+            "outbounds":[{"protocol":"freedom","tag":"pool-direct"},{"protocol":"vless","tag":"outside"},{"protocol":"vless","tag":"pool-1"}],
+            "routing":{"balancers":[{"selector":["pool-"],"strategy":{"type":"leastPing"},"fallbackTag":"lost"},
+                                    {"selector":["pool-"],"strategy":{"type":"leastPing"},"fallbackTag":"outside"}]}})").object();
+        RepairMissingFallback(config);
+        const auto pools = config["routing"].toObject()["balancers"].toArray();
+        QCOMPARE(pools.at(0).toObject()["fallbackTag"].toString(), "pool-1");
+        QCOMPARE(pools.at(1).toObject()["fallbackTag"].toString(), "outside");
+    }
+
     // --- What changes in a group ---
 
     void nothingChanged() {

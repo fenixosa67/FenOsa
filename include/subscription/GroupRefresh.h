@@ -67,6 +67,7 @@ namespace Subscription {
         QString url;
         RequestIdentity identity;
         Download download;
+        QHash<QString, ServerPtr> balanced;
         bool wantsRouting = false;
         bool nameless = false; // the user has not given the group a name
 

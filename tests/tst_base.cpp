@@ -1,3 +1,4 @@
+#include "include/ui/fenosa/Release.h"
 // FenOsa · 2026-12-22 · GPL-3.0
 #include <QtTest>
 
@@ -19,6 +20,22 @@ class TestBase : public QObject {
     Q_OBJECT
 
 private slots:
+    void officialUpdatesOnly() {
+        const auto asset = u"FenOsa-linux-amd64.zip"_s;
+        QJsonObject file{{"name",asset},{"size",100},{"digest",u"sha256:"_s + QString(64, u'a')},
+            {"browser_download_url",u"https://github.com/fenixosa67/FenOsa/releases/download/v0.10.0/"_s + asset}};
+        QJsonObject meta{{"tag_name","v0.10.0"},{"assets",QJsonArray{file}}};
+        QCOMPARE(Fenosa::newerRelease(meta, "0.9.9", asset).version, "0.10.0");
+        QVERIFY(Fenosa::newerRelease(meta, "0.10.0", asset).url.isEmpty());
+        QVERIFY(Fenosa::newerRelease(meta, "0.9.9", "other.zip").url.isEmpty());
+        meta["prerelease"] = true;
+        QVERIFY(Fenosa::newerRelease(meta, "0.9.9", asset).url.isEmpty());
+        meta["prerelease"] = false;
+        file["browser_download_url"] = "https://example.org/other.zip";
+        meta["assets"] = QJsonArray{file};
+        QVERIFY(Fenosa::newerRelease(meta, "0.9.9", asset).url.isEmpty());
+    }
+
     // --- text ---
     void cutsAroundTheFirstMatch() {
         QCOMPARE(SubStrBefore(u"a#b#c"_s, u"#"_s), u"a"_s);
