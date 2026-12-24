@@ -657,6 +657,13 @@ def route_lists(t):
         app.wait(cls="Fenosa::Hero", has="Отключено")
 
 
+def this_program():
+    """The file of the running Python. On a Mac python3 only starts the real one, which is in a bundle."""
+    if sys.platform != "darwin":
+        return sys.executable
+    return subprocess.run(["ps", "-o", "comm=", "-p", str(os.getpid())], capture_output=True, text=True).stdout.strip()
+
+
 @check
 def bypass_first(t):
     """"Без VPN" is stronger than the rules of the provider and than "Через VPN", for sites and for apps, and it works
@@ -696,7 +703,7 @@ def bypass_first(t):
     for direction, apps in (("Через VPN", "Приложения, которые идут через сервер"), ("Без VPN", "Приложения без VPN")):
         app.click(cls="Fenosa::NavButton", text=direction)
         app.key("Left", cls="Fenosa::Segments", a11y="Тип правила")
-        app.type(sys.executable, a11y="Имя программы или полный путь")
+        app.type(this_program(), a11y="Имя программы или полный путь")
         app.click(cls="QPushButton", text="Добавить")
         app.wait(30, cls="QListWidget", a11y=apps)
         shot(app, "bypass-" + ("apps" if direction == "Без VPN" else "vpn"))
@@ -774,7 +781,7 @@ def with_provider(t):
     goes(["own-vpn.test", "wanted.test", "vpn.test"], "only what is chosen, by the user or the provider")
     # The connections of these checks come from this very program.
     app.key("Left", cls="Fenosa::Segments", a11y="Тип правила")
-    app.type(sys.executable, a11y="Имя программы или полный путь")
+    app.type(this_program(), a11y="Имя программы или полный путь")
     app.click(cls="QPushButton", text="Добавить")
     app.wait(30, cls="QListWidget", a11y="Приложения, которые идут через сервер")
     goes(["own-vpn.test", "wanted.test", "vpn.test", "other.test"], "an app on «Через VPN» keeps the exceptions of both")
