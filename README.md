@@ -7,10 +7,10 @@
 **Feno — кроссплатформенный прокси-клиент с открытым исходным кодом для Windows, macOS и Linux.**<br>
 Добавьте ссылку на подписку, выберите сервер и нажмите одну кнопку.
 
-[![Скачать для Windows](https://img.shields.io/badge/Windows-10_и_11-0969da?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/download/v0.2.1/FenOsa-windows-amd64.zip)
-[![Скачать для macOS на Mac с процессором Apple](https://img.shields.io/badge/macOS-Apple_M1_и_новее-24292f?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/download/v0.2.1/FenOsa-macos-arm64.zip)
-[![Скачать для macOS на Mac с процессором Intel](https://img.shields.io/badge/macOS-Intel_—_скоро-57606a?style=for-the-badge)](#какой-файл-скачать)
-[![Скачать для Linux](https://img.shields.io/badge/Linux-x64-157347?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/download/v0.2.1/FenOsa-linux-amd64.zip)
+[![Скачать для Windows](https://img.shields.io/badge/Windows-10_и_11-0969da?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-windows-amd64.zip)
+[![Скачать для macOS на Mac с процессором Apple](https://img.shields.io/badge/macOS-Apple_M1_и_новее-24292f?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-macos-arm64.zip)
+[![Скачать для macOS на Mac с процессором Intel](https://img.shields.io/badge/macOS-Intel-57606a?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-macos-amd64.zip)
+[![Скачать для Linux](https://img.shields.io/badge/Linux-x64-157347?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-linux-amd64.zip)
 
 <img src="res/public/preview.png" width="800" alt="Главное окно Feno: выбранный сервер, кнопка подключения и список серверов">
 
@@ -20,10 +20,10 @@
 
 | Система | Какой компьютер | Файл |
 |:--|:--|:--|
-| Windows 10 и 11 | 64-разрядный | [Скачать](https://github.com/fenixosa67/FenOsa/releases/download/v0.2.1/FenOsa-windows-amd64.zip) |
-| macOS 14.4 и новее | Mac с процессором Apple: M1, M2 и новее | [Скачать](https://github.com/fenixosa67/FenOsa/releases/download/v0.2.1/FenOsa-macos-arm64.zip) |
-| macOS 11 и новее | Mac с процессором Intel | Скоро, в версии 1.0.0 |
-| Linux | 64-разрядный, процессор Intel или AMD | [Скачать](https://github.com/fenixosa67/FenOsa/releases/download/v0.2.1/FenOsa-linux-amd64.zip) |
+| Windows 10 и 11 | 64-разрядный | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-windows-amd64.zip) |
+| macOS 14.4 и новее | Mac с процессором Apple: M1, M2 и новее | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-macos-arm64.zip) |
+| macOS 11 и новее | Mac с процессором Intel | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-macos-amd64.zip) |
+| Linux | 64-разрядный, процессор Intel или AMD | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-linux-amd64.zip) |
 
 **Не знаете, какой у вас Mac?** Откройте меню Apple в левом верхнем углу → «Об этом Mac». Если в строке «Чип» написано Apple M1, M2 и так далее, нужен файл для Apple. Если указан процессор Intel, нужен файл для Intel.
 
@@ -119,4 +119,4 @@
 
 ---
 
-<sub>Feno — свободная программа под лицензией [GPL-3.0](LICENSE), без гарантий. Основана на [Throne](https://github.com/throneproj/Throne). [Авторы и лицензии](NOTICE.md)</sub>
+<sub>Feno — свободная программа под лицензией [GPL-3.0](LICENSE). Создана на основе [Throne](https://github.com/throneproj/Throne) и во многом переписана. Соединения обеспечивают [sing-box](https://github.com/SagerNet/sing-box) и [Xray-core](https://github.com/XTLS/Xray-core). [Авторы и лицензии](NOTICE.md)</sub>
