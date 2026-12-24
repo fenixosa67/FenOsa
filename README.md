@@ -119,4 +119,4 @@
 
 ---
 
-<sub>Feno — свободная программа под лицензией [GPL-3.0](LICENSE). Создана на основе [Throne](https://github.com/throneproj/Throne) и во многом переписана. Соединения обеспечивают [sing-box](https://github.com/SagerNet/sing-box) и [Xray-core](https://github.com/XTLS/Xray-core). [Авторы и лицензии](NOTICE.md)</sub>
+<sub>Feno — свободная программа под лицензией [GPL-3.0](LICENSE). [Авторы и лицензии](NOTICE.md)</sub>
