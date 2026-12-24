@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/FenOsa.icon/Assets/Flight.svg inside the part of an adaptive icon that is always seen -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1840"
+    android:viewportHeight="1840">
+    <group
+        android:translateX="396"
+        android:translateY="401">
+        <path android:pathData="M225,823 L356,349 Q391,215 529,215 H835 L773,302 Q738,353 671,353 H532 Q501,353 492,386 L468,470 H691 L632,552 Q598,600 541,600 H430 L412,660 Q377,783 225,823Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="591"
+                    android:endY="215"
+                    android:startX="225"
+                    android:startY="823"
+                    android:type="linear">
+                    <item
+                        android:color="#1045FF"
+                        android:offset="0" />
+                    <item
+                        android:color="#157CFF"
+                        android:offset="0.52" />
+                    <item
+                        android:color="#53BCFF"
+                        android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

@@ -9,8 +9,10 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/sagernet/sing-box/adapter"
 	C "github.com/sagernet/sing-box/constant"
@@ -110,6 +112,12 @@ func (p *phone) OpenInterface(options *tun.Options, _ option.TunPlatformOptions)
 	if err != nil {
 		return nil, err
 	}
+	// The address for DNS is one of a home network. With those kept out of the tunnel, it needs a way of its own.
+	for _, server := range servers {
+		if !slices.ContainsFunc(routes, func(route netip.Prefix) bool { return route.Contains(server) }) {
+			routes = append(routes, netip.PrefixFrom(server, server.BitLen()))
+		}
+	}
 	prefixes := append(append([]netip.Prefix{}, options.Inet4Address...), options.Inet6Address...)
 	file, err := p.platform.OpenTun(string(mustJSON(tunnelOptions{
 		MTU: int(options.MTU), Addresses: texts(prefixes), Routes: texts(routes), DNS: texts(servers),
@@ -155,6 +163,9 @@ func (p *phone) NetworkInterfaces() ([]adapter.NetworkInterface, error) {
 	var found []networkInterface
 	if err := json.Unmarshal([]byte(p.platform.Interfaces()), &found); err != nil {
 		return nil, err
+	}
+	if len(found) == 0 { // there is always one, so better go on with what is known
+		return nil, errors.New("the phone names no networks")
 	}
 	interfaces := make([]adapter.NetworkInterface, 0, len(found))
 	seen := make(map[string]bool)
@@ -296,17 +307,24 @@ func (m *monitor) MyInterfaces() []string {
 
 // changed takes the number of the new network, or -1 when there is none.
 func (m *monitor) changed(index int) {
-	if err := m.phone.networks.UpdateInterfaces(); err != nil {
-		m.logger.Error(E.Cause(err, "update interfaces"))
-	}
 	var next *control.Interface
-	if index >= 0 {
-		found, err := m.phone.networks.InterfaceFinder().ByIndex(index)
-		if err != nil {
-			m.logger.Error(E.Cause(err, "find the network"))
+	for attempt := 1; ; attempt++ {
+		err := m.phone.networks.UpdateInterfaces()
+		if err == nil && index >= 0 {
+			next, err = m.phone.networks.InterfaceFinder().ByIndex(index)
+		}
+		if err == nil {
+			break
+		}
+		if attempt < 5 { // Android may be taking away the old tunnel in this very moment, and there will be no other call
+			time.Sleep(50 * time.Millisecond)
+			continue
+		}
+		m.logger.Error(E.Cause(err, "find the network"))
+		if index >= 0 {
 			return
 		}
-		next = found
+		break
 	}
 	m.mu.Lock()
 	same := m.known && next != nil && m.current != nil && next.Name == m.current.Name && next.Index == m.current.Index

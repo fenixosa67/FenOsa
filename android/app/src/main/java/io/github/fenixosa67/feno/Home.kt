@@ -1,0 +1,616 @@
+// FenOsa · 2026-12-24 · GPL-3.0
+package io.github.fenixosa67.feno
+
+import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.os.SystemClock
+import android.text.Editable
+import android.text.TextUtils
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.TextView
+import org.json.JSONObject
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+
+val russian: Locale = Locale.forLanguageTag("ru")
+
+fun sized(bytes: Long): String {
+    var value = bytes.toDouble()
+    var unit = 0
+    while (value >= 1000 && unit < 4) {
+        value /= 1024
+        unit++
+    }
+    val shown = if (unit == 0 || value >= 100) "%.0f" else "%.1f"
+    return String.format(russian, shown, value) + listOf(" Б", " КБ", " МБ", " ГБ", " ТБ")[unit]
+}
+
+/** «Подключение»: the subscription, the connection and the servers. */
+@SuppressLint("SetTextI18n", "ViewConstructor")
+class HomePage(activity: MainActivity) : Page(activity) {
+    private val c = kit.colors
+    private val title = kit.text("", 18, bold = true, lines = 1)
+    private val usage = kit.text("", 13, c.muted, lines = 2)
+    private val note = kit.text("", 13, c.muted, lines = 3)
+    private val state = kit.text("", 13, bold = true, lines = 2)
+    private val flag = ImageView(activity)
+    private val name = kit.text("", 21, bold = true, lines = 2)
+    private val about = kit.text("", 14, c.muted)
+    private val flow = kit.text("", 14, bold = true, lines = 1)
+    private val power = PowerButton(kit)
+    private val fastest = kit.button("Самый быстрый", glyph = Glyph.Bolt) { connectFastest() }
+    private val count = kit.text("", 16, bold = true, lines = 1)
+    private val arrow = kit.image(Glyph.Down, c.muted)
+    private val group = kit.row(arrow, count.at(0, WRAP, 1f, start = 10))
+    private val reload = kit.iconButton(Glyph.Refresh, "Обновить подписку", framed = true) { update() }
+    private val pulse = kit.iconButton(Glyph.Pulse, "Проверить задержку", framed = true) { measure(Measure.Kind.Latency) }
+    private val gauge = kit.iconButton(Glyph.Gauge, "Проверить скорость", framed = true) { measure(Measure.Kind.Speed) }
+    private val tools = kit.row()
+    private val search = kit.input("Найти сервер")
+    private val searchRow = kit.row()
+    private val empty = kit.column()
+    private val adapter = Servers()
+    private val list = ListView(activity)
+    private var shown: List<Server> = emptyList()
+    private var lastUp = 0L
+    private var lastDown = 0L
+    private var lastTime = 0L
+
+    override val view: View = kit.column()
+
+    init {
+        val root = view as LinearLayout
+        val names = kit.column(kit.row(title.at(WRAP, WRAP, 1f), kit.image(Glyph.Down, c.muted, 20).at(WRAP, WRAP, start = 2)).at(WRAP, WRAP), usage)
+        val head = kit.row(kit.tile(Glyph.Link), names.at(0, WRAP, 1f, start = 12)).apply {
+            background = kit.pressable(Color.TRANSPARENT, 14)
+            contentDescription = "Список подписок"
+            isFocusable = true
+            setPadding(kit.dp(6), kit.dp(6), kit.dp(6), kit.dp(6))
+            setOnClickListener { chooseSubscription() }
+        }
+        root.addView(
+            kit.row(
+                head.at(0, WRAP, 1f),
+                kit.iconButton(Glyph.Dots, "Действия с подпиской") { subscriptionMenu() },
+                kit.iconButton(Glyph.Plus, "Добавить подписку", c.accentText, framed = true) { AddSheet(activity).show() },
+            ).at(top = 6, start = 10, end = 16),
+        )
+        searchRow.addView(search, LinearLayout.LayoutParams(0, WRAP, 1f))
+        searchRow.addView(kit.iconButton(Glyph.Close, "Закрыть поиск") { closeSearch() })
+        searchRow.visibility = View.GONE
+        root.addView(searchRow.at(top = 6, start = 16, end = 8))
+        search.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(text: Editable) = refresh()
+            override fun beforeTextChanged(text: CharSequence, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(text: CharSequence, a: Int, b: Int, c: Int) {}
+        })
+
+        state.compoundDrawablePadding = kit.dp(6)
+        val line = kit.row(flag.at(kit.dp(34), kit.dp(24), end = 10), name.at(0, WRAP, 1f))
+        val card = kit.card(
+            kit.row(
+                kit.column(state.at(WRAP, WRAP), line.at(top = 10), about.at(top = 4), flow.at(top = 8)).at(0, WRAP, 1f, end = 12),
+                power,
+            ),
+            fastest.at(top = 12),
+        )
+        group.apply {
+            background = kit.pressable(c.surface, 14, c.stroke)
+            minimumHeight = kit.dp(50)
+            isFocusable = true
+            setPadding(kit.dp(14), 0, kit.dp(14), 0)
+            setOnClickListener { fold() }
+        }
+        val sort = kit.iconButton(Glyph.Sort, "Сортировка серверов", framed = true) { chooseSort() }
+        val find = kit.iconButton(Glyph.Search, "Найти сервер", framed = true) { openSearch() }
+        for ((place, button) in listOf(reload, pulse, gauge, sort, find).withIndex()) tools.addView(button.at(0, kit.dp(44), 1f, start = if (place == 0) 0 else 6))
+        val header = kit.column(note.at(top = 2, start = 4, end = 4, bottom = 4), card.at(top = 6), group.at(top = 12), tools.at(top = 8, bottom = 6), empty)
+        header.setPadding(kit.dp(16), 0, kit.dp(16), 0)
+        list.apply {
+            addHeaderView(header, null, false)
+            divider = null
+            selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            isVerticalScrollBarEnabled = true
+            clipToPadding = false
+            setPadding(0, 0, 0, kit.dp(12))
+            adapter = this@HomePage.adapter
+            itemsCanFocus = true
+        }
+        root.addView(list, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        power.setOnClickListener { press() }
+    }
+
+    // ---- the state
+
+    override fun refresh() {
+        val item = Store.shown()
+        title.text = item?.name ?: "Feno"
+        usage.text = item?.let(::usageOf) ?: "Подписок пока нет"
+        note.text = item?.announce.orEmpty()
+        note.visibility = if (note.text.isEmpty()) View.GONE else View.VISIBLE
+        refreshState()
+        refreshServers(item)
+    }
+
+    private fun usageOf(item: Subscription): String {
+        if (item.url.isEmpty()) return "Добавлены вручную"
+        if (Refresh.isBusy(item)) return "Обновляем подписку…"
+        val parts = ArrayList<String>()
+        if (item.total > 0) parts += "${sized(item.up + item.down)} из ${sized(item.total)}" else if (item.up + item.down > 0) parts += sized(item.up + item.down)
+        if (item.expires > 0) {
+            val end = Date(item.expires * 1000)
+            parts += if (end.before(Date())) "срок истёк" else "до " + DateFormat.getDateInstance(DateFormat.LONG, russian).format(end).removeSuffix(" г.")
+        }
+        if (parts.isEmpty()) return item.url.substringAfter("://").substringBefore('/')
+        return parts.joinToString("  ·  ")
+    }
+
+    private fun refreshState() {
+        val server = (if (Link.isOff) null else Link.server) ?: Store.selectedServer()
+        val busy = Measure.kind
+        val (glyph, color, words) = when (Link.phase) {
+            Phase.Off -> Triple(Glyph.Power, c.muted, "Отключено")
+            Phase.Starting -> Triple(Glyph.Clock, c.accentText, "Подключаемся…")
+            Phase.Checking -> Triple(Glyph.Clock, c.accentText, "Проверяем ответ…")
+            Phase.On -> Triple(Glyph.Check, c.linked, if (Store.isOnlySelected(Store.subscription(Link.from))) "Подключено · только выбранное" else "Подключено")
+            Phase.Silent -> Triple(Glyph.Warning, c.fair, "Сервер не отвечает")
+            Phase.Stopping -> Triple(Glyph.Clock, c.muted, "Отключаемся…")
+            Phase.Failed -> Triple(Glyph.Warning, c.bad, "Ошибка подключения")
+        }
+        state.text = words
+        state.setTextColor(color)
+        state.setCompoundDrawablesWithIntrinsicBounds(kit.icon(glyph, color, 16), null, null, null)
+        name.text = server?.name ?: "Выберите сервер"
+        val picture = server?.let { Flags.picture(it.flag, kit.dp(34), kit.dp(24)) }
+        flag.setImageBitmap(picture)
+        flag.visibility = if (picture == null) View.GONE else View.VISIBLE
+        tick()
+        fastest.text = if (busy == Measure.Kind.Latency) "Проверяем: ${Measure.done} из ${Measure.all}" else "Самый быстрый"
+        fastest.isEnabled = busy == null && Store.shown()?.servers?.isNotEmpty() == true
+        fastest.alpha = if (fastest.isEnabled) 1f else 0.6f
+        power.show()
+    }
+
+    /** What changes every second. */
+    private fun tick() {
+        about.text = when (Link.phase) {
+            Phase.On -> "${Link.ms} мс  ·  ${time()}"
+            Phase.Checking -> "Соединение запущено, ждём ответа через сервер…"
+            Phase.Silent -> "Соединение запущено, но ответа через него нет. Попробуйте другой сервер."
+            Phase.Failed -> Link.problem
+            Phase.Off -> Store.selectedServer()?.let { server -> Store.ms[server.key]?.takeIf { it > 0 }?.let { "$it мс" } }.orEmpty()
+            else -> ""
+        }
+        about.visibility = if (about.text.isEmpty()) View.GONE else View.VISIBLE
+        if (!Link.isUp) flow.visibility = View.GONE
+    }
+
+    private fun time(): String {
+        val seconds = (SystemClock.elapsedRealtime() - Link.since) / 1000
+        return "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60)
+    }
+
+    private val clock = object : Runnable {
+        override fun run() {
+            tick()
+            if (Link.isUp) Core.background({ JSONObject(Core.engine.traffic()) }) { result ->
+                val traffic = result.getOrNull() ?: return@background
+                val up = traffic.optLong("up")
+                val down = traffic.optLong("down")
+                val now = SystemClock.elapsedRealtime()
+                if (Link.isUp && lastTime > 0 && up >= lastUp && down >= lastDown && now > lastTime) {
+                    flow.text = "↓ ${sized((down - lastDown) * 1000 / (now - lastTime))}/с    ↑ ${sized((up - lastUp) * 1000 / (now - lastTime))}/с"
+                    flow.visibility = View.VISIBLE
+                }
+                lastUp = up
+                lastDown = down
+                lastTime = now
+            } else {
+                lastTime = 0
+            }
+            Core.main.postDelayed(this, 1000)
+        }
+    }
+
+    override fun appear() {
+        Core.main.removeCallbacks(clock)
+        lastTime = 0
+        clock.run()
+    }
+
+    override fun disappear() = Core.main.removeCallbacks(clock)
+
+    // ---- actions
+
+    private fun press() {
+        if (Link.isOff) activity.connect() else Tunnel.stop(activity)
+    }
+
+    private fun connectFastest() {
+        val item = Store.shown() ?: return
+        Measure.run(Measure.Kind.Latency, item.servers) {
+            val best = item.servers.filter { (Store.ms[it.key] ?: 0) > 0 }.minByOrNull { Store.ms[it.key]!! }
+                ?: return@run activity.say("Ни один сервер не ответил. Проверьте интернет.")
+            if (Link.isUp && Link.server?.key == best.key) return@run
+            Store.select(item, best)
+            activity.connect()
+        }
+    }
+
+    private fun update() {
+        val item = Store.shown() ?: return AddSheet(activity).show()
+        if (item.url.isEmpty()) return activity.say("Эти серверы добавлены вручную, обновлять нечего.")
+        Refresh.load(item) { problem -> activity.say(problem ?: "Готово, серверов: ${item.servers.size}") }
+    }
+
+    private fun measure(kind: Measure.Kind) {
+        if (Measure.kind != null) return Measure.cancel()
+        val servers = if (search.text.isNotBlank() && searchRow.visibility == View.VISIBLE) shown else Store.shown()?.servers.orEmpty()
+        if (kind == Measure.Kind.Latency || servers.size <= 3) return Measure.run(kind, servers)
+        val chosen = Store.selectedServer()
+        Sheet(activity, "Проверить скорость").apply {
+            say("Каждый сервер проверяется около 15 секунд и расходует трафик, до сотни мегабайт на быстром сервере.")
+            if (chosen != null) choice(Glyph.Check, "Только выбранный", chosen.name) { Measure.run(kind, listOf(chosen)) }
+            choice(Glyph.Gauge, "Все серверы в списке", counted(servers.size, "сервер", "сервера", "серверов")) { Measure.run(kind, servers) }
+            show()
+        }
+    }
+
+    private fun openSearch() {
+        searchRow.visibility = View.VISIBLE
+        search.showKeyboard()
+    }
+
+    private fun closeSearch() {
+        search.hideKeyboard()
+        search.setText("")
+        searchRow.visibility = View.GONE
+        refresh()
+    }
+
+    /** Hides the servers of the subscription, or shows them again. */
+    private fun fold() {
+        val item = Store.shown() ?: return
+        item.isFolded = !item.isFolded
+        Store.save()
+        arrow.animate().rotation(if (item.isFolded) -90f else 0f).setDuration(180).start()
+        if (searchRow.visibility == View.VISIBLE) closeSearch() else refresh()
+    }
+
+    private fun chooseSort() = Sheet(activity, "Сортировка серверов").apply {
+        for ((key, glyph, label) in listOf(
+            Triple("none", Glyph.Sort, "Как у провайдера"), Triple("ms", Glyph.Pulse, "Сначала быстрый ответ"),
+            Triple("speed", Glyph.Gauge, "Сначала высокая скорость"), Triple("name", Glyph.Edit, "По названию"),
+        )) choice(glyph, label, isChosen = Store.sort == key) {
+            Store.sort = key
+            Store.save()
+            refresh()
+        }
+        say("Избранные всегда вверху списка.").at(top = 10)
+        show()
+    }
+
+    private fun chooseSubscription() {
+        if (Store.subscriptions.isEmpty()) return AddSheet(activity).show()
+        Sheet(activity, "Подписки").apply {
+            for (item in Store.subscriptions) choice(
+                if (item.url.isEmpty()) Glyph.Device else Glyph.Link, item.name,
+                "${counted(item.servers.size, "сервер", "сервера", "серверов")}  ·  ${usageOf(item)}", isChosen = item === Store.shown(),
+            ) {
+                Store.current = item.id
+                Store.save()
+                refresh()
+            }
+            choice(Glyph.Plus, "Добавить подписку") { AddSheet(this@HomePage.activity).show() }
+            show()
+        }
+    }
+
+    private fun subscriptionMenu() {
+        val item = Store.shown() ?: return AddSheet(activity).show()
+        Sheet(activity, item.name).apply {
+            if (item.url.isNotEmpty()) choice(Glyph.Refresh, "Обновить") { update() }
+            choice(Glyph.Edit, "Переименовать") { rename(item) }
+            if (item.url.isNotEmpty()) {
+                choice(Glyph.Clock, if (item.auto) "Не обновлять автоматически" else "Обновлять автоматически") {
+                    item.auto = !item.auto
+                    Store.save()
+                    RefreshJob.plan(this@HomePage.activity)
+                }
+                choice(
+                    Glyph.Device, if (item.hwid) "Не передавать ID устройства" else "Передавать ID устройства",
+                    "Код этого телефона. Некоторые провайдеры выдают серверы только с ним.",
+                ) {
+                    item.hwid = !item.hwid
+                    Store.save()
+                }
+                choice(Glyph.Link, "Скопировать ссылку", "Не показывайте её никому: по ней работает ваша подписка.") {
+                    this@HomePage.activity.copy(item.url)
+                }
+            }
+            if (item.site.isNotEmpty()) choice(Glyph.Globe, "Сайт провайдера") { this@HomePage.activity.browse(item.site) }
+            if (item.support.isNotEmpty()) choice(Glyph.Info, "Поддержка провайдера") { this@HomePage.activity.browse(item.support) }
+            choice(Glyph.Trash, "Удалить подписку…", color = c.bad) {
+                Sheet.ask(this@HomePage.activity, "Удалить «${item.name}»?", "Её серверы исчезнут из списка. Чтобы вернуть их, понадобится ссылка.", "Удалить") {
+                    if (Link.from == item.id) Tunnel.stop(this@HomePage.activity)
+                    Store.remove(item)
+                    refresh()
+                }
+            }
+            show()
+        }
+    }
+
+    private fun rename(item: Subscription) = Sheet(activity, "Название подписки").apply {
+        val field = kit.input("Название")
+        field.setText(item.name)
+        content.addView(field)
+        answers("Сохранить") {
+            item.isNamed = field.text.isNotBlank()
+            if (item.isNamed) item.name = field.text.toString().trim()
+            Store.save()
+            dismiss()
+            refresh()
+        }
+        show()
+        field.showKeyboard()
+    }
+
+    // ---- servers
+
+    private fun refreshServers(item: Subscription?) {
+        val all = item?.servers.orEmpty()
+        val wanted = search.text.toString().trim().lowercase()
+        val found = if (wanted.isEmpty()) all else all.filter { wanted in it.name.lowercase() || wanted == it.flag.lowercase() }
+        val sorted = when (Store.sort) {
+            "ms" -> found.sortedBy { server -> Store.ms[server.key]?.takeIf { it > 0 } ?: Int.MAX_VALUE }
+            "speed" -> found.sortedByDescending { Store.speeds[it.key]?.down ?: 0.0 }
+            "name" -> found.sortedBy { it.name.lowercase() }
+            else -> found
+        }
+        val isFolded = item != null && item.isFolded && all.isNotEmpty()
+        shown = if (isFolded) emptyList() else sorted.sortedByDescending { item != null && it.key in item.favourites }
+        group.visibility = if (all.isEmpty()) View.GONE else View.VISIBLE
+        tools.visibility = if (item == null || isFolded) View.GONE else View.VISIBLE
+        arrow.rotation = if (isFolded) -90f else 0f // an animation under way goes on over it
+        count.text = when (Measure.kind) {
+            null -> counted(all.size, "сервер", "сервера", "серверов")
+            Measure.Kind.Latency -> "Ответили ${Measure.done} из ${Measure.all}"
+            Measure.Kind.Speed -> "Скорость: ${Measure.done} из ${Measure.all}"
+        }
+        group.contentDescription = "${count.text}, ${if (isFolded) "показать" else "скрыть"} список"
+        val isLoading = item != null && Refresh.isBusy(item)
+        reload.alpha = if (isLoading) 0.4f else 1f
+        pulse.setImageDrawable(kit.icon(if (Measure.kind == Measure.Kind.Latency) Glyph.Close else Glyph.Pulse))
+        pulse.contentDescription = if (Measure.kind == Measure.Kind.Latency) "Остановить проверку" else "Проверить задержку"
+        gauge.setImageDrawable(kit.icon(if (Measure.kind == Measure.Kind.Speed) Glyph.Close else Glyph.Gauge))
+        gauge.contentDescription = if (Measure.kind == Measure.Kind.Speed) "Остановить проверку" else "Проверить скорость"
+        empty.removeAllViews()
+        if (shown.isEmpty() && !isFolded) when {
+            isLoading -> say("Загружаем серверы…", "")
+            item == null -> {
+                say("Добавьте подписку", "Скопируйте ссылку у провайдера и вставьте её сюда.")
+                empty.addView(kit.button("Вставить ссылку", main = true, glyph = Glyph.Link) { AddSheet(activity, activity.clipboard()).show() }.at(top = 14))
+            }
+            wanted.isNotEmpty() -> say("Серверы не найдены", "Введите название страны или её код, например DE.")
+            else -> say("Список пуст", "Обновите подписку или добавьте другую.")
+        }
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun say(title: String, words: String) {
+        empty.addView(kit.text(title, 17, bold = true).apply { gravity = Gravity.CENTER }.at(top = 26))
+        if (words.isNotEmpty()) empty.addView(kit.text(words, 14, c.muted).apply { gravity = Gravity.CENTER }.at(top = 6))
+    }
+
+    private fun pick(server: Server) {
+        val item = Store.shown() ?: return
+        Store.select(item, server)
+        if (!Link.isOff && Link.server?.key != server.key) activity.connect() else refresh()
+    }
+
+    private fun like(server: Server) {
+        val item = Store.shown() ?: return
+        if (!item.favourites.remove(server.key)) item.favourites += server.key
+        Store.save()
+        refresh()
+    }
+
+    private fun serverMenu(server: Server) {
+        val item = Store.shown() ?: return
+        Sheet(activity, server.name).apply {
+            choice(Glyph.Power, "Подключиться") {
+                Store.select(item, server)
+                this@HomePage.activity.connect()
+            }
+            val isLiked = server.key in item.favourites
+            choice(if (isLiked) Glyph.HeartFull else Glyph.Heart, if (isLiked) "Убрать из избранного" else "В избранное") { like(server) }
+            choice(Glyph.Pulse, "Проверить задержку") { Measure.run(Measure.Kind.Latency, listOf(server)) }
+            choice(Glyph.Gauge, "Проверить скорость") { Measure.run(Measure.Kind.Speed, listOf(server)) }
+            if (item.url.isEmpty()) choice(Glyph.Trash, "Удалить сервер", color = c.bad) {
+                Store.replaceServers(item, item.servers - server)
+                if (item.servers.isEmpty()) Store.remove(item)
+                refresh()
+            }
+            show()
+        }
+    }
+
+    private inner class Servers : BaseAdapter() {
+        override fun getCount() = shown.size
+        override fun getItem(place: Int) = shown[place]
+        override fun getItemId(place: Int) = place.toLong()
+
+        override fun getView(place: Int, old: View?, parent: ViewGroup): View {
+            val row = old as? ServerRow ?: ServerRow()
+            row.show(shown[place])
+            return row
+        }
+    }
+
+    private inner class ServerRow : LinearLayout(activity) {
+        private val picture = ImageView(activity)
+        private val label = kit.text("", 15, bold = true, lines = 1)
+        private val detail = kit.text("", 12.5f, c.muted, lines = 2)
+        private val answer = kit.text("", 14, bold = true, lines = 1)
+        private val bars = Bars()
+        private val heart = kit.iconButton(Glyph.Heart, "В избранное") {}
+        private val body = kit.row()
+
+        init {
+            setPadding(kit.dp(12), kit.dp(2), kit.dp(12), kit.dp(2))
+            body.setPadding(kit.dp(10), kit.dp(7), 0, kit.dp(7))
+            body.minimumHeight = kit.dp(56)
+            body.isFocusable = true
+            body.addView(picture, LayoutParams(kit.dp(32), kit.dp(23)))
+            body.addView(kit.column(label, detail), LayoutParams(0, WRAP, 1f).apply { setMargins(kit.dp(12), 0, kit.dp(8), 0) })
+            body.addView(answer)
+            body.addView(bars, LayoutParams(kit.dp(20), kit.dp(16)).apply { marginStart = kit.dp(6) })
+            body.addView(heart)
+            addView(body, LayoutParams(MATCH, WRAP))
+        }
+
+        fun show(server: Server) {
+            val isSelected = Store.selected == server.key && Store.selectedFrom == Store.shown()?.id
+            val isLinked = !Link.isOff && Link.server?.key == server.key
+            val flag: Bitmap? = Flags.picture(server.flag, kit.dp(32), kit.dp(23))
+            if (flag != null) picture.setImageBitmap(flag) else picture.setImageDrawable(kit.icon(Glyph.Globe, c.faint, 20))
+            label.text = server.name
+            label.ellipsize = TextUtils.TruncateAt.MIDDLE
+            val speed = Store.speeds[server.key]?.takeIf { it.down > 0 || it.up > 0 }
+            val status = when {
+                isLinked && Link.phase == Phase.On -> "Подключён"
+                isLinked && Link.phase == Phase.Silent -> "Нет ответа"
+                isLinked && Link.isBusy -> "Подключаемся…"
+                isLinked -> "Проверяем ответ…"
+                isSelected -> "Выбран"
+                else -> ""
+            }
+            val rate = speed?.let { "↓ ${rounded(it.down)}  ↑ ${rounded(it.up)} Мбит/с" }.orEmpty()
+            detail.text = listOf(status, rate).filter { it.isNotEmpty() }.joinToString("\n") // side by side they do not fit on most phones
+            detail.visibility = if (detail.text.isEmpty()) View.GONE else View.VISIBLE
+            detail.setTextColor(if (status.isEmpty()) c.muted else if (isLinked && Link.phase == Phase.Silent) c.fair else c.accentText)
+            val ms = Store.ms[server.key]
+            val isWaiting = Measure.isWaiting(server)
+            answer.text = when {
+                isWaiting -> "…"
+                ms == null -> ""
+                ms > 0 -> "$ms мс"
+                else -> "нет ответа"
+            }
+            answer.setTextColor(if (isWaiting || ms == null) c.faint else if (ms == 0) c.bad else inkOf(ms))
+            answer.textSize = if (ms == 0 && !isWaiting) 12.5f else 14f
+            bars.visibility = if (!isWaiting && ms != null && ms > 0) View.VISIBLE else View.GONE
+            bars.ms = ms ?: 0
+            val isLiked = Store.shown()?.favourites?.contains(server.key) == true
+            heart.setImageDrawable(kit.icon(if (isLiked) Glyph.HeartFull else Glyph.Heart, if (isLiked) c.heart else c.faint))
+            heart.contentDescription = if (isLiked) "Убрать из избранного" else "В избранное"
+            heart.setOnClickListener { like(server) }
+            body.background = kit.pressable(if (isSelected || isLinked) c.accentSoft else Color.TRANSPARENT, 14)
+            body.contentDescription = listOf(server.name, status, answer.text).filter { it.isNotEmpty() }.joinToString(", ")
+            body.setOnClickListener { pick(server) }
+            body.setOnLongClickListener { serverMenu(server); true }
+        }
+
+        private fun rounded(value: Double) = if (value >= 10) "%.0f".format(value) else String.format(russian, "%.1f", value)
+    }
+
+    private fun inkOf(ms: Int) = if (ms < 150) c.good else if (ms < 350) c.fair else c.slow
+
+    /** Four bars for a glance. */
+    private inner class Bars : View(activity) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        var ms = 0
+            set(value) {
+                field = value
+                invalidate()
+            }
+
+        override fun onDraw(canvas: Canvas) {
+            val lit = if (ms < 80) 4 else if (ms < 150) 3 else if (ms < 350) 2 else 1
+            val step = width / 4f
+            for (i in 0 until 4) {
+                paint.color = if (i < lit) inkOf(ms) else c.strokeStrong
+                val size = height * (0.34f + 0.22f * i)
+                canvas.drawRoundRect(RectF(i * step, height - size, i * step + step * 0.62f, height.toFloat()), step * 0.3f, step * 0.3f, paint)
+            }
+        }
+    }
+}
+
+/** Adds a subscription or servers. What comes from another app is shown before anything is done with it. */
+@SuppressLint("SetTextI18n")
+class AddSheet(private val main: MainActivity, text: String = "", isForeign: Boolean = false) : Sheet(main, "Новая подписка") {
+    private val field = kit.input("Ссылка или ключ от провайдера", lines = 2)
+    private val name = kit.input("Название (необязательно)")
+    private val problem = kit.text("", 14, kit.colors.bad)
+    private val device = Toggle(kit, true) {}
+    private val yes = kit.button("Добавить", main = true) { add() }
+
+    init {
+        if (isForeign) say("Эту ссылку передало другое приложение или сайт. Добавляйте, только если доверяете провайдеру.")
+        field.setText(text.take(200_000))
+        content.addView(field)
+        content.addView(
+            kit.row(
+                kit.button("Вставить", glyph = Glyph.Link) { paste() }.at(0, WRAP, 1f, end = 5),
+                kit.button("Из файла", glyph = Glyph.Folder) { fromFile() }.at(0, WRAP, 1f, start = 5),
+            ).at(top = 10),
+        )
+        content.addView(name.at(top = 10))
+        val words = kit.column(kit.text("Передавать ID устройства", 15), kit.text("Некоторые провайдеры выдают серверы только с ним. Провайдер получит код, модель и версию Android.", 13, kit.colors.muted))
+        device.contentDescription = "Передавать ID устройства"
+        content.addView(kit.row(words.at(0, WRAP, 1f, end = 12), device).at(top = 14))
+        finish(problem.at(top = 10))
+        problem.visibility = View.GONE
+        finish(kit.row(kit.button("Отмена") { dismiss() }.at(0, WRAP, 1f, end = 5), yes.at(0, WRAP, 1f, start = 5)).at(top = 14))
+    }
+
+    private fun paste() {
+        val text = main.clipboard()
+        if (text.isEmpty()) return wrong("В буфере обмена пусто. Сначала скопируйте ссылку у провайдера.")
+        field.setText(text.take(200_000))
+        problem.visibility = View.GONE
+    }
+
+    private fun fromFile() = main.openFile { place ->
+        Core.background({ main.contentResolver.openInputStream(place)!!.use { stream -> String(stream.readBytes().also { require(it.size < 4_000_000) }) } }) { result ->
+            result.onSuccess { field.setText(it) }.onFailure { wrong("Не удалось прочитать файл.") }
+        }
+    }
+
+    private fun wrong(text: String) {
+        problem.text = text
+        problem.visibility = View.VISIBLE
+        yes.isEnabled = true
+        yes.text = "Добавить"
+    }
+
+    private fun add() {
+        val text = field.text.toString().trim()
+        if (text.isEmpty()) return wrong("Вставьте ссылку, которую дал провайдер.")
+        field.hideKeyboard()
+        yes.isEnabled = false
+        yes.text = "Загружаем…"
+        problem.visibility = View.GONE
+        Refresh.add(text, name.text.toString().trim(), device.isChecked) { item, trouble ->
+            if (trouble != null) return@add wrong(trouble)
+            dismiss()
+            main.open(0)
+            main.say("Готово, серверов: ${item?.servers?.size ?: 0}")
+            if (Store.selectedServer() == null) item?.servers?.let { Measure.run(Measure.Kind.Latency, it) }
+        }
+    }
+}

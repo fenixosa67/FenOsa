@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -99,10 +100,14 @@ type testPhone struct {
 	app    string
 	engine *Engine
 	names  sync.Map
+	tunnel tunnelOptions
 }
 
-func (*testPhone) OpenTun(string) (int32, error) { return 0, fmt.Errorf("no tunnel in tests") }
-func (*testPhone) Protect(int32) bool            { return true }
+func (p *testPhone) OpenTun(options string) (int32, error) {
+	_ = json.Unmarshal([]byte(options), &p.tunnel)
+	return 0, fmt.Errorf("no tunnel in tests")
+}
+func (*testPhone) Protect(int32) bool { return true }
 func (*testPhone) OwnerOf(int32, string, int32, string, int32) int32 {
 	return 10123
 }
@@ -279,6 +284,35 @@ func TestTunnelApps(t *testing.T) {
 	in = inbound(request{Proxy: lists{Apps: []string{browser}, Sites: []string{"domain_suffix:a.com"}}, OnlySelected: true, IPv6: true})
 	if in["include_package"] != nil || fmt.Sprint(in["exclude_package"]) != fmt.Sprint([]string{feno}) {
 		t.Errorf("apps and sites: %v", in)
+	}
+}
+
+// With the home network outside, names still have to be asked inside: the address for that is one of a home network too.
+func TestTunnelReachesDNS(t *testing.T) {
+	if err := Setup(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	for _, lan := range []bool{true, false} {
+		for _, ipv6 := range []bool{true, false} {
+			p := &testPhone{}
+			p.engine = NewEngine(p)
+			_ = p.engine.Start(string(mustJSON(request{Server: socksServer(1080), LAN: lan, IPv6: ipv6})))
+			p.engine.Stop()
+			inside := func(address string) bool {
+				return slices.ContainsFunc(p.tunnel.Routes, func(route string) bool { return netip.MustParsePrefix(route).Contains(netip.MustParseAddr(address)) })
+			}
+			if len(p.tunnel.DNS) == 0 || !inside("8.8.8.8") {
+				t.Fatalf("home network %v, IPv6 %v: %+v", lan, ipv6, p.tunnel)
+			}
+			for _, server := range p.tunnel.DNS {
+				if !inside(server) {
+					t.Errorf("home network %v, IPv6 %v: %s is outside of the tunnel", lan, ipv6, server)
+				}
+			}
+			if inside("192.168.1.1") == lan {
+				t.Errorf("home network %v: 192.168.1.1 is on the wrong side", lan)
+			}
+		}
 	}
 }
 

@@ -9,6 +9,7 @@
 | Windows arm64 | только ядро, без NaiveProxy | не проверено | не проверено |
 | macOS arm64, x86_64 | проверено с Windows, без NaiveProxy; на самом Mac не собиралось | не проверено | состав `.app` проверен, на Mac она не запускалась |
 | Linux x86_64, arm64 | только ядро, без NaiveProxy | не проверено | не проверено |
+| Android 5.0 и новее | проверено на GitHub | проверено на эмуляторах | проверено на GitHub |
 
 ## Что нужно
 
@@ -43,6 +44,27 @@ GOOS=windows GOARCH=amd64 DEST=$PWD/build/core bash script/build_go.sh
 
 Рядом с программой должны лежать `FenoCore` и библиотеки Qt (`windeployqt`, `macdeployqt`).
 
+## Android
+
+Движок — пакет `core/mobile`, приложение — папка `android` (Kotlin, без сторонних библиотек). Нужны JDK 17 или новее, Android SDK и NDK 28 или 29.
+
+```bash
+ANDROID_HOME=<путь к SDK> bash script/build_android.sh 1.2.3
+```
+
+Получаются `Feno-android.apk` для любого телефона и по одному файлу для `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`. С `KEEP_CORE=1` уже собранный движок не собирается заново.
+
+Android обновляет приложение, только если новая версия подписана тем же ключом. Ключ передаётся переменными `FENO_KEY_FILE` и `FENO_KEY_PASSWORD`, имя записи в нём — `feno`; на GitHub это секреты `FENO_ANDROID_KEY` (файл в base64) и `FENO_ANDROID_KEY_PASSWORD`. Без них сборка подписывается отладочным ключом и для выпуска не годится.
+
+`tests/android/checks.py` пользуется приложением на эмуляторе, как человек: добавляет подписку, подключается, меняет списки. Компьютер при этом играет провайдера и сервер VPN и записывает всё, что через него прошло, а два пробных приложения открывают сайты. Запрос, на который пришёл ответ и которого нет в записи, прошёл мимо VPN.
+
+```bash
+(cd android && ./gradlew :probe:assembleDebug)
+python tests/android/checks.py --apk Feno-android-x86_64.apk --probes android/probe/build/outputs/apk --shots shots
+```
+
+С `--sing-box` и `--xray` (файлы программ для этого компьютера) проверяются и настоящие протоколы: Reality, Trojan, Hysteria 2, TUIC, Shadowsocks, VMess, XHTTP.
+
 ## Модульные тесты
 
 Ядро и интернет не нужны.
@@ -65,6 +87,7 @@ ctest --test-dir build/tests --output-on-failure
 | `tst_subscriptions` | обновление подписок и сохранение личных списков |
 | `tst_http`, `tst_channel`, `tst_connection` | загрузка, связь с ядром, подключение |
 | `tst_otp` | одноразовые коды |
+| `tst_shortcut` | ярлык Windows |
 
 Все тесты слушают только `127.0.0.1` и `[::1]`, поэтому брандмауэр о них не спрашивает.
 
@@ -104,6 +127,9 @@ python tests/ui/checks.py build/Feno.exe routes latency  # выбранные
 | `second_copy` | ссылки и файлы, открытые вторым запуском |
 | `headless` | запуск без окна: состояние, одна копия на папку, остановка |
 | `lists`, `latency` | большие списки, «Самый быстрый» |
+| `bypass_first`, `route_lists`, `app_services` | «Без VPN» важнее остального, изменение списков на ходу, все процессы приложения |
+| `with_provider` | ваши списки вместе с правилами провайдера |
+| `shortcut` | ярлык на рабочем столе Windows: вопрос при запуске и переключатель |
 | `sections` | все страницы и окна настроек в двух темах и двух размерах, сохранение DNS, порта и кода |
 
 ## Витрина окна
@@ -144,9 +170,9 @@ python script/check_translations.py --lupdate <путь к lupdate>    # пер�
 
 1. Добавьте раздел новой версии в `CHANGELOG.md`.
 2. Пробная сборка без публикации: «Actions» → «Feno Release» → «Run workflow».
-3. Отправьте тег вида `v1.0.0` или создайте на сайте выпуск с таким тегом и отметкой «pre-release»: она снимется сама, когда файлы будут готовы. Процесс `.github/workflows/release.yml` соберёт четыре архива (Windows x64, macOS для Apple и для Intel, Linux x64) и опубликует их вместе, когда все сборки будут готовы. Обычный push в `main` ничего не выпускает.
+3. Отправьте тег вида `v1.0.0` или создайте на сайте выпуск с таким тегом и отметкой «pre-release»: она снимется сама, когда файлы будут готовы. Процесс `.github/workflows/release.yml` соберёт четыре архива (Windows x64, macOS для Apple и для Intel, Linux x64) и пять файлов для Android и опубликует их вместе, когда все сборки будут готовы. Обычный push в `main` ничего не выпускает.
 
-Имена архивов менять нельзя: по ним программа находит своё обновление (`src/ui/fenosa/Updates.cpp`).
+Имена файлов менять нельзя: по ним программа находит своё обновление (`src/ui/fenosa/Updates.cpp`, на Android `Updates.kt`).
 
 Программа называется Feno. Прежнее имя осталось там, где его ждут: папка данных `FenOsa`, ссылки `fenosa://`, копии `.fenosabackup`, переменные `FENOSA_…`, адрес репозитория и цель сборки `FenOsa` в CMake.
 
