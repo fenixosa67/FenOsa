@@ -21,7 +21,7 @@ func (f XrayFailures) Register(ctx context.Context) {
 
 // FullConfigBridge returns the address of the bridge in front of a complete Xray config.
 func FullConfigBridge(xrayConfig string) (netip.AddrPort, bool) {
-	for _, bridge := range bridgesOf(xrayConfig) {
+	for _, bridge := range bridgesOf(xrayConfig, true) {
 		if bridge.route.fullConfig.IsValid() {
 			return bridge.address, true
 		}

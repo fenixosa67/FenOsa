@@ -27,7 +27,8 @@ const (
 	maskedRequest    = 10 * time.Second
 )
 
-// fullConfigTag is the inbound that the window puts in front of a complete Xray config of the user.
+// fullConfigTag is the inbound that the window puts in front of a complete Xray config of the user. If the config had a listener for programs, the
+// inbound stands in for it and goes by the tag of that one.
 const fullConfigTag = "fenosa-bridge"
 
 // need is the time that a way takes: at least request for each request, and startup more for the first one.
@@ -83,8 +84,8 @@ func (r XrayProbeRoutes) Register(ctx context.Context) {
 // of its own, so only the exact address of a bridge tells them apart.
 func CollectXrayProbeRoutes(options *option.Options, xrayConfig string, fullConfigs []string) XrayProbeRoutes {
 	known := make(map[netip.AddrPort]xrayRoute)
-	for _, config := range append([]string{xrayConfig}, fullConfigs...) {
-		for _, bridge := range bridgesOf(config) {
+	for i, config := range append([]string{xrayConfig}, fullConfigs...) {
+		for _, bridge := range bridgesOf(config, i > 0) {
 			known[bridge.address] = bridge.route
 		}
 	}
@@ -130,8 +131,8 @@ func (r xrayRule) covers(inbound string) bool {
 }
 
 // bridgesOf lists the bridges of a config which the tests must know about: those that need more time, and the one in
-// front of a complete config.
-func bridgesOf(config string) []bridge {
+// front of a complete config. In one that is known to be complete, it is the first inbound, whatever its tag.
+func bridgesOf(config string, complete bool) []bridge {
 	var parsed struct {
 		Inbounds  []xrayInbound
 		Outbounds []xrayOutbound
@@ -142,13 +143,13 @@ func bridgesOf(config string) []bridge {
 	}
 	ways := newXrayWays(parsed.Outbounds)
 	var bridges []bridge
-	for _, inbound := range parsed.Inbounds {
+	for i, inbound := range parsed.Inbounds {
 		address, ok := inbound.socksOnLoopback()
 		if !ok {
 			continue
 		}
 		var route xrayRoute
-		if inbound.Tag == fullConfigTag {
+		if inbound.Tag == fullConfigTag || complete && i == 0 {
 			route = xrayRoute{ways.slowest(parsed.Routing.Rules, inbound.Tag), address}
 		} else {
 			route.need = ways.first(parsed.Routing.Rules, inbound.Tag)

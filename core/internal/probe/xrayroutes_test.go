@@ -5,6 +5,7 @@ package probe
 import (
 	"errors"
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 
@@ -56,8 +57,18 @@ func TestXrayRoutes(t *testing.T) {
 	if address, ok := FullConfigBridge(fullConfig); !ok || address != bridge {
 		t.Error(address, ok)
 	}
-	if _, ok := FullConfigBridge(slowConfig); ok {
-		t.Error("a generated config taken for a complete one")
+}
+
+// The window's inbound goes by the tag of the listener that it stands in for.
+func TestXrayRoutesOfTakenListener(t *testing.T) {
+	config := strings.Replace(fullConfig, "fenosa-bridge", "socks", 1)
+	bridge := netip.MustParseAddrPort("127.0.0.1:2001")
+	if address, ok := FullConfigBridge(config); !ok || address != bridge {
+		t.Error(address, ok)
+	}
+	routes := CollectXrayProbeRoutes(&option.Options{Outbounds: []option.Outbound{socks("full", 2001)}}, "", []string{config})
+	if want := (xrayRoute{need{request: 10 * time.Second}, bridge}); routes["full"] != want {
+		t.Errorf("%+v", routes)
 	}
 }
 

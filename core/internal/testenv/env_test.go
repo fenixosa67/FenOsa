@@ -92,8 +92,10 @@ func config(tag string, port int, outbound string) string {
 	"outbounds":[{"protocol":%q}]}`, tag, port, outbound)
 }
 
-func bridge(port int) string       { return config("fenosa-bridge", port, "freedom") }
-func brokenBridge(port int) string { return config("fenosa-bridge", port, "no-such-protocol") }
+func bridge(port int) string { return config("fenosa-bridge", port, "freedom") }
+
+// As the window writes it for a config that has a listener of its own: with the tag of that one.
+func brokenBridge(port int) string { return config("socks", port, "no-such-protocol") }
 
 // routes are what the window's config says of the tag "full".
 func routes(port int, configs ...string) probe.XrayProbeRoutes {
@@ -186,7 +188,7 @@ func TestNothingIsLeftBehind(t *testing.T) {
 		closed  bool // the box was there and is closed again
 	}{
 		{"generated config", Request{NeedXray: true, XrayConfig: "{", XrayFullConfigs: []string{bridge(complete)}}, nil, "unexpected EOF", false},
-		{"no bridge", Request{NeedXray: true, XrayConfig: good, XrayFullConfigs: []string{bridge(complete), config("x", broken, "no-such-protocol")}}, nil, "no-such-protocol", false},
+		{"no bridge", Request{NeedXray: true, XrayConfig: good, XrayFullConfigs: []string{bridge(complete), `{"outbounds":[{"protocol":"no-such-protocol"}]}`}}, nil, "no-such-protocol", false},
 		{"box", Request{NeedXray: true, XrayConfig: good, XrayFullConfigs: []string{bridge(complete)}}, noBox, "no box", false},
 		{"nobody uses the bridge", Request{NeedXray: true, XrayConfig: good, XrayFullConfigs: []string{bridge(complete), brokenBridge(broken)}, Tags: []string{"other"}}, nil, "no-such-protocol", true},
 	}
