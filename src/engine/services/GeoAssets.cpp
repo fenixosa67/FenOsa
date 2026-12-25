@@ -2,6 +2,7 @@
 #include "include/engine/services/AssetUpdates.h"
 
 #include "include/base/Base.h"
+#include "include/base/BundledLists.h"
 #include "include/base/Threads.h"
 #include "include/base/UserLog.h"
 #include "include/database/DatabaseManager.h"
@@ -11,6 +12,7 @@
 #include <QDateTime>
 #include <QFileInfo>
 
+#include <algorithm>
 #include <atomic>
 
 namespace Engine::AssetUpdates {
@@ -24,8 +26,8 @@ namespace Engine::AssetUpdates {
             return 1u << static_cast<unsigned>(file);
         }
 
-        QFileInfo geoFileInfo(GeoFile file) {
-            return QFileInfo(dataFolder + "/" + GeoFileName(file));
+        QFileInfo geoFileInfo(GeoFile file, const QString &folder = GeoFolder()) {
+            return QFileInfo(folder + "/" + GeoFileName(file));
         }
 
         QString geoFileUrl(GeoFile file) {
@@ -42,6 +44,15 @@ namespace Engine::AssetUpdates {
 
     QString GeoFileName(GeoFile file) {
         return file == GeoFile::GeoIp ? QStringLiteral("geoip.dat") : QStringLiteral("geosite.dat");
+    }
+
+    QString GeoFolder() {
+        const auto isIn = [](const QString &folder) {
+            return [folder](GeoFile file) { return geoFileInfo(file, folder).isFile(); };
+        };
+        if (std::ranges::any_of(allGeoFiles, isIn(dataFolder))) return dataFolder;
+        const auto bundled = BundledListsFolder();
+        return std::ranges::all_of(allGeoFiles, isIn(bundled)) ? bundled : dataFolder;
     }
 
     bool HaveGeoFile(GeoFile file) {

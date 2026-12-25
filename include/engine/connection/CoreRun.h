@@ -21,7 +21,7 @@ namespace Engine::CoreRun {
         std::shared_ptr<Configs::BuildConfigResult> config;
         // Someone is there to be asked and told.
         bool interactive = true;
-        // Main thread, after missing geo files have been downloaded without asking; empty when that is not to be done.
+        // Main thread, after missing geo files have been downloaded.
         std::function<void()> geoFilesInstalled;
     };
 

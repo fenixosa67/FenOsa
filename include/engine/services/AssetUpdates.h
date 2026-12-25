@@ -29,6 +29,9 @@ namespace Engine::AssetUpdates {
     enum class GeoFile { GeoIp, GeoSite };
 
     QString GeoFileName(GeoFile file);
+    // Where a core that starts now finds them: beside the program, which brings both along. As soon as the user's folder has
+    // one, that folder counts: what is there was downloaded on purpose or is a list of the user's own. Any thread.
+    QString GeoFolder();
     bool HaveGeoFile(GeoFile file);
 
     struct GeoFileStatus {
@@ -74,13 +77,10 @@ namespace Engine::AssetUpdates {
 
     GeoError ClassifyGeoError(const QString &coreError); // any thread
 
-    // For a program without a window: missing files are downloaded without asking.
-    void SetUnattendedFetch(bool enabled);
-
     // Any thread. Whether the error of a core is about these files; then it has been dealt with here:
-    // prompt: the policy is asked whether to download what is missing.
-    // Otherwise it goes to the log. With the unattended fetch the files are downloaded too, and when they have all arrived,
-    // `onInstalled` runs on the main thread; never before this has returned.
-    bool HandleXrayGeoError(const PolicyRef &policy, const QString &coreError, const QString &contextName, bool prompt,
+    // A missing file is downloaded without a question. When all have arrived, `onInstalled` runs on the main thread; never
+    // before this has returned.
+    // A list that the file does not have goes to the log, or to the policy when somebody is waiting for the server.
+    bool HandleXrayGeoError(const PolicyRef &policy, const QString &coreError, const QString &contextName, bool interactive,
                             std::function<void()> onInstalled = {});
 }

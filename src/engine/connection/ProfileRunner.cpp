@@ -210,10 +210,8 @@ namespace Engine {
         OrderedWork::Post([this, start, notice] {
             const QString name = start.profile->outbound->titleWithType();
             LogForUser(">>>>>>>> " + EngineText::tr("Starting profile %1").arg(name));
-            CoreRun::Launch job{.profile = start.profile, .config = start.config, .interactive = start.request.interactive};
-            if (m_options.geoAutoDownload) {
-                job.geoFilesInstalled = [this, id = start.profile->id, intent = start.intent] { startAgainWithGeoFiles(id, intent); };
-            }
+            const CoreRun::Launch job{.profile = start.profile, .config = start.config, .interactive = start.request.interactive,
+                                      .geoFilesInstalled = [this, id = start.profile->id, intent = start.intent] { startAgainWithGeoFiles(id, intent); }};
             const auto launched = CoreRun::Start(job, m_policy);
             if (launched.outcome == StartOutcome::Started) {
                 takeOver(start);
@@ -282,7 +280,7 @@ namespace Engine {
             case StartOutcome::StartFailed:
                 m_policy->startFailed(start.request, launched.outcome, QStringLiteral("LoadConfig return error"), launched.error);
                 break;
-            default: // missing geo files have asked already, and a silent core is the supervisor's business
+            default: // missing geo files are on their way, and a silent core is the supervisor's business
                 break;
         }
     }

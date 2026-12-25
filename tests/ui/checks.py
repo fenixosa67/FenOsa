@@ -795,6 +795,64 @@ def with_provider(t):
 
 
 @check
+def address_lists(t):
+    """Rules of a provider with geosite: and geoip:. Both files come with the program; a missing one is loaded without a question."""
+    inside = "../Resources/rule-sets" if sys.platform == "darwin" else "rule-sets"
+    bundled = os.path.join(os.path.dirname(os.path.abspath(t.exe)), inside)
+    names_of = ("geoip.dat", "geosite.dat")
+    if not t.expect(all(os.path.isfile(os.path.join(bundled, n)) for n in names_of), f"the files are in {bundled}"):
+        return
+    port = t.fx.server()
+    server = whole(port, "С правилами")
+    server["routing"]["rules"] = [{"type": "field", "outboundTag": "direct", "domain": ["geosite:category-ru"]},
+                                  {"type": "field", "outboundTag": "direct", "ip": ["geoip:ru"]}]
+    with open(os.path.join(bundled, "geosite.dat"), "rb") as f:
+        t.fx.files["/geosite.dat"] = f.read()
+
+    def own(folder):
+        return [os.path.join(folder, n) for n in names_of]
+
+    def measured(app):
+        app.click(cls="Fenosa::ActionTile", has="Проверить задержку")
+        time.sleep(0.5)
+        app.wait(60, cls="Fenosa::ActionTile", has="Проверить задержку")
+        with app.database() as db:
+            return db.execute("SELECT latency FROM profiles WHERE name = 'С правилами'").fetchone()[0]
+
+    # As installed.
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder)
+    t.subscribe(app, "bundled", "Из комплекта", [server])
+    ms = measured(app)
+    t.expect(ms > 0, f"measured with the files of the program: {ms}")
+    connect(t, app)
+    t.expect(not any(os.path.exists(p) for p in own(folder)), "connected, and nothing was downloaded")
+    stop(app)
+
+    # One is missing: somebody has put only the other one into the folder of the settings.
+    def without_geosite(title):
+        folder = t.data(sub_auto_update="-5", xray_geosite_url=t.fx.url("/geosite.dat"))
+        shutil.copy(os.path.join(bundled, "geoip.dat"), own(folder)[0])
+        app = t.start(folder)
+        t.subscribe(app, title, title, [server])
+        return app, own(folder)[1]
+
+    app, geosite = without_geosite("connecting")
+    connect(t, app)
+    t.expect(os.path.isfile(geosite) and t.fx.times("/geosite.dat") == 1, "the missing file was loaded and Feno connected by itself")
+    t.expect(not app.find(cls="Fenosa::Question"), "without a question")
+    stop(app)
+
+    app, geosite = without_geosite("measuring")
+    ms = measured(app)
+    t.expect(ms == 0, f"a server that could not be asked is not marked as silent: {ms}")
+    app.until(lambda: os.path.isfile(geosite), what="the missing file is loaded")
+    time.sleep(1)
+    ms = measured(app)
+    t.expect(ms > 0, f"measured after that: {ms}")
+
+
+@check
 def shortcut(t):
     """A shortcut on the desktop of Windows: offered once, leads to the program in its folder, a switch in the settings, follows a move."""
     if sys.platform != "win32":

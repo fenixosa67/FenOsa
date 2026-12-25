@@ -110,11 +110,6 @@ namespace Headless {
                         .arg(contextName, needed, whichFile));
     }
 
-    void Policy::confirmGeoAssetDownload(const QString &contextName, Answer answered) {
-        LogForUser(QStringLiteral("[Geo assets] Downloading geoip.dat / geosite.dat for the Xray config \"%1\".").arg(contextName));
-        answered(true);
-    }
-
     void Policy::geoAssetDownloadFinished(const QString &error) {
         LogForUser(error.isEmpty() ? QStringLiteral("[Geo assets] Installed; a start that failed for them is retried once.")
                                     : QStringLiteral("[Geo assets] Download failed: ") + error.trimmed());

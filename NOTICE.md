@@ -25,6 +25,9 @@
 | [quirc](https://github.com/dlbeer/quirc) | ISC |
 | [Monocypher](https://monocypher.org/) | CC0 или BSD-2-Clause |
 | WinCommander из UpdateNode Client, © UpdateNode UG | Apache-2.0 или GPL-3.0 |
+| Списки адресов `geoip.dat` и `geosite.dat`: [v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat), из данных [Loyalsoldier/geoip](https://github.com/Loyalsoldier/geoip) и [domain-list-community](https://github.com/v2fly/domain-list-community) | GPL-3.0; CC BY-SA 4.0; MIT |
 | Шрифты эмодзи: [Twemoji](https://github.com/mozilla/twemoji-colr), [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) | CC BY 4.0 (рисунки) и Apache-2.0; OFL 1.1 |
+
+This product includes GeoLite2 data created by MaxMind, available from <https://www.maxmind.com>.
 
 Остальные библиотеки перечислены в [списке зависимостей](https://github.com/fenixosa67/Feno-VPN-client/blob/main/core/go.mod). Тексты лицензий и имена авторов стоят в самих файлах и рядом с ними.

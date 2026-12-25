@@ -4,6 +4,7 @@
 #include "include/base/App.h"
 #include "include/base/Log.h"
 #include "include/database/DatabaseManager.h"
+#include "include/engine/services/AssetUpdates.h"
 #include "include/sys/ChildGroup.h"
 #include "include/sys/CoreElevation.hpp"
 #include "include/sys/KillSwitch.hpp"
@@ -35,8 +36,8 @@ namespace Engine {
         if (m_isDebugging) environment.insert("FENOSA_CORE_DEBUG", "1");
         // A panic then writes down what all goroutines were doing, and Windows keeps its report of the crash.
         environment.insert("GOTRACEBACK", "crash");
-        // Xray finds geoip.dat and geosite.dat here, also those that are downloaded while it runs.
-        environment.insert("XRAY_LOCATION_ASSET", dataFolder);
+        // Xray finds geoip.dat and geosite.dat here. If they are missing, this is where a download puts them while it runs.
+        environment.insert("XRAY_LOCATION_ASSET", AssetUpdates::GeoFolder());
         m_isInGuardGroup = Configs::Settings().kill_switch && !Sys::KillSwitch::instance()->identityUnsupported();
         const QString guardVariable = QStringLiteral("FENOSA_GUARD");
         if (m_isInGuardGroup) environment.insert(guardVariable, "1");

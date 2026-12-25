@@ -64,7 +64,6 @@ namespace Engine {
         Sys::KillSwitch::instance();
         Subscription::updater();
         EngineEvents::instance();
-        AssetUpdates::SetUnattendedFetch(options.geoAutoDownload);
 
         theHost = new EngineHost(options);
         theHost->connectParts();

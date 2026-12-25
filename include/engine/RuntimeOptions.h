@@ -13,8 +13,6 @@ namespace Engine {
         bool tunRequired = false;
         // If the core has not yet said whether it has the rights for Tun, ask and wait. Else that counts as no.
         bool blockingPrivilegeCheck = true;
-        // Load missing geoip.dat and geosite.dat without asking, and then try the start once more.
-        bool geoAutoDownload = false;
         // --no-kill-switch: leave it off in this run. If the settings want it nevertheless, no profile starts until they are changed.
         bool killSwitchOverride = false;
 
@@ -24,7 +22,6 @@ namespace Engine {
                     .systemProxy = false,
                     .tunRequired = true,
                     .blockingPrivilegeCheck = false,
-                    .geoAutoDownload = true,
                     .killSwitchOverride = noKillSwitch};
         }
     };

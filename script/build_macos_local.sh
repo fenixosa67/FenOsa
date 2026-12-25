@@ -68,9 +68,9 @@ APP="$OUT/app/Feno.app"
 cp "$OUT/core/FenoCore" "$APP/Contents/MacOS/"
 macdeployqt "$APP"
 # Resources, not MacOS: codesign expects only code in MacOS.
-if [ -d ../program/rule-sets ]; then
+if [ -f ../program/rule-sets/geosite.dat ]; then
     mkdir -p "$APP/Contents/Resources/rule-sets"
-    cp ../program/rule-sets/*.srs "$APP/Contents/Resources/rule-sets/"
+    cp ../program/rule-sets/*.srs ../program/rule-sets/*.dat "$APP/Contents/Resources/rule-sets/"
 else
     bash script/fetch_rulesets.sh "$APP/Contents/Resources/rule-sets" script/srslist.h
 fi

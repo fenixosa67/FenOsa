@@ -42,7 +42,9 @@ GOOS=windows GOARCH=amd64 DEST=$PWD/build/core bash script/build_go.sh
 | macOS | `darwin` / `arm64`, `amd64` | всё сразу делает `bash script/build_macos_local.sh`, результат в `../mac-build`. На Intel он сам скачивает Qt и Go с поддержкой macOS 11 |
 | Linux | `linux` / `amd64`, `arm64` | всё сразу делает `make`, затем `sudo make install` |
 
-Рядом с программой должны лежать `FenoCore` и библиотеки Qt (`windeployqt`, `macdeployqt`).
+Рядом с программой должны лежать `FenoCore`, библиотеки Qt (`windeployqt`, `macdeployqt`) и папка `rule-sets`: готовые наборы правил, `geoip.dat` и `geosite.dat`. Её собирает `bash script/fetch_rulesets.sh build/rule-sets build/srslist.h`. На Mac она лежит в `Feno.app/Contents/Resources`.
+
+Новые файлы, которые идут с программой, кладите в эту же папку. Установленная Feno обновляется по списку имён из `res/fenosa/update.ps1` и `update.sh` своей версии, поэтому файл с новым именем рядом с программой до неё не дойдёт.
 
 ## Права после обновления
 
@@ -131,6 +133,7 @@ python tests/ui/checks.py build/Feno.exe routes latency  # выбранные
 | `routes` | исключения двух серверов одной подписки: маршруты, DNS, трафик |
 | `old_names`, `device_id` | ссылки и маршруты с прежним именем, идентификатор устройства |
 | `known_names` | провайдер, который отдаёт серверы только приложениям из своего списка |
+| `address_lists` | правила провайдера со списками `geosite:` и `geoip:`: файлы из комплекта, загрузка недостающего без вопросов |
 | `second_copy` | ссылки и файлы, открытые вторым запуском |
 | `headless` | запуск без окна: состояние, одна копия на папку, остановка |
 | `lists`, `latency` | большие списки, «Самый быстрый» |

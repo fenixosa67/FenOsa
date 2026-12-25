@@ -18,6 +18,7 @@ class Fixtures:
         self.user_agents = []
         self.headers = {}  # path -> names of the headers of each request
         self.release, self.package = None, b""  # what stands for the latest release of GitHub: its version, and the file for every system
+        self.files = {}  # path -> what stands there
         self.release_sum = None  # of the package; None: the right one
         self.proxied = {}  # port of the SOCKS5 server -> list of targets
         self._servers = []
@@ -54,6 +55,8 @@ class Fixtures:
                     body = "".join(f"{digest}  Feno-{system}.zip\n" for system in ("windows-amd64", "macos-arm64", "macos-amd64", "linux-amd64")).encode()
                 elif path.startswith(f"/releases/download/v{fixtures.release}/"):
                     body = fixtures.package
+                elif path in fixtures.files:
+                    body = fixtures.files[path]
                 elif path == "/file":
                     body = b"\0" * (2 << 20)
                 else:

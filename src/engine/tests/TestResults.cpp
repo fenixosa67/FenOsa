@@ -56,20 +56,21 @@ namespace Engine::Measuring {
         return outbounds.size() > before;
     }
 
-    void BoxErrors::report(const QString &text, const Configs::Profile &profile, const QString &error) {
+    bool BoxErrors::report(const QString &text, const Configs::Profile &profile, const QString &error) {
         const auto name = profile.outbound->titleWithType();
         const auto geo = AssetUpdates::ClassifyGeoError(error);
         if (!geo.isGeo) {
             LogForUser(text.arg(name, error));
-            return;
+            return false;
         }
         const auto problem = geo.missingCategory ? geo.whichFile + ':' + geo.needed : QString();
         {
             const QMutexLocker locker(&mutex);
-            if (geoFiles.contains(problem)) return;
+            if (geoFiles.contains(problem)) return !geo.missingCategory;
             geoFiles.insert(problem);
         }
         AssetUpdates::HandleXrayGeoError(session.policy(), error, name, session.interactive());
+        return !geo.missingCategory;
     }
 
     std::shared_ptr<Configs::Profile> ProfileOfAnswer(int id) {

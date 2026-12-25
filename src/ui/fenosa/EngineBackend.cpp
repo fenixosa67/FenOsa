@@ -17,6 +17,7 @@
 #include "include/configs/generate.h"
 #include "include/session/Credentials.h"
 #include "include/engine/connection/ConnectionManager.h"
+#include "include/engine/services/AssetUpdates.h"
 #include "include/engine/services/GroupService.h"
 #include "include/engine/services/SettingsService.h"
 #include "include/engine/services/StatsService.h"
@@ -516,6 +517,8 @@ namespace Fenosa {
             }
             return;
         }
+        if (outcome == Outcome::GeoAssetsMissing && !Engine::AssetUpdates::ClassifyGeoError(error).missingCategory)
+            emit notice(tr("Загружаем списки адресов для этого сервера, потом Feno подключится сама."), Tone::Neutral);
         if (outcome == Outcome::Started) m_error.clear();
         else if (outcome != Outcome::Superseded && outcome != Outcome::Exiting && m_wanted < 0) m_error = explain(outcome, error);
         emit statusChanged();

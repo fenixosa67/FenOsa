@@ -78,8 +78,8 @@ namespace Engine::Measuring {
                     ++offline;
                     return latency(Configs::kLatencyInconclusive, false);
                 }
-                errors.report(EngineText::tr("[%1] test error: %2"), *profile, QString::fromStdString(answer.error.value()));
-                return latency(-1);
+                const bool notAsked = errors.report(EngineText::tr("[%1] test error: %2"), *profile, QString::fromStdString(answer.error.value()));
+                return notAsked ? latency(0, false) : latency(-1);
             }
 
         private:

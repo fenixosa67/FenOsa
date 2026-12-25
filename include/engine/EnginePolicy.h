@@ -47,9 +47,7 @@ namespace Engine {
         // --- geoip.dat and geosite.dat, which some routing rules need ---
 
         virtual void geoAssetMissingCategory(const QString &contextName, const QString &needed, const QString &whichFile) = 0;
-        // The files are missing. Load them now?
-        virtual void confirmGeoAssetDownload(const QString &contextName, std::function<void(bool download)> answered) = 0;
-        virtual void geoAssetDownloadFinished(const QString &error) = 0; // empty: all there
+        virtual void geoAssetDownloadFinished(const QString &error) = 0; // of missing ones; empty: all there
 
         // --- Tun and the system proxy ---
 

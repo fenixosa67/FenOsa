@@ -37,13 +37,14 @@ namespace Engine::Measuring {
     };
 
     // The errors of the profiles in one box, for the log. A missing geo file fails each of those that need it, and one
-    // question about that is enough.
+    // download is enough.
     class BoxErrors {
     public:
         explicit BoxErrors(const TestSession &session) : session(session) {}
 
         // %1 in the text: the profile, %2: the error.
-        void report(const QString &text, const Configs::Profile &profile, const QString &error);
+        // True: the server has not even been asked. A geo file for its rules is missing and is being downloaded now.
+        bool report(const QString &text, const Configs::Profile &profile, const QString &error);
 
     private:
         const TestSession &session;

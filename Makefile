@@ -3,7 +3,7 @@
 
 PREFIX ?= /usr/local
 JOBS ?= $(shell nproc 2>/dev/null || echo 2)
-# RULESETS=0 leaves out the rule-sets of the route presets, which Feno then downloads on first use.
+# RULESETS=0 leaves out the rule-sets of the route presets and the address lists of Xray, which Feno then downloads on first use.
 RULESETS ?= 1
 CMAKE_FLAGS ?=
 
@@ -52,7 +52,7 @@ install:
 	install -Dm755 "$(BUILD)/Feno" "$(DESTDIR)$(LIBDIR)/Feno"
 	install -Dm755 "$(BUILD)/core/FenoCore" "$(DESTDIR)$(LIBDIR)/FenoCore"
 	install -Dm644 "$(BUILD)/core/libcronet.so" "$(DESTDIR)$(LIBDIR)/libcronet.so"
-	[ ! -d "$(BUILD)/rule-sets" ] || install -Dm644 -t "$(DESTDIR)$(LIBDIR)/rule-sets" "$(BUILD)"/rule-sets/*.srs
+	[ ! -d "$(BUILD)/rule-sets" ] || install -Dm644 -t "$(DESTDIR)$(LIBDIR)/rule-sets" "$(BUILD)"/rule-sets/*.srs "$(BUILD)"/rule-sets/*.dat
 	install -d "$(DESTDIR)$(PREFIX)/bin" "$(DESTDIR)$(PREFIX)/share/applications"
 	ln -sf "$(LIBDIR)/Feno" "$(DESTDIR)$(PREFIX)/bin/fenosa"
 	install -Dm644 res/public/FenOsa.png "$(DESTDIR)$(PREFIX)/share/icons/hicolor/512x512/apps/fenosa.png"

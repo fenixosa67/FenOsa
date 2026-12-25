@@ -1,12 +1,12 @@
 // FenOsa · 2026-12-23 · GPL-3.0
 #include "include/configs/build/Route.h"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QObject>
 #include <QSaveFile>
 
+#include "include/base/BundledLists.h"
 #include "include/base/Json.h"
 #include "include/configs/RuleSetMirror.h"
 #include "include/configs/build/Dns.h"
@@ -28,12 +28,7 @@ namespace Configs::Building {
         // The copy that came with the program. The core reads it until it has downloaded the set.
         QString bundledCopy(const QString &tag) {
             if (rule_set_list_url(tag).isEmpty()) return {};
-#ifdef Q_OS_MACOS
-            const auto folder = "/../Resources/rule-sets/"_L1;
-#else
-            const auto folder = "/rule-sets/"_L1;
-#endif
-            const QFileInfo file(QCoreApplication::applicationDirPath() + folder + tag + ".srs"_L1);
+            const QFileInfo file(BundledListsFolder() + '/'_L1 + tag + ".srs"_L1);
             return file.isFile() ? file.absoluteFilePath() : QString();
         }
 

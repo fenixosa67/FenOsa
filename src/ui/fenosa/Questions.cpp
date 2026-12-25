@@ -61,17 +61,8 @@ namespace Fenosa {
                  .arg(contextName, needed, whichFile));
     }
 
-    void Questions::confirmGeoAssetDownload(const QString &contextName, std::function<void(bool download)> answered) {
-        ask(QStringLiteral("geoDownload"),
-            {.title = tr("Загрузить базу адресов?"),
-             .body = tr("Серверу «%1» нужны списки адресов по странам и сайтам: файлы geoip.dat и geosite.dat. Их пока нет на этом компьютере.").arg(contextName),
-             .yes = tr("Загрузить")},
-            std::move(answered));
-    }
-
     void Questions::geoAssetDownloadFinished(const QString &error) {
-        if (error.isEmpty()) tell(QStringLiteral("geoDone"), tr("База адресов загружена"), tr("Теперь подключитесь ещё раз."));
-        else tell(QStringLiteral("geoDone"), tr("Не удалось загрузить базу адресов"), error);
+        if (!error.isEmpty()) tell(QStringLiteral("geoDone"), tr("Не удалось загрузить базу адресов"), error);
     }
 
     void Questions::killSwitchProblem() {

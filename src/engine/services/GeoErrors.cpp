@@ -10,19 +10,17 @@
 #include <QCoreApplication>
 #include <QRegularExpression>
 
-#include <atomic>
 #include <optional>
 #include <utility>
 
 namespace Engine::AssetUpdates {
     namespace {
-        // Several cores can fail at the same moment; the question comes once, and after their own messages.
-        constexpr int geoQuestionDelayMs = 300;
+        // Several cores can fail at the same moment; this is said once, and after their own messages.
+        constexpr int categoryNoticeDelayMs = 300;
 
-        std::atomic<bool> geoFetchUnattended{false};
         // Main thread only, both.
-        bool geoQuestionOpen = false;
-        std::optional<QList<std::function<void()>>> geoFetchWaiters; // set while an unattended fetch is on its way
+        bool categoryNoticeDue = false;
+        std::optional<QList<std::function<void()>>> geoFetchWaiters; // set while the files are on their way
 
         // `done` gets the errors, empty when all is well. False when others are downloading.
         bool fetchMissingGeoFiles(const std::function<void(const QString &errors)> &done) {
@@ -43,9 +41,8 @@ namespace Engine::AssetUpdates {
             return geo.needed.isEmpty() ? EngineText::tr("a required category") : geo.needed;
         }
 
-        // ---- Without a question ----
-
-        void fetchGeoFilesUnattended(const PolicyRef &policy, const std::function<void()> &onInstalled) {
+        // For all that need the files at this moment there is one download.
+        void fetchGeoFiles(const PolicyRef &policy, const std::function<void()> &onInstalled) {
             ENGINE_CHECK_MAIN_THREAD();
             if (!geoFetchWaiters) {
                 const bool started = fetchMissingGeoFiles([policy](const QString &errors) {
@@ -64,58 +61,13 @@ namespace Engine::AssetUpdates {
             if (onInstalled) *geoFetchWaiters << onInstalled;
         }
 
-        void handleGeoErrorQuietly(const PolicyRef &policy, const GeoError &geo, const QString &name, const std::function<void()> &onInstalled) {
-            if (geo.missingCategory) {
-                LogForUser(EngineText::tr("The Xray config \"%1\" needs \"%2\", but the installed %3 does not contain it.")
-                                .arg(name, missingCategoryOf(geo), geo.whichFile));
-                return;
-            }
-            QStringList files;
-            if (geo.refGeoip) files << GeoFileName(GeoFile::GeoIp);
-            if (geo.refGeosite) files << GeoFileName(GeoFile::GeoSite);
-            const auto missing = files.join(", ");
-            if (!geoFetchUnattended) {
-                LogForUser(EngineText::tr("The Xray config \"%1\" needs geo assets that are not installed: %2. Connect to it from the window to download them.")
-                                .arg(name, missing));
-                return;
-            }
-            LogForUser(QStringLiteral("[Geo assets] The Xray config \"%1\" needs geo assets that are not installed: %2. Downloading them.")
-                            .arg(name, missing));
-            // Queued even on the main thread, so that the caller reports its failure before a new start.
-            if (auto *app = QCoreApplication::instance()) {
-                runOnThread([policy, onInstalled] { fetchGeoFilesUnattended(policy, onInstalled); }, app);
-            }
-        }
-
-        // ---- With a question ----
-
-        void fetchGeoFilesAsAnswered(const PolicyRef &policy) {
-            const bool started = fetchMissingGeoFiles([policy](const QString &errors) {
-                if (errors.isEmpty()) LogForUser(EngineText::tr("Downloaded Xray geo asset files."));
-                policy->geoAssetDownloadFinished(errors);
-            });
-            // The API may have begun it while the question was open.
-            if (!started) LogForUser(EngineText::tr("Geo asset files are already being downloaded."));
-        }
-
-        void askAboutGeoFiles(const PolicyRef &policy, const QString &coreError, const QString &name) {
-            // Once more, as the files may have come meanwhile.
-            const auto geo = ClassifyGeoError(coreError);
-            if (geo.missingCategory) {
+        void tellMissingCategorySoon(const PolicyRef &policy, const GeoError &geo, const QString &name) {
+            ENGINE_CHECK_MAIN_THREAD();
+            if (std::exchange(categoryNoticeDue, true)) return;
+            setTimeout([policy, geo, name] {
+                categoryNoticeDue = false;
                 policy->geoAssetMissingCategory(name, missingCategoryOf(geo), geo.whichFile);
-                geoQuestionOpen = false;
-                return;
-            }
-            policy->confirmGeoAssetDownload(name, [policy](bool confirmed) {
-                geoQuestionOpen = false;
-                if (confirmed) fetchGeoFilesAsAnswered(policy);
-            });
-        }
-
-        void askAboutGeoFilesSoon(const PolicyRef &policy, const QString &coreError, const QString &name) {
-            if (geoQuestionOpen || GeoUpdateRunning()) return;
-            geoQuestionOpen = true;
-            setTimeout([policy, coreError, name] { askAboutGeoFiles(policy, coreError, name); }, QCoreApplication::instance(), geoQuestionDelayMs);
+            }, QCoreApplication::instance(), categoryNoticeDelayMs);
         }
     }
 
@@ -138,16 +90,25 @@ namespace Engine::AssetUpdates {
         return geo;
     }
 
-    void SetUnattendedFetch(bool enabled) {
-        geoFetchUnattended = enabled;
-    }
-
-    bool HandleXrayGeoError(const PolicyRef &policy, const QString &coreError, const QString &contextName, bool prompt,
+    bool HandleXrayGeoError(const PolicyRef &policy, const QString &coreError, const QString &contextName, bool interactive,
                             std::function<void()> onInstalled) {
         const auto geo = ClassifyGeoError(coreError);
         if (!geo.isGeo) return false;
-        if (prompt) runOnUiThread([=] { askAboutGeoFilesSoon(policy, coreError, contextName); });
-        else handleGeoErrorQuietly(policy, geo, contextName, onInstalled);
+        if (geo.missingCategory) {
+            if (interactive) runOnUiThread([=] { tellMissingCategorySoon(policy, geo, contextName); });
+            else LogForUser(EngineText::tr("The Xray config \"%1\" needs \"%2\", but the installed %3 does not contain it.")
+                                 .arg(contextName, missingCategoryOf(geo), geo.whichFile));
+            return true;
+        }
+        QStringList files;
+        if (geo.refGeoip) files << GeoFileName(GeoFile::GeoIp);
+        if (geo.refGeosite) files << GeoFileName(GeoFile::GeoSite);
+        LogForUser(EngineText::tr("The Xray config \"%1\" needs geo assets that are not installed: %2. Downloading them.")
+                        .arg(contextName, files.join(", ")));
+        // Queued even on the main thread, so that the caller reports its failure before a new start.
+        if (auto *app = QCoreApplication::instance()) {
+            runOnThread([policy, onInstalled] { fetchGeoFiles(policy, onInstalled); }, app);
+        }
         return true;
     }
 }

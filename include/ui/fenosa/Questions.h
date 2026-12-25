@@ -22,7 +22,6 @@ namespace Fenosa {
         Questions(QWidget *window, Exit exit);
 
         void geoAssetMissingCategory(const QString &contextName, const QString &needed, const QString &whichFile) override;
-        void confirmGeoAssetDownload(const QString &contextName, std::function<void(bool download)> answered) override;
         void geoAssetDownloadFinished(const QString &error) override;
         void killSwitchProblem() override;
         void killSwitchProblemResolved() override;

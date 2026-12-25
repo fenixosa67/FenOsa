@@ -105,10 +105,6 @@
         <translation>обязательная категория</translation>
     </message>
     <message>
-        <source>Downloaded Xray geo asset files.</source>
-        <translation>Загружены гео-файлы Xray.</translation>
-    </message>
-    <message>
         <source>[Kill switch] Not starting %1: the kill switch is not active.</source>
         <translation>[Kill switch] %1 не запускается: kill switch не активен.</translation>
     </message>
@@ -269,12 +265,8 @@
         <translation>Конфигурации Xray «%1» нужен «%2», но в установленном %3 его нет.</translation>
     </message>
     <message>
-        <source>The Xray config &quot;%1&quot; needs geo assets that are not installed: %2. Connect to it from the window to download them.</source>
-        <translation>Конфигурации Xray «%1» нужны неустановленные geo-файлы: %2. Подключитесь к нему из окна программы, чтобы загрузить их.</translation>
-    </message>
-    <message>
-        <source>Geo asset files are already being downloaded.</source>
-        <translation>Файлы геоданных уже загружаются.</translation>
+        <source>The Xray config &quot;%1&quot; needs geo assets that are not installed: %2. Downloading them.</source>
+        <translation>Конфигурации Xray «%1» нужны файлы, которых нет на компьютере: %2. Загружаем их.</translation>
     </message>
     <message>
         <source>[Auto selector] %1 working profiles found; starting now while the remaining %2 are still being measured.</source>

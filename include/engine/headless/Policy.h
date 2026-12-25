@@ -24,7 +24,6 @@ namespace Headless {
 
         // ---- Files of the Xray core ----
         void geoAssetMissingCategory(const QString &contextName, const QString &needed, const QString &whichFile) override;
-        void confirmGeoAssetDownload(const QString &contextName, Answer answered) override;
         void geoAssetDownloadFinished(const QString &error) override;
 
         // ---- Kill switch ----
