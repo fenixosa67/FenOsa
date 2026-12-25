@@ -150,11 +150,15 @@ class ProviderHandler(http.server.BaseHTTPRequestHandler):
     def release(self):
         """Answers as GitHub does about the latest release. The app is built with this address: see fenoReleases in build.gradle.kts."""
         names = ["Feno-android.apk"] + [f"Feno-android-{kind}.apk" for kind in ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")]
-        name = self.path.rsplit("/", 1)[-1]
-        if self.path == "/latest" and self.server.release:
-            answer = json.dumps({"tag_name": "v" + self.server.release, "assets": [
-                {"name": n, "browser_download_url": f"http://127.0.0.1:{self.server.server_port}/files/{n}"} for n in names + ["SHA256SUMS"]]}).encode()
-        elif name == "SHA256SUMS":
+        folder, name = self.path.rsplit("/", 1)
+        if self.path == "/latest/download/SHA256SUMS" and self.server.release:
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/download/v{self.server.release}/SHA256SUMS")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        if folder != f"/download/v{self.server.release}":
+            return self.send_error(404)
+        if name == "SHA256SUMS":
             with open(self.server.package, "rb") as file:
                 digest = hashlib.sha256(file.read()).hexdigest()
             answer = "".join(f"{digest}  {n}\n" for n in names).encode()
@@ -988,7 +992,7 @@ def main():
     options = argparse.ArgumentParser()
     options.add_argument("--apk", required=True)
     options.add_argument("--probes", required=True)
-    options.add_argument("--old", help="the same package with an older version, built with -PfenoReleases=http://127.0.0.1:8000/latest, for the check of the update")
+    options.add_argument("--old", help="the same package with an older version, built with -PfenoReleases=http://127.0.0.1:8000, for the check of the update")
     options.add_argument("--sing-box")
     options.add_argument("--xray")
     options.add_argument("--host", default="10.0.2.2", help="the address of this computer for the phone; this one is right for an emulator")

@@ -14,6 +14,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QVersionNumber>
 #include <QtEndian>
 
 #include <shlobj.h>
@@ -324,6 +325,16 @@ namespace Sys::CoreGrant {
 
     bool leavesNoTrace(const Place &place) {
         return !isRegistered(place.task) && !isThere(place.folder);
+    }
+
+    bool canRenew(const Place &place) {
+        // The first version whose core knows how, see core/internal/renewal.
+        const QVersionNumber first(1, 1, 1);
+        if (place.folder.isEmpty() || !isRegistered(place.task)) return false;
+        const auto record = readRecord(place);
+        if (!record || record->value(QStringLiteral("core")).toString().compare(place.core, Qt::CaseInsensitive) != 0) return false;
+        if (QVersionNumber::fromString(record->value(QStringLiteral("version")).toString()) < first) return false;
+        return isThere(inFolder(QDir::toNativeSeparators(QFileInfo(place.core).absolutePath()), QStringLiteral("FenoCore.signed")));
     }
 
     CoreElevation::HelperExit give(const Place &place, const QString &crashFolder) {

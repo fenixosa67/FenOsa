@@ -20,6 +20,7 @@ type Mode string
 const (
 	ModeCore  Mode = "core"
 	ModeGuard Mode = "guard"
+	ModeRenew Mode = "renew" // replaces the elevated copy itself after an update
 )
 
 // Attached is what the elevated copy got from its stub.

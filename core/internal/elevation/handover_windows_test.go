@@ -134,7 +134,7 @@ func TestHandOver(t *testing.T) {
 		echoed <- string(answer)
 	}()
 
-	for _, mode := range []Mode{ModeGuard, ModeCore} {
+	for _, mode := range []Mode{ModeGuard, ModeRenew, ModeCore} {
 		t.Run(string(mode), func(t *testing.T) {
 			cmd, stdout, stderr := stubCommand(t, encodeGrant(t, strings.ToUpper(self(t)), self(t)), mode, socket)
 			cmd.Stdin = strings.NewReader("input\n")

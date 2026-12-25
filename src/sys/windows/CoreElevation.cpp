@@ -13,6 +13,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QPointer>
+#include <QProcess>
 #include <QStringList>
 
 #include <algorithm>
@@ -111,6 +112,26 @@ namespace Sys::CoreElevation {
 
     bool CanGrant() {
         return Account::canBeElevated() && !Windows_IsInAdmin();
+    }
+
+    void Renew() {
+        if (CurrentStatus() != Status::Stale || !CanGrant()) return;
+        const CoreGrant::Place place = ownPlace();
+        if (!CoreGrant::canRenew(place)) return;
+        constexpr int limitMs = 30000;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert(QString::fromLatin1(kTaskEnv), u'\\' + place.task);
+        // The new core runs the task; that starts the old copy, which has the rights.
+        QProcess core;
+        core.setProcessEnvironment(environment);
+        core.setProcessChannelMode(QProcess::MergedChannels);
+        core.start(place.core, {QStringLiteral("--renew")});
+        if (!core.waitForFinished(limitMs)) {
+            core.kill();
+            core.waitForFinished(1000);
+        }
+        LOG_INFO(QStringLiteral("rights for the new core: ") + QString::fromUtf8(core.readAll()).trimmed());
+        Invalidate();
     }
 
     void ApplyEnvironment(QProcessEnvironment &env) {

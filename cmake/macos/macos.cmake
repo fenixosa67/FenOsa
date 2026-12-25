@@ -7,6 +7,6 @@ find_library(APPKIT_FRAMEWORK AppKit)
 find_library(COREFOUNDATION_FRAMEWORK CoreFoundation)
 find_library(CORESERVICES_FRAMEWORK CoreServices)
 find_library(APPLICATIONSERVICES_FRAMEWORK ApplicationServices)
-set(PLATFORM_SOURCES include/sys/macos/MacOS.h src/sys/macos/MacOS.cpp src/sys/macos/AutoRun.cpp src/sys/macos/UrlScheme.cpp src/sys/macos/SystemProxy.cpp src/sys/macos/WindowTitle.mm src/sys/macos/ProgramIcon.mm src/sys/macos/Accessibility.mm
+set(PLATFORM_SOURCES include/sys/macos/MacOS.h src/sys/macos/Administrator.cpp src/sys/macos/AutoRun.cpp src/sys/macos/UrlScheme.cpp src/sys/macos/SystemProxy.cpp src/sys/macos/WindowTitle.mm src/sys/macos/ProgramIcon.mm src/sys/macos/Accessibility.mm
         src/sys/unix/HostPresence.cpp)
 set(PLATFORM_LIBRARIES ${SECURITY_FRAMEWORK} ${APPKIT_FRAMEWORK} ${COREFOUNDATION_FRAMEWORK} ${CORESERVICES_FRAMEWORK} ${APPLICATIONSERVICES_FRAMEWORK})

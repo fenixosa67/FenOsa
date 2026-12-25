@@ -52,6 +52,7 @@ namespace Fenosa {
         void tell(const QString &kind, const QString &title, const QString &body) const;
         void offerRestartAsAdministrator(const QString &why);
         void grantRights();
+        void rightsGiven();
         void openSignIn(SignIn *dialog);
 
         QWidget *m_window;
@@ -60,5 +61,8 @@ namespace Fenosa {
         QPointer<Question> m_killSwitch;
         int m_killSwitchKind = 0;
         QPointer<SignIn> m_signIn;
+#ifdef Q_OS_MACOS
+        bool m_isAskingMacOS = false; // for the password
+#endif
     };
 } // namespace Fenosa

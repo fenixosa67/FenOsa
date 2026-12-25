@@ -11,6 +11,7 @@ namespace Headless::Preflight {
         Ability administratorRights(const QString &fix) {
             using Grant = Sys::CoreElevation::Status;
             if (Core::IsPrivileged().value_or(false)) return {Ability::State::Present, QStringLiteral("Feno runs elevated"), {}};
+            Sys::CoreElevation::Renew();
             const auto grant = Sys::CoreElevation::CurrentStatus();
             if (grant == Grant::Granted) {
                 return {Ability::State::Present, QStringLiteral("the core runs elevated through its scheduled task"), {}};

@@ -26,9 +26,12 @@ namespace Fenosa {
         void open(Page page);
         Page page() const { return m_page; }
         Home *home() const { return m_home; }
+        // While it runs, the button for updates says so and waits.
+        void showUpdateCheck(bool isRunning);
 
     signals:
         void pageChanged(int page);
+        void updateAsked();
 
     protected:
 #ifdef Q_OS_MACOS
@@ -48,6 +51,7 @@ namespace Fenosa {
         QStackedWidget *m_pages;
         QButtonGroup *m_nav;
         QList<NavButton *> m_buttons;
+        NavButton *m_update;
         QWidget *m_themeRow;
         GlyphButton *m_compactTheme;
         Segments *m_scheme;

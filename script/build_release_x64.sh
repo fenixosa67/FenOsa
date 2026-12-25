@@ -46,6 +46,7 @@ export DEST="$PWD/deployment/Feno"
 if [[ "$target" == windows-amd64 ]]; then
     mkdir -p "$DEST"
     cp build/Feno.exe build/core/FenoCore.exe build/core/libcronet.dll "$DEST/"
+    bash script/sign_core.sh "$DEST/FenoCore.signed" "$INPUT_VERSION" "$target" "$DEST/FenoCore.exe" "$DEST/libcronet.dll"
     bash script/fetch_rulesets.sh "$DEST/rule-sets" build/srslist.h
     cp LICENSE "$DEST/LICENSE.txt"
     cp NOTICE.md "$DEST/"
@@ -58,6 +59,7 @@ else
     cp NOTICE.md "$DEST/"
     printf '[Paths]\nPlugins=usr/plugins\n' > "$DEST/qt.conf"
     test -x "$DEST/FenoCore"
+    bash script/sign_core.sh "$DEST/FenoCore.signed" "$INPUT_VERSION" "$target" "$DEST/FenoCore"
     test "$("$DEST/Feno" --headless --version)" = "Feno $INPUT_VERSION"
     cd deployment
     zip -qr "../Feno-$target.zip" Feno

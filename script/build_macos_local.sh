@@ -102,9 +102,13 @@ if [ "$CPU" = x86_64 ] && nm -m "$APP/Contents/MacOS/FenoCore" | grep "(undefine
 fi
 
 echo "4/4 signing for this Mac"
-# Last: changing any file after this breaks the signature.
 codesign --force --deep --sign - "$APP"
-codesign --verify --deep "$APP"
+# The list names the core as it is now. It is one more file in the program, so the program is signed again, but not the core.
+bash script/sign_core.sh "$APP/Contents/Resources/FenoCore.signed" "${INPUT_VERSION:-$(cat cmake/version.txt)}" "darwin-$GOARCH" \
+    "$APP/Contents/MacOS/FenoCore"
+# Last: changing any file after this breaks the signature.
+codesign --force --sign - "$APP"
+codesign --verify --deep --strict "$APP"
 rm -rf "$OUT/Feno.app"
 mv "$APP" "$OUT/Feno.app"
 echo "Ready: $OUT/Feno.app"

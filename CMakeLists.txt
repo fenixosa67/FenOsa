@@ -421,6 +421,8 @@ set(PROJECT_SOURCES
         src/ui/fenosa/Tray.cpp
         include/ui/fenosa/Window.h
         src/ui/fenosa/Window.cpp
+        include/ui/fenosa/Release.h
+        include/ui/fenosa/Updates.h
         src/ui/fenosa/Updates.cpp
         res/fenosa.qrc
 

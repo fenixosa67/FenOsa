@@ -10,6 +10,10 @@
 // The core's program file and its rights. Tun Mode and the kill switch need a core with administrator rights.
 namespace Core {
     QString ProgramPath();
+#ifdef Q_OS_UNIX
+    // Whether the file of the core itself has the rights: it belongs to root and runs as root whoever starts it.
+    bool HasRightsOfItsOwn();
+#endif
 
     // The rest is for the main thread. Before the core has told its rights, nothing is known.
     std::optional<API::PrivilegeInfo> Rights();

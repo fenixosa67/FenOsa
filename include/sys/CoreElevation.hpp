@@ -15,7 +15,7 @@ namespace Sys::CoreElevation {
     enum class Status {
         Unsupported, // not Windows
         NotGranted,
-        Stale, // granted for a core that an update has replaced: the user has to agree again
+        Stale, // granted for a core that an update has replaced: Renew() helps, or the user has to agree again
         Granted,
     };
 
@@ -28,6 +28,10 @@ namespace Sys::CoreElevation {
     void Invalidate();
     // The user is an administrator and FenOsa runs without those rights. Anyone else would grant them to another account.
     bool CanGrant();
+
+    // After an update: the protected copy of the core replaces itself by the new one, without a question. It takes only what is signed
+    // like a release. Waits for it, a few seconds at most as a rule; does nothing when there is nothing to renew.
+    void Renew();
 
     // Names the task if there is a need and a valid grant; a name that was already there never stays.
     void ApplyEnvironment(QProcessEnvironment &env);
@@ -71,6 +75,7 @@ namespace Sys::CoreElevation {
     inline Status CurrentStatus() { return Status::Unsupported; }
     inline void Invalidate() {}
     inline bool CanGrant() { return false; }
+    inline void Renew() {}
     inline void ApplyEnvironment(QProcessEnvironment &env) { env.remove(QLatin1String(kTaskEnv)); }
     inline void NoteCoreReport(bool, bool) {}
     inline bool GrantIneffective() { return false; }

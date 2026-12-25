@@ -117,14 +117,17 @@ namespace Fenosa {
         namespace Elevation = Sys::CoreElevation;
         const auto &settings = Configs::dataManager->settingsRepo;
         // Always asked here: other threads read the answer it remembers.
+        Elevation::Renew();
         const auto status = Elevation::CurrentStatus();
         const bool administrator = Windows_IsInAdmin();
         if (settings->windows_set_admin && !administrator && !settings->disable_run_admin) {
             // Saved first: if the user refuses, the next start does not ask again.
             settings->windows_set_admin = false;
             settings->Save();
-            // One permission for the core is enough. It was already given and did not help: then the whole program.
-            if (status == Elevation::Status::Granted || !Elevation::CanGrant()) return startAsAdministrator(channel, inbox, commandLine);
+            // One permission for the core is enough, and then no start asks anything. If it has no effect, the window says so when
+            // somebody connects.
+            if (status == Elevation::Status::Granted) return false;
+            if (!Elevation::CanGrant()) return startAsAdministrator(channel, inbox, commandLine);
             const int code = Elevation::Grant();
             const QString result = "Rights for the core: " + Elevation::ResultText(code);
             if (code == Elevation::HelperOk || code == -1) LOG_INFO(result);

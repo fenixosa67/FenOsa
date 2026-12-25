@@ -13,6 +13,7 @@ namespace Fenosa {
     class Questions;
     class Shell;
     class Tray;
+    class Updates;
 
     // The window of the program, the only one. It lives as long as the program does and is hidden rather than closed.
     class Window final : public QMainWindow {
@@ -52,6 +53,7 @@ namespace Fenosa {
         Questions *m_questions;
         Import *m_import;
         Tray *m_tray;
+        Updates *m_updates;
         QElapsedTimer m_sinceActive; // since the window stopped being the active one
     };
 } // namespace Fenosa

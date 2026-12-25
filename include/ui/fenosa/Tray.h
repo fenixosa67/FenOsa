@@ -25,6 +25,7 @@ namespace Fenosa {
     signals:
         void clicked();
         void showAsked();
+        void updateAsked();
         void exitAsked();
 
     private:

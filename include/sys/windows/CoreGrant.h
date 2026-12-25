@@ -21,6 +21,8 @@ namespace Sys::CoreGrant {
 
     CoreElevation::Status look(const Place &place);
     bool leavesNoTrace(const Place &place);
+    // Whether the protected copy is new enough to replace itself, and the core next to FenOsa comes with the list that it wants to see.
+    bool canRenew(const Place &place);
 
     // Both need administrator rights. With a crash folder, Windows is asked to save memory dumps there.
     CoreElevation::HelperExit give(const Place &place, const QString &crashFolder);

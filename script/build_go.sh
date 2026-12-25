@@ -69,7 +69,9 @@ if [[ "$GOOS" == "darwin" ]]; then
     cmp -s "$header" "$CRONET_LIB_INCLUDE/${header##*/}" || { echo "cronet-go binding and $CRONET_LIB differ in ${header##*/}" >&2; exit 1; }
   done
 fi
+# The core passes its rights on only to a version that is not older than its own, see internal/renewal.
+VERSION_FENO="${INPUT_VERSION:-$(head -n 1 ../cmake/version.txt | tr -d '\r')}"
 VERSION_SINGBOX=$(go list -m -f '{{.Version}}' github.com/sagernet/sing-box)
 # tlsdemote256ecc=0: Go 1.27.5 moved the default TLS key share from X25519 to P-384; keep the ClientHello unchanged
-$GOCMD build -v -o "$DEST/$CORE_NAME" -trimpath -ldflags "-w -s -X 'github.com/sagernet/sing-box/constant.Version=${VERSION_SINGBOX}' -X 'runtime.godebugDefault=multipathtcp=0,tlsdemote256ecc=0' -checklinkname=0" -tags "$TAGS"
+$GOCMD build -v -o "$DEST/$CORE_NAME" -trimpath -ldflags "-w -s -X 'github.com/sagernet/sing-box/constant.Version=${VERSION_SINGBOX}' -X 'FenOsaCore/internal/renewal.Version=${VERSION_FENO#v}' -X 'runtime.godebugDefault=multipathtcp=0,tlsdemote256ecc=0' -checklinkname=0" -tags "$TAGS"
 popd

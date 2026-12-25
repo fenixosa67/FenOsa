@@ -23,7 +23,7 @@
 #include "include/ui/fenosa/Quit.h"
 #include "include/ui/fenosa/Shell.h"
 #include "include/ui/fenosa/Tray.h"
-#include "include/ui/fenosa/Release.h"
+#include "include/ui/fenosa/Updates.h"
 
 #ifdef Q_OS_WIN
 #include "3rdparty/WinCommander.hpp"
@@ -35,6 +35,8 @@
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QMenu>
+#include <QMenuBar>
 #include <QDir>
 #include <QMimeData>
 #include <QProcess>
@@ -82,6 +84,23 @@ namespace Fenosa {
         connect(m_tray, &Tray::exitAsked, quit, &QAction::trigger);
         connect(new QuitKey(this), &QuitKey::pressed, quit, &QAction::trigger);
 
+        m_updates = new Updates(this, [this] {
+            leave(Engine::ExitReason::None, false);
+            return Engine::host()->exitController()->exitInProgress();
+        });
+        connect(m_updates, &Updates::busyChanged, m_shell, &Shell::showUpdateCheck);
+        connect(m_shell, &Shell::updateAsked, m_updates, &Updates::lookNow);
+        connect(m_tray, &Tray::updateAsked, m_updates, &Updates::lookNow);
+#ifdef Q_OS_MACOS
+        // Both land in the menu with the name of the program, where Mac users look for them.
+        auto *update = new QAction(tr("Проверить обновления…"), this);
+        update->setMenuRole(QAction::ApplicationSpecificRole);
+        connect(update, &QAction::triggered, m_updates, &Updates::lookNow);
+        auto *menu = menuBar()->addMenu(QStringLiteral("Feno"));
+        menu->addAction(update);
+        menu->addAction(quit);
+#endif
+
         restoreSize();
         listen();
     }
@@ -103,10 +122,6 @@ namespace Fenosa {
         else if (!m_tray->isShown()) showMinimized();
         DesktopShortcut::repair();
         if (isVisible() && !isMinimized()) QTimer::singleShot(700, this, &Window::offerShortcut);
-        watchReleases(this, [this] {
-            leave(Engine::ExitReason::None, false);
-            return Engine::host()->exitController()->exitInProgress();
-        });
     }
 
     void Window::offerShortcut() {

@@ -86,6 +86,12 @@ namespace Fenosa {
             rail->addWidget(button);
         }
         rail->addStretch(1);
+        m_update = new NavButton(Glyph::Update, tr("Проверить обновления"), m_rail);
+        m_update->setObjectName("update");
+        m_update->setCheckable(false);
+        rail->addWidget(m_update);
+        rail->addSpacing(4);
+        connect(m_update, &QAbstractButton::clicked, this, &Shell::updateAsked);
         m_scheme = new Segments({{Glyph::Screen, tr("Как в системе"), tr("Тема как в системе")}, {Glyph::Sun, tr("Светлая"), tr("Светлая тема (по умолчанию)")}, {Glyph::Moon, tr("Тёмная"), tr("Тёмная тема")}},
                                 tr("Тема"), true, m_rail);
         m_themeRow = new QWidget(m_rail);
@@ -177,11 +183,18 @@ namespace Fenosa {
         emit pageChanged(page);
     }
 
+    void Shell::showUpdateCheck(bool isRunning) {
+        m_update->setEnabled(!isRunning);
+        m_update->setText(isRunning ? tr("Проверяем…") : tr("Проверить обновления"));
+        m_update->update();
+    }
+
     void Shell::fold() {
         const bool folded = width() < foldBelow;
         static_cast<Rail *>(m_rail)->folded = folded;
         m_rail->setFixedWidth(folded ? 73 : 228);
         for (auto *button : m_buttons) button->setCompact(folded);
+        m_update->setCompact(folded);
         m_themeRow->setVisible(!folded);
         m_compactTheme->setVisible(folded);
         m_rail->update();

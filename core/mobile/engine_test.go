@@ -421,6 +421,32 @@ func TestDownload(t *testing.T) {
 	}
 }
 
+func TestLatest(t *testing.T) {
+	release := "/download/v1.2.3/SHA256SUMS"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/latest/download/SHA256SUMS":
+			http.Redirect(w, r, release, http.StatusFound)
+		case "/download/v1.2.3/SHA256SUMS": // GitHub sends on to where it keeps the files
+			http.Redirect(w, r, "/kept/download/v9.9.9/SHA256SUMS", http.StatusFound)
+		case "/kept/download/v9.9.9/SHA256SUMS", "/login":
+			_, _ = io.WriteString(w, "sums")
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	if text, err := NewEngine(nil).Latest(server.URL, false); err != nil || text != "v1.2.3\nsums" {
+		t.Errorf("%q, %v", text, err)
+	}
+	for _, elsewhere := range []string{"/login", "/download/v1/2/SHA256SUMS", "/nothing"} {
+		release = elsewhere
+		if text, err := NewEngine(nil).Latest(server.URL, false); err == nil {
+			t.Errorf("%s: %q", elsewhere, text)
+		}
+	}
+}
+
 // Where the provider cannot be reached directly, the running connection helps.
 func TestFetchThroughServer(t *testing.T) {
 	if err := Setup(t.TempDir()); err != nil {
@@ -428,14 +454,14 @@ func TestFetchThroughServer(t *testing.T) {
 	}
 	vpn := newVPNServer(t)
 	engine := NewEngine(nil)
-	if _, err := engine.Get("http://unknown.invalid/", false); err == nil {
+	if _, err := engine.Latest("http://unknown.invalid", false); err == nil {
 		t.Error("an unknown host answered without a connection")
 	}
 	if err := engine.Start(string(mustJSON(request{Server: socksServer(vpn.port), Port: freePort(t)}))); err != nil {
 		t.Fatal(err)
 	}
 	defer engine.Stop()
-	if _, err := engine.Get("http://unknown.invalid/", false); err == nil || !strings.Contains(err.Error(), "204") || !vpn.saw("unknown.invalid") {
+	if _, err := engine.Latest("http://unknown.invalid", false); err == nil || !strings.Contains(err.Error(), "204") || !vpn.saw("unknown.invalid") {
 		t.Errorf("%v, %v", err, vpn.seen)
 	}
 }

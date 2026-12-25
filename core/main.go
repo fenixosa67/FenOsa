@@ -14,6 +14,7 @@ import (
 	"FenOsaCore/internal/elevation"
 	"FenOsaCore/internal/guard"
 	"FenOsaCore/internal/parentcheck"
+	"FenOsaCore/internal/renewal"
 	"FenOsaCore/internal/sysdns"
 
 	C "github.com/sagernet/sing-box/constant"
@@ -26,6 +27,7 @@ var commands = map[string]func(arguments []string){
 	"--attach":      func(arguments []string) { elevation.RunAttach(arguments, runAttached) },
 	"--guard":       func([]string) { runGuard() },
 	"--check":       func([]string) { check() },
+	"--renew":       renew,
 	"--restore-dns": func([]string) { restoreDNS() },
 	"--version":     func([]string) { printVersions() },
 }
@@ -62,7 +64,30 @@ func runAttached(attached elevation.Attached) {
 		guard.PermitExecutable(attached.Core)
 		guard.Run(attached.Window, attached.Stub)
 	}
+	if attached.Mode == elevation.ModeRenew {
+		reportRenewal(renewal.Replace(attached.Core))
+		return
+	}
 	runCore(&attached)
+}
+
+// renew hands administrator rights on to the core of a new version. On Windows this is the new core, and the copy that
+// has the rights replaces itself. Elsewhere this is the old one, and it is told where the new files are.
+func renew(arguments []string) {
+	parentcheck.Require()
+	if elevation.Requested() {
+		elevation.RunStub(elevation.ModeRenew)
+		os.Exit(1)
+	}
+	reportRenewal(renewal.Adopt(arguments))
+}
+
+func reportRenewal(err error) {
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "renew: %v\n", err)
+		os.Exit(1)
+	}
+	fmt.Println("The new core has the rights of the old one.")
 }
 
 // check prints what this program may do on this computer.

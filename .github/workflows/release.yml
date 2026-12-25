@@ -46,6 +46,17 @@ jobs:
         with:
           go-version: '1.27.5'
           cache-dependency-path: core/go.sum
+      # The key of the releases. With the list that it signs an installed Feno knows the core of an update, see script/sign_core.sh.
+      - name: Key of the releases
+        env:
+          KEY: ${{ secrets.FENO_ANDROID_KEY }}
+        run: |
+          if [[ -n "$KEY" ]]; then
+            openssl base64 -d -A <<< "$(tr -d '\r\n' <<< "$KEY")" > "$RUNNER_TEMP/feno.p12"
+            echo "FENO_KEY_FILE=${RUNNER_TEMP//\\//}/feno.p12" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "The key of the releases is missing" >&2; exit 1
+          fi
       # The Intel build brings its own Qt and protoc, see script/build_macos_local.sh.
       - name: Qt for Apple Silicon
         if: matrix.target == 'macos-arm64'
@@ -57,6 +68,7 @@ jobs:
         if: runner.os == 'macOS'
         env:
           TARGET: ${{ matrix.target }}
+          FENO_KEY_PASSWORD: ${{ secrets.FENO_ANDROID_KEY_PASSWORD }}
         run: |
           if [[ "$TARGET" == macos-arm64 ]]; then
             for tool in cmake ninja protobuf; do brew list "$tool" >/dev/null 2>&1 || brew install "$tool"; done
@@ -90,7 +102,11 @@ jobs:
         if: runner.os != 'macOS'
         env:
           TARGET: ${{ matrix.target }}
+          FENO_KEY_PASSWORD: ${{ secrets.FENO_ANDROID_KEY_PASSWORD }}
         run: bash script/build_release_x64.sh "$TARGET"
+      - name: Forget the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/feno.p12"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Feno-${{ matrix.target }}

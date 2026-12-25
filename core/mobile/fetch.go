@@ -267,13 +267,27 @@ type ProgressListener interface {
 	Progress(done, total int64) bool
 }
 
-// Get returns a small text, for instance the description of the latest release.
-func (e *Engine) Get(address string, mozilla bool) (string, error) {
-	return anyWay(e, func(dial dialFunc) (string, error) { return get(address, mozilla, dial) })
+// Latest returns the tag of the latest release, and after a line break its SHA256SUMS. GitHub answers a request for a file of the latest
+// release with the address of that release, which has the tag. Its API would say more, but it counts requests: behind one address of a VPN or
+// of a mobile network others have used them up.
+func (e *Engine) Latest(releases string, mozilla bool) (string, error) {
+	return anyWay(e, func(dial dialFunc) (string, error) { return latest(releases, mozilla, dial) })
 }
 
-func get(address string, mozilla bool, dial dialFunc) (string, error) {
-	response, err := client(30*time.Second, mozilla, dial).Get(address)
+func latest(releases string, mozilla bool, dial dialFunc) (string, error) {
+	const file = "SHA256SUMS"
+	tag := ""
+	web := client(30*time.Second, mozilla, dial)
+	web.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if len(via) > 8 {
+			return errors.New("слишком много переадресаций")
+		}
+		if rest, found := strings.CutPrefix(next.URL.String(), releases+"/download/"); found && tag == "" {
+			tag, _ = strings.CutSuffix(rest, "/"+file)
+		}
+		return nil
+	}
+	response, err := web.Get(releases + "/latest/download/" + file)
 	if err != nil {
 		return "", err
 	}
@@ -281,8 +295,11 @@ func get(address string, mozilla bool, dial dialFunc) (string, error) {
 	if response.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("ошибка %d", response.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(response.Body, 4<<20))
-	return string(body), err
+	if tag == "" || strings.ContainsAny(tag, "/\n") {
+		return "", errors.New("нет выпуска")
+	}
+	body, err := io.ReadAll(io.LimitReader(response.Body, 64<<10))
+	return tag + "\n" + string(body), err
 }
 
 // Download saves a file only if its SHA-256 is the expected one.

@@ -14,14 +14,14 @@
 #include "include/sys/KillSwitch.hpp"
 #include "include/ui/fenosa/SignIn.h"
 
-#include <QFile>
 #include <QTimer>
+
+#include <utility>
 
 #if defined(Q_OS_WIN)
 #include "include/sys/CoreElevation.hpp"
 #elif defined(Q_OS_MACOS)
 #include "include/sys/macos/MacOS.h"
-#include <sys/stat.h>
 #else
 #include "include/sys/linux/LinuxCap.h"
 #endif
@@ -209,12 +209,11 @@ namespace Fenosa {
         }
         why += tr(" Их нужно дать один раз, Windows спросит подтверждение. Сама Feno останется без них.");
 #elif defined(Q_OS_MACOS)
-        struct stat core{};
-        if (::stat(QFile::encodeName(Core::ProgramPath()).constData(), &core) == 0 && (core.st_mode & S_ISUID) != 0) {
+        if (Core::HasRightsOfItsOwn()) {
             restartCore();
             return true;
         }
-        why += tr(" Их нужно дать один раз: откроется терминал, который спросит пароль.");
+        why += tr(" Их нужно дать один раз: macOS спросит пароль от вашего Мака. Feno его не видит.");
 #else
         if (!Linux_HavePkexec()) {
             tell(QStringLiteral("rights"), tr("Нужны права администратора"), tr("Установите pkexec: Feno просит права через него."));
@@ -240,7 +239,7 @@ namespace Fenosa {
             const auto line = QStringLiteral("rights for the core: ") + result;
             if (code == Sys::CoreElevation::HelperOk) {
                 LOG_INFO(line);
-                restartCore();
+                rightsGiven();
             } else if (code == -1) { // the user said no to Windows
                 LOG_INFO(line);
             } else {
@@ -249,14 +248,27 @@ namespace Fenosa {
             }
         });
 #elif defined(Q_OS_MACOS)
-        const auto command = QStringLiteral("sudo chown root:wheel '%1' && sudo chmod u+s '%1'").arg(Core::ProgramPath());
-        if (const int code = Mac_Run_Command(command); code != 0) {
-            LogForUser(tr("Не удалось дать права ядру: код %1").arg(code));
-            return;
-        }
-        tell(QStringLiteral("rights"), tr("Введите пароль в терминале"), tr("После этого подключитесь ещё раз."));
+        // The first answer decides: a second window with the password would only confuse.
+        if (std::exchange(m_isAskingMacOS, true)) return;
+        runOnNewThread([self = QPointer(this)] {
+            const auto core = Core::ProgramPath();
+            // The order matters: a change of the owner takes the second right away.
+            const int code = Mac_RunAsAdministrator(tr("Feno просит права администратора для своего ядра. Они нужны, чтобы направить через VPN весь компьютер."),
+                                                    {{QStringLiteral("/usr/sbin/chown"), QStringLiteral("root:wheel"), core},
+                                                     {QStringLiteral("/bin/chmod"), QStringLiteral("u+s"), core}});
+            const bool isGiven = code == 0 && Core::HasRightsOfItsOwn();
+            runOnUiThread([self, code, isGiven] {
+                if (self == nullptr) return;
+                self->m_isAskingMacOS = false;
+                if (isGiven) return self->rightsGiven();
+                if (code == Mac_AdministratorDeclined) return;
+                LogForUser(tr("Не удалось дать права ядру: код %1").arg(code));
+                self->tell(QStringLiteral("rights"), tr("Не удалось дать права"),
+                     tr("macOS не разрешила изменить ядро Feno. Проверьте, что программа лежит в папке «Программы» и что у вашей учётной записи есть права администратора."));
+            });
+        });
 #else
-        runOnNewThread([] {
+        runOnNewThread([self = QPointer(this)] {
             const auto run = [](const QString &program, const QStringList &arguments) {
                 const int code = Linux_RunAsRoot(program, arguments);
                 if (code != 0) LogForUser(tr("Не удалось дать права ядру: %1 %2, код %3").arg(program, arguments.join(u' ')).arg(code));
@@ -264,9 +276,16 @@ namespace Fenosa {
             };
             // The order matters: a change of the owner takes the second right away.
             run(QStringLiteral("chown"), {QStringLiteral("root:root"), Core::ProgramPath()});
-            if (run(QStringLiteral("chmod"), {QStringLiteral("u+s"), Core::ProgramPath()})) restartCore();
+            if (run(QStringLiteral("chmod"), {QStringLiteral("u+s"), Core::ProgramPath()})) runOnUiThread([self] {
+                if (self != nullptr) self->rightsGiven();
+            });
         });
 #endif
+    }
+
+    void Questions::rightsGiven() {
+        restartCore();
+        tell(QStringLiteral("rights"), tr("Права выданы"), tr("Теперь подключитесь ещё раз."));
     }
 
     void Questions::systemProxyNeedsMixedInbound() {

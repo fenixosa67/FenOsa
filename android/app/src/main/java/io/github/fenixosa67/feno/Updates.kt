@@ -13,7 +13,6 @@ import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.TextView
 import io.github.fenixosa67.feno.core.mobile.ProgressListener
-import org.json.JSONObject
 import java.io.File
 
 /**
@@ -53,14 +52,13 @@ object Updates {
     }
 
     private fun find(): Found? {
-        val release = JSONObject(Core.engine.get(BuildConfig.RELEASES, Core.mozilla))
-        val version = release.getString("tag_name").removePrefix("v")
+        val lines = Core.engine.latest(BuildConfig.RELEASES, Core.mozilla).lines()
+        val tag = lines.first()
+        val version = tag.removePrefix("v")
         if (!isNewer(version)) return null
-        val files = release.objects("assets").associate { it.getString("name") to it.getString("browser_download_url") }
-        val name = listOf(fileName(), "Feno-android.apk").firstOrNull { it in files } ?: return null // a release for computers only
-        val sums = Core.engine.get(files.getValue("SHA256SUMS"), Core.mozilla)
-        val sha = sums.lines().map { it.trim().split(Regex("\\s+\\*?")) }.firstOrNull { it.size == 2 && it[1] == name }?.get(0) ?: return null
-        return Found(version, files.getValue(name), sha)
+        val sums = lines.drop(1).map { it.trim().split(Regex("\\s+\\*?")) }.filter { it.size == 2 }.associate { it[1] to it[0] }
+        val name = listOf(fileName(), "Feno-android.apk").firstOrNull { it in sums } ?: return null // a release for computers only
+        return Found(version, "${BuildConfig.RELEASES}/download/$tag/$name", sums.getValue(name))
     }
 
     private fun since(moment: Long): Long {

@@ -106,6 +106,7 @@ namespace Fenosa {
                                          "M5.8 5.8L7 7 M17 17L18.2 18.2 M18.2 5.8L17 7 M7 17L5.8 18.2", nullptr};
                 case Glyph::Moon: return {"M19.6 14.2A8 8 0 1 1 9.8 4.4A6.4 6.4 0 0 0 19.6 14.2Z", nullptr};
                 case Glyph::Screen: return {"M4 6.5A1.5 1.5 0 0 1 5.5 5H18.5A1.5 1.5 0 0 1 20 6.5V14.5A1.5 1.5 0 0 1 18.5 16H5.5A1.5 1.5 0 0 1 4 14.5Z M9 19.5H15 M12 16V19.5", nullptr};
+                case Glyph::Update: return {"M12 4.2V14.6 M7.6 10.3L12 14.7L16.4 10.3 M5 15.8V17.8A2 2 0 0 0 7 19.8H17A2 2 0 0 0 19 17.8V15.8", nullptr};
                 case Glyph::ArrowDown: return {"M12 5V18.5 M6.5 13L12 18.5L17.5 13", nullptr};
                 case Glyph::ArrowUp: return {"M12 19V5.5 M6.5 11L12 5.5L17.5 11", nullptr};
                 case Glyph::Lock: return {"M6 12.5A2 2 0 0 1 8 10.5H16A2 2 0 0 1 18 12.5V17.5A2 2 0 0 1 16 19.5H8A2 2 0 0 1 6 17.5Z M8.6 10.5V8A3.4 3.4 0 0 1 15.4 8V10.5", nullptr};

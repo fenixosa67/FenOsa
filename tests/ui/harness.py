@@ -4,7 +4,7 @@
 Nothing outside a temporary folder is touched: the program gets its own data folder, no real subscription, no Tun and no
 system proxy. Servers of the test subscriptions are small SOCKS5 proxies of this script on 127.0.0.1.
 """
-import http.server, json, os, select, shutil, socket, socketserver, sqlite3, struct, subprocess, sys, tempfile, threading, time
+import hashlib, http.server, json, os, select, shutil, socket, socketserver, sqlite3, struct, subprocess, sys, tempfile, threading, time
 
 
 class Fixtures:
@@ -16,6 +16,8 @@ class Fixtures:
         self.hits = {}  # path -> times of the requests
         self.user_agents = []
         self.headers = {}  # path -> names of the headers of each request
+        self.release, self.package = None, b""  # what stands for the latest release of GitHub: its version, and the file for every system
+        self.release_sum = None  # of the package; None: the right one
         self.proxied = {}  # port of the SOCKS5 server -> list of targets
         self._servers = []
         fixtures = self
@@ -41,6 +43,13 @@ class Fixtures:
                     body = (json.dumps(links, ensure_ascii=False) if whole else "\n".join(links)).encode()
                 elif path == "/generate_204":
                     code = 204
+                elif path == "/releases/latest/download/SHA256SUMS" and fixtures.release:
+                    code, headers = 302, {"Location": fixtures.url(f"/releases/download/v{fixtures.release}/SHA256SUMS")}
+                elif path == f"/releases/download/v{fixtures.release}/SHA256SUMS":
+                    digest = fixtures.release_sum or hashlib.sha256(fixtures.package).hexdigest()
+                    body = "".join(f"{digest}  Feno-{system}.zip\n" for system in ("windows-amd64", "macos-arm64", "macos-amd64", "linux-amd64")).encode()
+                elif path.startswith(f"/releases/download/v{fixtures.release}/"):
+                    body = fixtures.package
                 elif path == "/file":
                     body = b"\0" * (2 << 20)
                 else:

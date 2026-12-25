@@ -127,8 +127,11 @@ func (h *heir) become(r *request) error {
 	if err = os.Chdir(r.Folder); err != nil {
 		return fmt.Errorf("change to the working directory: %w", err)
 	}
-	if err = usertoken.OwnNewObjects(); err != nil {
-		log.Printf("elevated core: cannot make the user the default owner of new objects: %v", err)
+	// The files of a renewed copy stay with the administrators: their owner could write to them.
+	if r.Mode != ModeRenew {
+		if err = usertoken.OwnNewObjects(); err != nil {
+			log.Printf("elevated core: cannot make the user the default owner of new objects: %v", err)
+		}
 	}
 	parentcheck.Adopt(r.Window)
 	return nil

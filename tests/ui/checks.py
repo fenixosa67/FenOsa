@@ -91,9 +91,15 @@ YES = {"cls": "QPushButton", "name": "primary", "in": "Fenosa::Question"}
 
 
 def free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    """Free for TCP and for UDP: the core needs both, and Windows keeps whole ranges of UDP ports for itself."""
+    while True:
+        with socket.socket() as tcp, socket.socket(type=socket.SOCK_DGRAM) as udp:
+            tcp.bind(("127.0.0.1", 0))
+            try:
+                udp.bind(tcp.getsockname())
+            except OSError:
+                continue
+            return tcp.getsockname()[1]
 
 
 def names(app, limit=20):
@@ -833,6 +839,72 @@ def shortcut(t):
     app.click(**switch)
     app.until(lambda: os.path.exists(file), what="switched on, it is back")
     t.expect(leads(), "and leads to the program")
+
+
+@check
+def updates(t):
+    """The button for updates: nothing new, no answer, a new version, a damaged file; and what the program finds by itself."""
+    button = dict(cls="Fenosa::NavButton", name="update")
+    sums = "/releases/latest/download/SHA256SUMS"
+
+    def answers(title, *buttons):
+        app.wait(cls="Fenosa::Question")
+        t.expect(bool(app.find(cls="QLabel", text=title)), f"it says «{title}»: {[w['text'] for w in app.find(cls='QLabel', **{'in': 'Fenosa::Question'})]}")
+        for text in buttons:
+            t.expect(bool(app.find(cls="QPushButton", text=text)), f"and offers «{text}»")
+
+    def close(text="Понятно"):
+        app.click(cls="QPushButton", text=text)
+        app.gone(cls="Fenosa::Question")
+
+    app = t.start(t.data(), env={"FENOSA_RELEASES": t.fx.url("/releases")})
+    app.until(lambda: t.fx.times(sums) == 1, 20, "the program looks by itself")
+    time.sleep(1)
+    t.expect(not app.find(cls="Fenosa::Question"), "and keeps quiet when there is nothing to say")
+    app.click(**button)
+    answers("Не удалось проверить обновления")
+    shot(app, "updates-failed", cls="Fenosa::Question")
+    close()
+
+    version = subprocess.run([t.exe, "--headless", "--version"], capture_output=True, text=True).stdout.split()[-1]
+    t.fx.release = version
+    app.click(**button)
+    answers("У вас последняя версия")
+    t.expect(bool(app.find(cls="QLabel", has=f"Feno {version}")), "it names the version")
+    shot(app, "updates-latest", cls="Fenosa::Question")
+    close()
+
+    t.fx.release, t.fx.package, t.fx.release_sum = "99.0.0", b"not a program", "0" * 64
+    for _ in range(2):
+        app.click(**button)
+        answers("Доступна Feno 99.0.0", "Обновить", "Позже")
+        shot(app, "updates-found", cls="Fenosa::Question")
+        close("Позже")
+    app.click(**button)
+    answers("Доступна Feno 99.0.0")
+    app.click(cls="QPushButton", text="Обновить")
+    app.wait(cls="QLabel", text="Не удалось обновить Feno")
+    close()
+    app.until(lambda: not [name for name in os.listdir(os.path.dirname(t.exe)) if name.startswith(".fenosa-update-")], 5,
+              "a damaged file leaves nothing behind")
+    for number, (width, height) in enumerate(((1120, 780), (720, 640))):
+        app.send("resize", sel={"cls": "QMainWindow"}, w=width, h=height)
+        time.sleep(0.3)
+        t.expect(not [w for w in app.find(**button) if w["cut"]], f"the button fits at {width}x{height}")
+        shot(app, f"updates-button-{number}")
+    t.expect(stop(app) == 0, "exit code 0")
+
+    app = t.start(t.data(), env={"FENOSA_RELEASES": t.fx.url("/releases")})
+    app.wait(20, cls="Fenosa::Question")
+    answers("Доступна Feno 99.0.0", "Обновить", "Позже")
+    t.expect(stop(app) == 0, "exit code 0 with the question open")
+
+    app = App(t.exe, t.data(), ["-tray"], env={"FENOSA_RELEASES": t.fx.url("/releases")})
+    t.apps.append(app)
+    time.sleep(7)
+    t.expect(not app.find(cls="Fenosa::Question"), "started into the tray, it does not come up with a question")
+    app.send("action", name="trayUpdate")
+    answers("Доступна Feno 99.0.0", "Обновить", "Позже")
 
 
 @check

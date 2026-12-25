@@ -7,6 +7,9 @@
 
 #ifdef Q_OS_WIN
 #include "include/sys/windows/guihelper.h"
+#else
+#include <QFile>
+#include <sys/stat.h>
 #endif
 
 using namespace Qt::StringLiterals;
@@ -36,6 +39,13 @@ namespace Core {
 #endif
         return QDir::toNativeSeparators(QCoreApplication::applicationDirPath() + u'/' + name);
     }
+
+#ifdef Q_OS_UNIX
+    bool HasRightsOfItsOwn() {
+        struct stat core{};
+        return ::stat(QFile::encodeName(ProgramPath()).constData(), &core) == 0 && core.st_uid == 0 && (core.st_mode & S_ISUID) != 0;
+    }
+#endif
 
     std::optional<API::PrivilegeInfo> Rights() { return known; }
 

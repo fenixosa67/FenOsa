@@ -163,8 +163,11 @@ namespace Fenosa {
         drawGlyph(p, m_glyph, QRectF(x, height() / 2.0 - 10.5, 21, 21), ink, isChecked() ? 1.95 : 1.7);
         if (!m_compact) {
             p.setPen(ink);
-            p.setFont(Fenosa::font(isCheckable() ? 15 : 14, isChecked() ? QFont::DemiBold : QFont::Medium));
             const QRect label(44, 0, width() - 50, height());
+            int size = isCheckable() ? 15 : 14;
+            p.setFont(Fenosa::font(size, isChecked() ? QFont::DemiBold : QFont::Medium));
+            // Letters are not equally wide on all systems. A little smaller is better than cut off.
+            while (size > 12 && p.fontMetrics().horizontalAdvance(text()) > label.width()) p.setFont(Fenosa::font(--size, p.font().weight()));
             p.drawText(label, Qt::AlignVCenter | Qt::AlignLeft, p.fontMetrics().elidedText(text(), Qt::ElideRight, label.width()));
         }
         focusRing(p, this, rect(), 11);

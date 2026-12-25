@@ -22,18 +22,26 @@ class TestBase : public QObject {
 private slots:
     void officialUpdatesOnly() {
         const auto asset = u"Feno-linux-amd64.zip"_s;
-        QJsonObject file{{"name",asset},{"size",100},{"digest",u"sha256:"_s + QString(64, u'a')},
-            {"browser_download_url",u"https://github.com/fenixosa67/FenOsa/releases/download/v0.10.0/"_s + asset}};
-        QJsonObject meta{{"tag_name","v0.10.0"},{"assets",QJsonArray{file}}};
-        QCOMPARE(Fenosa::newerRelease(meta, "0.9.9", asset).version, "0.10.0");
-        QVERIFY(Fenosa::newerRelease(meta, "0.10.0", asset).url.isEmpty());
-        QVERIFY(Fenosa::newerRelease(meta, "0.9.9", "other.zip").url.isEmpty());
-        meta["prerelease"] = true;
-        QVERIFY(Fenosa::newerRelease(meta, "0.9.9", asset).url.isEmpty());
-        meta["prerelease"] = false;
-        file["browser_download_url"] = "https://example.org/other.zip";
-        meta["assets"] = QJsonArray{file};
-        QVERIFY(Fenosa::newerRelease(meta, "0.9.9", asset).url.isEmpty());
+        const auto place = u"https://github.com/fenixosa67/FenOsa/releases"_s;
+        const QByteArray sum(64, 'a');
+        const auto sums = QByteArray(64, 'b') + "  Feno-other.zip\n" + sum + "  " + asset.toLatin1() + "\n";
+        const auto found = Fenosa::newerRelease(u"v0.10.0"_s, sums, u"0.9.9"_s, asset, place);
+        QCOMPARE(found.version, "0.10.0");
+        QCOMPARE(found.url, place + u"/download/v0.10.0/"_s + asset);
+        QCOMPARE(found.sha256, sum);
+        const auto none = [&](const QString &tag, const QByteArray &list, const QString &current, const QString &name) {
+            return Fenosa::newerRelease(tag, list, current, name, place).version.isEmpty();
+        };
+        QVERIFY(none(u"v0.10.0"_s, sums, u"0.10.0"_s, asset));
+        QVERIFY(none(u"v0.10.0"_s, sums, u"0.11.0"_s, asset));
+        QVERIFY(none(u"v0.10.0"_s, sums, u"0.9.9"_s, u"missing.zip"_s));
+        QVERIFY(none(u"v0.10.0"_s, "<html>", u"0.9.9"_s, asset));
+        QVERIFY(none(u"v0.10.0-beta"_s, sums, u"0.9.9"_s, asset));
+        QVERIFY(none(QString(), sums, u"0.9.9"_s, asset));
+
+        QCOMPARE(Fenosa::tagIn(QUrl(place + u"/download/v1.2.3/SHA256SUMS"_s), place), "v1.2.3");
+        QCOMPARE(Fenosa::tagIn(QUrl(u"https://example.org/releases/download/v1.2.3/SHA256SUMS"_s), place), QString());
+        QCOMPARE(Fenosa::tagIn(QUrl(place + u"/latest"_s), place), QString());
     }
 
     // --- text ---

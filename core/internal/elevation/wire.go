@@ -11,8 +11,8 @@ import (
 	"strings"
 )
 
-// The stub and the elevated copy may come from different versions of FenOsa: the copy is replaced only with a new
-// consent. So the format below must stay, and a change needs another version number.
+// The stub and the elevated copy may come from different versions of FenOsa: after an update the new stub asks the old
+// copy to replace itself. So the format below must stay, and a change needs another version number.
 const protocolVersion = 1
 
 // request is the first line that the stub sends. Handles are numbers of the stub's own table; 0 means "none".
@@ -38,7 +38,7 @@ func parseRequest(line string) (*request, error) {
 	if err := json.Unmarshal([]byte(line), r); err != nil {
 		return nil, fmt.Errorf("invalid request: %w", err)
 	}
-	knownMode := r.Mode == ModeCore || r.Mode == ModeGuard
+	knownMode := r.Mode == ModeCore || r.Mode == ModeGuard || r.Mode == ModeRenew
 	if r.Version != protocolVersion || !knownMode || r.Window <= 0 || r.Job == 0 {
 		return nil, fmt.Errorf("unsupported request (version %d, mode %q)", r.Version, r.Mode)
 	}
