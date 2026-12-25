@@ -103,6 +103,14 @@ nav a:hover { color: var(--text); }
   .hero .shot { width: calc(100% + max(0px, (100vw - 72rem) / 2 - 2rem)); max-width: 54rem; }
 }
 
+/* Главный плюс */
+.plus { padding-top: 0; }
+.plus .wrap { display: grid; gap: 1rem 3.5rem; align-items: center; padding: clamp(1.6rem, 3.5vw, 2.75rem); border-radius: 1.25rem; background: var(--accent); color: var(--on-accent); }
+.plus h2 { font-size: clamp(1.45rem, 1.15rem + 1.2vw, 2rem); }
+.plus h2 span { display: block; text-wrap: balance; }
+.plus p + p { margin-top: .8rem; font-size: .9688rem; }
+@media (min-width: 58rem) { .plus .wrap { grid-template-columns: 1fr 1.25fr; } }
+
 /* Загрузки */
 .files { list-style: none; margin: 2rem 0 0; padding: 0; border-top: 1px solid var(--line); }
 .files li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: .25rem 1.5rem; align-items: center; padding: 1.05rem 0; border-bottom: 1px solid var(--line); }
@@ -246,6 +254,16 @@ footer a { color: inherit; }
       </div>
       <img class="shot" src="site/feno-windows.webp" width="1600" height="1114" fetchpriority="high"
            alt="Главное окно Feno: выбранный сервер, зелёная кнопка подключения и список серверов с задержкой">
+    </div>
+  </section>
+
+  <section class="plus" aria-labelledby="plus-title">
+    <div class="wrap">
+      <h2 id="plus-title">Провайдер не поддерживает Feno? <span>Подписка всё равно будет работать</span></h2>
+      <div>
+        <p>Некоторые VPN-провайдеры отдают подписку только приложениям из своего списка. Если Feno в нём нет, она сама запросит подписку под именем INCY, а потом Happ. <strong>Достаточно, чтобы провайдер поддерживал одно из этих приложений: серверы появятся в&nbsp;Feno как обычно.</strong></p>
+        <p>Если провайдеру нужен ещё и ID устройства, включите «Передавать ID устройства», когда добавляете подписку. Работает на компьютере и на Android, начиная с <span class="nb">Feno 1.2.1.</span></p>
+      </div>
     </div>
   </section>
 

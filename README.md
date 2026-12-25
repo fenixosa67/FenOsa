@@ -13,6 +13,17 @@
 [![Скачать для macOS на Mac с процессором Intel](https://img.shields.io/badge/macOS-Intel-57606a?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-amd64.dmg)
 [![Скачать для Linux](https://img.shields.io/badge/Linux-x64-157347?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-linux-amd64.zip)
 
+</div>
+
+> [!TIP]
+> ### Провайдер не поддерживает Feno? Подписка всё равно будет работать
+>
+> Некоторые VPN-провайдеры отдают подписку только приложениям из своего списка. Если Feno в нём нет, она сама запросит подписку под именем INCY, а потом Happ. **Достаточно, чтобы провайдер поддерживал одно из этих приложений: серверы появятся в Feno как обычно.**
+>
+> Если провайдеру нужен ещё и ID устройства, включите «Передавать ID устройства», когда добавляете подписку. Работает на компьютере и на Android, начиная с Feno 1.2.1.
+
+<div align="center">
+
 <img src="res/public/preview.png" width="800" alt="Главное окно Feno: выбранный сервер, кнопка подключения и список серверов">
 
 </div>
