@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Скачать Feno — VPN-клиент для Windows, macOS, Linux и Android</title>
+<meta name="description" content="Feno — бесплатный VPN-клиент с открытым исходным кодом для Windows, macOS, Linux и Android. Добавьте ссылку на подписку, выберите сервер и нажмите одну кнопку.">
+<link rel="canonical" href="https://fenixosa67.github.io/Feno-VPN-client/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Feno">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://fenixosa67.github.io/Feno-VPN-client/">
+<meta property="og:title" content="Feno — VPN-клиент для Windows, macOS, Linux и Android">
+<meta property="og:description" content="Бесплатный, с открытым исходным кодом. Добавьте подписку, выберите сервер и нажмите одну кнопку.">
+<meta property="og:image" content="https://fenixosa67.github.io/Feno-VPN-client/site/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Feno: главное окно программы с выбранным сервером и кнопкой подключения">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" type="image/png" sizes="192x192" href="site/icon.png">
+<link rel="apple-touch-icon" href="site/icon.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f7fd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101320" media="(prefers-color-scheme: dark)">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Feno",
+  "description": "VPN-клиент с открытым исходным кодом для Windows, macOS, Linux и Android.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11, macOS 11 и новее, Linux, Android 5.0 и новее",
+  "inLanguage": "ru",
+  "url": "https://fenixosa67.github.io/Feno-VPN-client/",
+  "image": "https://fenixosa67.github.io/Feno-VPN-client/site/icon.png",
+  "screenshot": "https://fenixosa67.github.io/Feno-VPN-client/site/feno-windows.webp",
+  "downloadUrl": "https://github.com/fenixosa67/Feno-VPN-client/releases/latest",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "sameAs": "https://github.com/fenixosa67/Feno-VPN-client",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" }
+}
+</script>
+
+<style>
+:root {
+  --bg: #f5f7fd; --panel: #ffffff; --line: #dce0f0; --text: #15182a; --muted: #565d7a;
+  --accent: #4a3fd0; --on-accent: #ffffff; --soft: #e5e6ff; --go: #178a52;
+  --shadow: 0 24px 60px -28px rgb(38 36 96 / .45);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101320; --panel: #191d2d; --line: #2c3147; --text: #f1f3fc; --muted: #a7aec8;
+    --accent: #b3a9ff; --on-accent: #17142f; --soft: #35325f; --go: #4fd08c;
+    --shadow: 0 24px 60px -24px rgb(0 0 0 / .8);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text); overflow-x: hidden;
+  font: 400 1.0625rem/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif;
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.1rem, 1.3rem + 2.9vw, 3.5rem); font-weight: 700; letter-spacing: -.025em; }
+h2 { font-size: clamp(1.65rem, 1.25rem + 1.5vw, 2.35rem); font-weight: 700; letter-spacing: -.018em; }
+h3 { font-size: 1.125rem; font-weight: 650; }
+p { margin: 0; text-wrap: pretty; }
+.nb { white-space: nowrap; }
+.wrap { width: min(100% - 2.5rem, 72rem); margin-inline: auto; }
+section { padding-block: clamp(3.25rem, 7vw, 6rem); }
+.lead { color: var(--muted); max-width: 40rem; margin-top: .9rem; }
+
+/* Шапка */
+header { padding-block: 1.1rem; }
+header .wrap { display: flex; align-items: center; gap: 1.75rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.25rem; color: var(--text); text-decoration: none; margin-right: auto; }
+nav { display: flex; gap: 1.5rem; }
+nav a { color: var(--muted); text-decoration: none; padding-block: .4rem; }
+nav a:hover { color: var(--text); }
+
+/* Первый экран */
+.hero { padding-block: clamp(2rem, 5vw, 4.5rem) clamp(3rem, 6vw, 5rem); }
+.hero .wrap { display: grid; gap: 2.75rem; align-items: center; }
+.hero p.lead { font-size: 1.1875rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.5rem; margin-top: 1.9rem; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .6rem 1.6rem;
+  border-radius: 1rem; background: var(--accent); color: var(--on-accent); font-weight: 650; text-decoration: none;
+}
+.btn:hover { filter: brightness(1.08); }
+.note { color: var(--muted); font-size: .9688rem; margin-top: 1.5rem; max-width: 32rem; }
+.shot { border-radius: 14px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+@media (min-width: 62rem) {
+  .hero .wrap { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 3.5rem; }
+  .hero .shot { width: calc(100% + max(0px, (100vw - 72rem) / 2 - 2rem)); max-width: 54rem; }
+}
+
+/* Загрузки */
+.files { list-style: none; margin: 2rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+.files li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: .25rem 1.5rem; align-items: center; padding: 1.05rem 0; border-bottom: 1px solid var(--line); }
+.files li > span { color: var(--muted); }
+.files a {
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: .3rem 1.15rem; border-radius: .8rem;
+  background: var(--soft); color: var(--text); font-weight: 600; text-decoration: none;
+}
+.files a:hover { background: var(--accent); color: var(--on-accent); }
+.files .mine h3::after { content: "ваша система"; display: block; margin-top: .15rem; font-size: .875rem; font-weight: 600; color: var(--go); }
+.help { display: grid; gap: 1.5rem 3rem; margin-top: 2rem; }
+.help p { color: var(--muted); }
+.help strong { color: var(--text); }
+@media (min-width: 48rem) { .help { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 40rem) {
+  .files li { grid-template-columns: minmax(0, 1fr) auto; }
+  .files li > span { grid-column: 1; }
+  .files a { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+/* Что идёт через VPN */
+.route { background: var(--panel); border-block: 1px solid var(--line); }
+.route .wrap { display: grid; gap: 2.5rem; }
+.route > .wrap > * { min-width: 0; }
+fieldset { border: 0; margin: 1.75rem 0 0; padding: 0; display: grid; gap: .6rem; }
+legend { padding: 0; margin-bottom: .75rem; font-weight: 650; }
+fieldset label { display: flex; gap: .85rem; padding: .95rem 1.1rem; border: 1px solid var(--line); border-radius: 1rem; cursor: pointer; }
+fieldset input { accent-color: var(--accent); width: 1.15rem; height: 1.15rem; margin: .25rem 0 0; flex: none; }
+fieldset label:has(:checked) { background: var(--soft); border-color: transparent; }
+fieldset label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+fieldset input:focus-visible { outline: 0; }
+fieldset b { display: block; font-weight: 650; }
+fieldset small { display: block; font-size: .9375rem; color: var(--muted); }
+fieldset label:has(:checked) small { color: inherit; }
+.lanes { background: var(--bg); border: 1px solid var(--line); border-radius: 1.25rem; padding: 1.25rem; align-self: center; position: relative; }
+.lanes::before { content: ""; position: absolute; inset: 1.25rem 50% 1.25rem auto; border-left: 1px dashed var(--line); }
+.heads { display: grid; grid-template-columns: 1fr 1fr; font-weight: 650; margin-bottom: .75rem; }
+.heads span { padding-inline: .6rem; }
+.lanes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.lanes li { width: 50%; padding-inline: .4rem; transition: transform .38s cubic-bezier(.3, .9, .3, 1); }
+.chip { display: block; padding: .6rem .9rem; border-radius: .8rem; border: 1px solid transparent; background: var(--accent); color: var(--on-accent); font-weight: 600; transition: background-color .25s, color .25s; }
+.off { display: none; }
+.route:has(#m-except:checked) .bank, .route:has(#m-except:checked) .game,
+.route:has(#m-only:checked) .bank, .route:has(#m-only:checked) .game,
+.route:has(#m-only:checked) .mail, .route:has(#m-only:checked) .music { transform: translateX(100%); }
+.route:has(#m-except:checked) :is(.bank, .game) .chip,
+.route:has(#m-only:checked) :is(.bank, .game, .mail, .music) .chip { background: var(--panel); color: var(--text); border-color: var(--line); }
+.route:has(#m-except:checked) :is(.bank, .game) .on,
+.route:has(#m-only:checked) :is(.bank, .game, .mail, .music) .on { display: none; }
+.route:has(#m-except:checked) :is(.bank, .game) .off,
+.route:has(#m-only:checked) :is(.bank, .game, .mail, .music) .off { display: inline; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 58rem) { .route .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 4rem; } }
+
+/* Возможности */
+.can { display: grid; gap: 1.75rem 3rem; margin: 2.25rem 0 0; }
+.can dt { font-weight: 650; }
+.can dd { margin: .25rem 0 0; color: var(--muted); }
+@media (min-width: 40rem) { .can { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 62rem) { .can { grid-template-columns: repeat(3, 1fr); } }
+
+/* Android */
+.phone { padding-top: 0; }
+.phone .wrap { display: grid; gap: 2.5rem; align-items: center; }
+.phone img { width: min(100%, 29rem); margin-inline: auto; }
+.phone ul { margin: 1.5rem 0 0; padding-left: 1.15rem; display: grid; gap: .7rem; }
+.phone li::marker { color: var(--accent); }
+@media (min-width: 58rem) { .phone .wrap { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); gap: 5rem; } }
+
+/* Как начать */
+.start { background: var(--panel); border-block: 1px solid var(--line); }
+.steps { margin: 2.25rem 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 1.75rem 2.25rem; }
+.steps li { counter-increment: s; color: var(--muted); }
+.steps li::before { content: counter(s); display: block; font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--accent); margin-bottom: .7rem; }
+.steps b { display: block; color: var(--text); font-weight: 650; margin-bottom: .2rem; }
+@media (min-width: 40rem) { .steps { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 62rem) { .steps { grid-template-columns: repeat(4, 1fr); } }
+
+/* Раскрывающиеся ответы */
+.two { display: grid; gap: 3.5rem; }
+.two > * { min-width: 0; }
+@media (min-width: 58rem) { .two { grid-template-columns: 1fr 1fr; gap: 4.5rem; } }
+.two h2 { margin-bottom: 1.25rem; }
+details { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; padding: 1rem 2rem 1rem 0; font-weight: 600; list-style: none; position: relative; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; position: absolute; right: .4rem; top: 1.45rem; width: .5rem; height: .5rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+details[open] summary::after { transform: translateY(.25rem) rotate(225deg); }
+details > :not(summary) { color: var(--muted); margin: 0 0 1.1rem; }
+details ol { padding-left: 1.25rem; display: grid; gap: .4rem; }
+
+/* Клиент, а не сервис */
+.about { background: var(--panel); border-top: 1px solid var(--line); padding-block: clamp(2.5rem, 5vw, 4rem); }
+.about .wrap { display: grid; gap: 1.25rem 4.5rem; }
+.about h2 { font-size: clamp(1.4rem, 1.15rem + .9vw, 1.75rem); }
+.about p + p { margin-top: .9rem; }
+@media (min-width: 58rem) { .about .wrap { grid-template-columns: 1fr 1.6fr; } }
+
+footer { border-top: 1px solid var(--line); padding-block: 2.25rem; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; }
+footer p { margin-right: auto; }
+footer a { color: inherit; }
+
+@media (max-width: 44rem) {
+  header .wrap { gap: 1.1rem; }
+  nav { gap: 1.1rem; }
+  nav .wide { display: none; }
+  .hero .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="site/icon.png" width="32" height="32" alt="">Feno</a>
+    <nav aria-label="Разделы">
+      <a href="#download">Скачать</a>
+      <a class="wide" href="#start">Как начать</a>
+      <a class="wide" href="#faq">Вопросы</a>
+      <a href="https://github.com/fenixosa67/Feno-VPN-client">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Feno — <span class="nb">VPN-клиент</span> для Windows, macOS, Linux и&nbsp;Android</h1>
+        <p class="lead">Добавьте ссылку на подписку, выберите сервер и нажмите одну кнопку.</p>
+        <div class="actions">
+          <a class="btn" id="get" href="#download">Скачать Feno</a>
+          <a href="#download" id="all" hidden>Другие системы</a>
+        </div>
+        <p class="note">Бесплатно, с открытым исходным кодом. Своих серверов у Feno нет: нужна подписка вашего VPN-провайдера.</p>
+      </div>
+      <img class="shot" src="site/feno-windows.webp" width="1600" height="1114" fetchpriority="high"
+           alt="Главное окно Feno: выбранный сервер, зелёная кнопка подключения и список серверов с задержкой">
+    </div>
+  </section>
+
+  <section id="download" style="padding-top:0">
+    <div class="wrap">
+      <h2>Скачать Feno</h2>
+      <p class="lead">Ссылки всегда ведут на последнюю версию на GitHub.</p>
+      <ul class="files">
+        <li data-os="windows"><h3>Windows</h3><span>Windows 10 и 11, <span class="nb">64-разрядная</span></span>
+          <a href="https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-windows-amd64.zip" aria-label="Скачать Feno для Windows">Скачать</a></li>
+        <li data-os="android"><h3>Android</h3><span>Android 5.0 и новее, любой телефон или планшет</span>
+          <a href="https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android.apk" aria-label="Скачать Feno для Android">Скачать</a></li>
+        <li data-os="mac"><h3>Mac на Apple</h3><span>Процессор M1, M2 и новее, macOS 14.4 и новее</span>
+          <a href="https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-arm64.zip" aria-label="Скачать Feno для Mac с процессором Apple">Скачать</a></li>
+        <li data-os="mac"><h3>Mac на Intel</h3><span>Процессор Intel, macOS 11 и новее</span>
+          <a href="https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-amd64.zip" aria-label="Скачать Feno для Mac с процессором Intel">Скачать</a></li>
+        <li data-os="linux"><h3>Linux</h3><span>64-разрядный, процессор Intel или AMD</span>
+          <a href="https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-linux-amd64.zip" aria-label="Скачать Feno для Linux">Скачать</a></li>
+      </ul>
+      <div class="help">
+        <p><strong>Не знаете, какой у вас Mac?</strong> Откройте меню Apple в левом верхнем углу и выберите «Об этом Mac». Там написано, какой стоит процессор: Apple или Intel.</p>
+        <p><strong>Нужен файл для Android поменьше?</strong> Для современных телефонов есть <a href="https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android-arm64-v8a.apk">версия ARM64</a>, для старых 32-разрядных — <a href="https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android-armeabi-v7a.apk">версия ARMv7</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="route" aria-labelledby="route-title">
+    <div class="wrap">
+      <div>
+        <h2 id="route-title">Вы решаете, что идёт через VPN</h2>
+        <p class="lead">Отмечайте отдельные сайты и программы. Попробуйте, как это работает:</p>
+        <fieldset>
+          <legend class="sr">Что пускать через VPN</legend>
+          <label><input type="radio" name="mode" id="m-all" checked><span><b>Весь интернет</b><small>«Через VPN» → «Всё»</small></span></label>
+          <label><input type="radio" name="mode" id="m-except"><span><b>Всё, кроме некоторых</b><small>Исключения добавьте в «Без VPN»</small></span></label>
+          <label><input type="radio" name="mode" id="m-only"><span><b>Только некоторые</b><small>«Через VPN» → «Только выбранное»</small></span></label>
+        </fieldset>
+      </div>
+      <div class="lanes">
+        <div class="heads" aria-hidden="true"><span>Через VPN</span><span>Без VPN</span></div>
+        <ul>
+          <li><span class="chip">Браузер<span class="sr">: через VPN</span></span></li>
+          <li class="bank"><span class="chip">Банк<span class="sr on">: через VPN</span><span class="sr off">: без VPN</span></span></li>
+          <li><span class="chip">Мессенджер<span class="sr">: через VPN</span></span></li>
+          <li class="mail"><span class="chip">Почта<span class="sr on">: через VPN</span><span class="sr off">: без VPN</span></span></li>
+          <li class="game"><span class="chip">Игра<span class="sr on">: через VPN</span><span class="sr off">: без VPN</span></span></li>
+          <li class="music"><span class="chip">Музыка<span class="sr on">: через VPN</span><span class="sr off">: без VPN</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Что ещё умеет Feno</h2>
+      <dl class="can">
+        <div><dt>Находит самый быстрый сервер</dt><dd>Одна кнопка проверяет серверы вашей подписки и выбирает лучший.</dd></div>
+        <div><dt>Держит избранное наверху</dt><dd>Нажмите на сердечко, и сервер всегда будет первым в списке.</dd></div>
+        <div><dt>Блокирует рекламу и трекеры</dt><dd>И защищает от утечки DNS.</dd></div>
+        <div><dt>Не пускает в обход</dt><dd>Может отключить интернет, если соединение оборвалось. Включается в «Настройках».</dd></div>
+        <div><dt>Сама обновляет подписки</dt><dd>Ваши списки сайтов и программ при этом сохраняются.</dd></div>
+        <div><dt>Делает резервные копии</dt><dd>На компьютере настройки можно сохранить в файл и вернуть.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="phone">
+    <div class="wrap">
+      <img src="site/feno-android.webp" width="916" height="978" loading="lazy" alt="Feno на Android: слева красная кнопка, VPN выключен, справа зелёная, VPN подключён">
+      <div>
+        <h2>VPN-клиент для Android</h2>
+        <p class="lead">Те же подписки и те же правила, что и на компьютере. Красная кнопка — VPN выключен, зелёная — подключено.</p>
+        <ul>
+          <li>Выбирайте приложения и сайты для VPN без переподключения.</li>
+          <li>Включайте VPN плиткой в шторке на Android 7.0 и новее.</li>
+          <li>Разрешите Feno подключаться самой после включения телефона.</li>
+          <li>Проверяйте задержку и скорость серверов.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="start" id="start">
+    <div class="wrap">
+      <h2>Как начать</h2>
+      <ol class="steps">
+        <li><b>Скопируйте ссылку</b>Её даёт ваш VPN-провайдер вместе с подпиской.</li>
+        <li><b>Добавьте подписку</b>Нажмите «Добавить» и вставьте ссылку. Появится список серверов.</li>
+        <li><b>Выберите сервер</b>Любой из списка или кнопкой «Самый быстрый».</li>
+        <li><b>Нажмите круглую кнопку</b>Когда она станет зелёной, вы подключены.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap two">
+      <div id="install">
+        <h2>Установка</h2>
+        <details>
+          <summary>Windows</summary>
+          <ol>
+            <li>Распакуйте архив целиком в постоянную папку, например в «Документы».</li>
+            <li>Откройте <code>Feno.exe</code>. Если появится синее окно с предупреждением, нажмите «Подробнее» → «Выполнить в любом случае».</li>
+            <li>Согласитесь создать ярлык и дальше открывайте Feno им.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>macOS</summary>
+          <ol>
+            <li>Распакуйте архив и перенесите Feno в «Программы».</li>
+            <li>Откройте Feno. macOS сообщит, что не может проверить разработчика. Закройте это окно.</li>
+            <li>На macOS 13 и новее: «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть».</li>
+            <li>На macOS 11 и 12: «Системные настройки» → «Защита и безопасность» → «Основные» → «Всё равно открыть».</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Android</summary>
+          <ol>
+            <li>Откройте скачанный файл <code>.apk</code>.</li>
+            <li>Если телефон спросит, разрешите браузеру или «Файлам» устанавливать приложения.</li>
+            <li>При первом подключении разрешите VPN кнопкой «ОК».</li>
+          </ol>
+        </details>
+        <details>
+          <summary>Linux</summary>
+          <p>Распакуйте архив целиком и запустите файл <code>Feno</code>.</p>
+        </details>
+      </div>
+
+      <div id="faq">
+        <h2>Частые вопросы</h2>
+        <details>
+          <summary>Feno бесплатная?</summary>
+          <p>Да. Это свободная программа под лицензией GPL-3.0. Подписку на серверы вы берёте у своего провайдера отдельно.</p>
+        </details>
+        <details>
+          <summary>Почему при первом запуске появляется предупреждение?</summary>
+          <p>У программы нет платного сертификата издателя, поэтому система о нём предупреждает. Скачивайте Feno только по ссылкам с этой страницы или с GitHub.</p>
+        </details>
+        <details>
+          <summary>Подключение есть, но программа идёт в обход</summary>
+          <p>Некоторые программы не учитывают настройки прокси. Включите «Все приложения» на экране «Подключение».</p>
+        </details>
+        <details>
+          <summary>На Android VPN сам отключается</summary>
+          <p>Некоторые телефоны закрывают приложения ради экономии заряда. В Feno откройте «Настройки» → «Работа в фоне» и разрешите работать без ограничений.</p>
+        </details>
+        <details>
+          <summary>Есть ли версия для iPhone?</summary>
+          <p>Нет. Feno работает на Windows, macOS, Linux и Android.</p>
+        </details>
+        <p style="margin-top:1.4rem">Не нашли ответ? <a href="https://github.com/fenixosa67/Feno-VPN-client/issues/new/choose">Напишите нам на GitHub</a>. Не прикладывайте ссылку на подписку: сообщения видят все.</p>
+      </div>
+    </div>
+  </section>
+  <section class="about" id="about">
+    <div class="wrap">
+      <h2>Feno — это программа, а не VPN-сервис</h2>
+      <div>
+        <p>Она не предоставляет услуги VPN, не продаёт подписки и не имеет своих серверов. Feno подключается только к тем серверам, которые пользователь добавил сам.</p>
+        <p>Проект не призывает обходить блокировки или нарушать закон. Пользователь сам выбирает серверы и отвечает за то, как ими пользуется. Соблюдайте законы своей страны.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Feno — свободная программа, GPL-3.0</p>
+    <a href="https://github.com/fenixosa67/Feno-VPN-client">Исходный код</a>
+    <a href="https://github.com/fenixosa67/Feno-VPN-client/releases">Все версии</a>
+    <a href="https://github.com/fenixosa67/Feno-VPN-client/blob/main/CHANGELOG.md">Что нового</a>
+    <a href="https://github.com/fenixosa67/Feno-VPN-client/blob/main/NOTICE.md">Авторы и лицензии</a>
+  </div>
+</footer>
+
+<script>
+// Кнопка на первом экране предлагает файл для системы посетителя. Без скрипта она ведёт к списку файлов.
+(function () {
+  var agent = navigator.userAgent, touch = navigator.maxTouchPoints > 1;
+  var os = /Android/.test(agent) ? 'android' : /iPhone|iPad|iPod/.test(agent) || /Macintosh/.test(agent) && touch ? '' :
+    /Windows/.test(agent) ? 'windows' : /Macintosh/.test(agent) ? 'mac' : /Linux/.test(agent) && !/CrOS/.test(agent) ? 'linux' : '';
+  if (!os) return;
+  var rows = document.querySelectorAll('[data-os="' + os + '"]'), get = document.getElementById('get');
+  get.textContent = 'Скачать для ' + { android: 'Android', windows: 'Windows', mac: 'macOS', linux: 'Linux' }[os];
+  if (rows.length > 1) return; // процессор Mac браузер не сообщает, его выбирают в списке
+  rows[0].classList.add('mine');
+  get.href = rows[0].querySelector('a').href;
+  document.getElementById('all').hidden = false;
+})();
+</script>
+</body>
+</html>
