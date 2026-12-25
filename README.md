@@ -7,10 +7,10 @@
 **Feno — VPN-клиент с открытым исходным кодом для Windows, macOS, Linux и Android.**<br>
 Добавьте ссылку на подписку, выберите сервер и нажмите одну кнопку.
 
-[![Скачать для Windows](https://img.shields.io/badge/Windows-10_и_11-0969da?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-windows-amd64.zip)
+[![Скачать для Windows](https://img.shields.io/badge/Windows-10_и_11-0969da?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-Setup.exe)
 [![Скачать для Android](https://img.shields.io/badge/Android-5.0_и_новее-2ea043?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android.apk)
-[![Скачать для macOS на Mac с процессором Apple](https://img.shields.io/badge/macOS-Apple_M1_и_новее-24292f?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-arm64.zip)
-[![Скачать для macOS на Mac с процессором Intel](https://img.shields.io/badge/macOS-Intel-57606a?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-amd64.zip)
+[![Скачать для macOS на Mac с процессором Apple](https://img.shields.io/badge/macOS-Apple_M1_и_новее-24292f?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-arm64.dmg)
+[![Скачать для macOS на Mac с процессором Intel](https://img.shields.io/badge/macOS-Intel-57606a?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-amd64.dmg)
 [![Скачать для Linux](https://img.shields.io/badge/Linux-x64-157347?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-linux-amd64.zip)
 
 <img src="res/public/preview.png" width="800" alt="Главное окно Feno: выбранный сервер, кнопка подключения и список серверов">
@@ -21,9 +21,9 @@
 
 | Система | Какое устройство | Файл |
 |:--|:--|:--|
-| Windows 10 и 11 | 64-разрядный | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-windows-amd64.zip) |
-| macOS 14.4 и новее | Mac с процессором Apple: M1, M2 и новее | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-arm64.zip) |
-| macOS 11 и новее | Mac с процессором Intel | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-amd64.zip) |
+| Windows 10 и 11 | 64-разрядный | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-Setup.exe) |
+| macOS 14.4 и новее | Mac с процессором Apple: M1, M2 и новее | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-arm64.dmg) |
+| macOS 11 и новее | Mac с процессором Intel | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-amd64.dmg) |
 | Linux | 64-разрядный, процессор Intel или AMD | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-linux-amd64.zip) |
 | Android 5.0 и новее | Любой телефон или планшет, если не знаете, какой выбрать | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android.apk) |
 | Android 5.0 и новее | Современный телефон, файл меньше | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android-arm64-v8a.apk) |
@@ -37,21 +37,20 @@
 
 ### Windows
 
-Установщика нет: программа работает из своей папки, а открывать её удобно ярлыком на рабочем столе.
+1. Откройте скачанный файл `Feno-Setup.exe`. Если Windows покажет синее окно с предупреждением, нажмите «Подробнее» → «Выполнить в любом случае».
+2. Выберите папку или оставьте предложенную. Отметьте, нужен ли ярлык на рабочем столе.
+3. Нажмите «Установить». Права администратора не нужны.
 
-1. Распакуйте архив целиком в постоянную папку, например в «Документы».
-2. Откройте в этой папке `Feno.exe`. Если Windows покажет синее окно с предупреждением, нажмите «Подробнее» → «Выполнить в любом случае».
-3. Feno спросит: «Создать ярлык на рабочем столе?» Нажмите «Создать ярлык».
-4. Дальше открывайте Feno этим ярлыком.
+**Удалить Feno:** «Параметры» Windows → «Приложения» или файл «Удалить Feno» в папке программы. Подписки и настройки можно оставить, об этом программа спросит.
 
-**Не переносите сам `Feno.exe` на рабочий стол и не удаляйте папку:** без соседних файлов программа не запустится. Для рабочего стола нужен именно ярлык.
+**Уже пользуетесь Feno из архива?** Ничего менять не нужно, она обновляется сама. Хотите перейти на установленную версию: запустите установщик, а старую папку потом удалите. Подписки и настройки сохранятся.
 
 Отказались от ярлыка или случайно удалили его? Включите «Настройки» → «Запуск» → «Ярлык на рабочем столе».
 
 ### macOS
 
-1. Распакуйте архив и перенесите Feno в папку «Программы».
-2. Откройте Feno. При первом запуске macOS сообщит, что не может проверить разработчика. Закройте это окно.
+1. Откройте скачанный файл `.dmg` и перетащите значок Feno в папку «Программы» (Applications).
+2. Откройте Feno из папки «Программы». При первом запуске macOS сообщит, что не может проверить разработчика. Закройте это окно.
 3. Разрешите запуск:
    - **macOS 13 и новее:** «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть».
    - **macOS 11 и 12:** «Системные настройки» → «Защита и безопасность» → «Основные» → «Всё равно открыть».
@@ -86,7 +85,7 @@
 
 Feno проверяет новую версию на GitHub при каждом входе и раз в 6 часов, пока она открыта. Когда новая версия выйдет, появится сообщение. Нажмите «Обновить» или отложите кнопкой «Позже». **Подписки, списки и настройки сохраняются.**
 
-> **У вас Feno 1.1.1 или старше?** Скачайте новую версию вручную один раз: у проекта сменился адрес, и старые версии обновлений не находят. На Android установите файл поверх прежней версии, на компьютере замените папку или программу новой. Подписки и настройки сохранятся.
+> **У вас Feno 1.1.1 или старше?** Скачайте новую версию вручную один раз: у проекта сменился адрес, и старые версии обновлений не находят. На Android установите файл поверх прежней версии, на Windows запустите установщик, на Mac перетащите новую Feno в «Программы» вместо прежней, на Linux замените папку. Подписки и настройки сохранятся.
 
 - **Windows, macOS, Linux:** Feno скачает новую версию, проверит файл и перезапустится. Права для режима «Все приложения» сохраняются: выдать их нужно один раз.
 - **Android:** Feno скачает файл для процессора вашего телефона, а Android спросит, установить ли его. Если VPN был включён, после обновления он подключится сам. Когда приложение закрыто, а VPN работает, о новой версии сообщит уведомление.
@@ -147,7 +146,7 @@ Feno проверяет новую версию на GitHub при каждом 
 <details>
 <summary><b>На Windows ярлык есть, а Feno не открывается</b></summary>
 
-Скорее всего, папку с программой удалили, перенесли или запускали Feno прямо из архива. Распакуйте архив в постоянную папку и один раз откройте `Feno.exe` прямо из неё: ярлык исправится сам. Если его нет, включите «Настройки» → «Запуск» → «Ярлык на рабочем столе».
+Скорее всего, папку с программой удалили или перенесли. Скачайте установщик и поставьте Feno заново: подписки и настройки сохранятся, а ярлык заработает. Если его нет, включите «Настройки» → «Запуск» → «Ярлык на рабочем столе».
 
 </details>
 
