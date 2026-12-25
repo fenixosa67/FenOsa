@@ -1013,6 +1013,43 @@ def device_id(t):
     t.expect(sorted(names(app)) == ["Сервер А", "Сервер Б"], f"the servers stay after a refusal: {names(app)}; said: {said}")
 
 
+@check
+def known_names(t):
+    """A provider that serves only the apps it knows by name is asked under such a name; the others see no difference."""
+    port = t.fx.server()
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder)
+
+    def asked(name):
+        """Under which names the servers of the subscription were asked for while it was added."""
+        t.fx.user_agents.clear()
+        if app.find(a11y="Вставьте ссылку на подписку"):
+            app.type(t.fx.url("/sub/" + name), a11y="Вставьте ссылку на подписку")
+            app.click(cls="Fenosa::PillButton", text="Вручную")
+        else:
+            app.click(cls="Fenosa::PillButton", text="Добавить")
+        app.type(t.fx.url("/sub/" + name), cls="QLineEdit", a11y="Ссылка или ключ от провайдера")
+        app.click(cls="QPushButton", name="primary")
+        said = app.wait(cls="Fenosa::Toast")["about"]
+        app.gone(cls="Fenosa::Toast")
+        return [agent.split("/")[0] for agent in t.fx.user_agents if agent], said
+
+    t.fx.only_for["closed"] = "Nobody"
+    t.fx.subscriptions["closed"] = ([link(port, "Чужой")], {})
+    agents, said = asked("closed")
+    t.expect(agents == ["FenOsa", "INCY", "Happ"] and not groups(app), f"a provider that serves nobody: asked as {agents}, said: {said}")
+    t.expect("нужен ID устройства" in said, f"the user hears what to try: {said}")
+
+    t.fx.only_for["incy"] = "INCY"
+    t.fx.subscriptions["incy"] = ([link(port, "Для INCY")], {"profile-title": "Known"})
+    agents, said = asked("incy")
+    t.expect(agents[:2] == ["FenOsa", "INCY"] and names(app) == ["Для INCY"], f"asked as {agents}, servers {names(app)}, said: {said}")
+
+    t.fx.subscriptions["open"] = ([link(port, "Для всех")], {"profile-title": "Open"})
+    agents, said = asked("open")
+    t.expect(agents[0] == "FenOsa" and "INCY" not in agents, f"a provider that serves Feno is asked as {agents}")
+
+
 def answer_routes(app, titles):
     """Says yes to the question about each shared routing profile and returns the ones that were added."""
     count = lambda: next(iter(app.database().execute("SELECT count(*) FROM route_profiles")))[0]

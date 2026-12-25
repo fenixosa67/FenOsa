@@ -107,7 +107,7 @@ func isLoopback(host string) bool {
 
 // FetchSubscription asks the provider. headers is a JSON object; what is in it goes only to the host of the address.
 func (e *Engine) FetchSubscription(address string, headers string, mozilla bool) string {
-	result, err := anyWay(e, func(dial dialFunc) (*answer, error) { return fetchSubscription(address, headers, mozilla, dial) })
+	result, err := anyWay(e, func(dial dialFunc) (*answer, error) { return fetchByKnownName(address, headers, mozilla, dial) })
 	if err != nil {
 		// The address is a secret, and errors of Go repeat it.
 		var failed *url.Error
@@ -129,6 +129,49 @@ func friendly(err error) string {
 		return "Провайдер не ответил вовремя. Попробуйте ещё раз."
 	}
 	return err.Error()
+}
+
+var (
+	errDeviceLimit = errors.New("Провайдер не пускает: достигнут предел устройств на этой подписке.")
+	errNeedsDevice = errors.New("Провайдер требует ID устройства. Включите «Передавать ID устройства» для этой подписки.")
+)
+
+// badStatus is an answer that is no subscription and does not say why.
+type badStatus int
+
+func (s badStatus) Error() string {
+	return fmt.Sprintf("Провайдер ответил ошибкой %d.", int(s))
+}
+
+func (s badStatus) mayBeAboutTheApp() bool {
+	return s == 403 || s == 404 || s == 406 || s == 451 || s >= 500
+}
+
+var knownNames = []string{"INCY/2.1.0", "Happ/2.0"}
+
+// fetchByKnownName asks under the name of Feno. Some providers serve only the apps they know by name, and the others get an error that looks like
+// a breakdown. Such a provider is asked again under names that providers know.
+func fetchByKnownName(address, headers string, mozilla bool, dial dialFunc) (*answer, error) {
+	result, err := fetchSubscription(address, headers, mozilla, dial)
+	var status badStatus
+	if !errors.As(err, &status) || !status.mayBeAboutTheApp() {
+		return result, err
+	}
+	extra := map[string]string{}
+	_ = json.Unmarshal([]byte(headers), &extra)
+	hasDevice := extra["x-hwid"] != ""
+	for _, name := range knownNames {
+		extra["User-Agent"] = name
+		other, problem := fetchSubscription(address, string(mustJSON(extra)), mozilla, dial)
+		// A refusal with a reason tells the user more than the silent one.
+		if problem == nil || errors.Is(problem, errDeviceLimit) || errors.Is(problem, errNeedsDevice) {
+			return other, problem
+		}
+	}
+	if status >= 500 && !hasDevice {
+		return nil, fmt.Errorf("%w Возможно, ему нужен ID устройства: включите его и повторите.", err)
+	}
+	return result, err
 }
 
 func fetchSubscription(address, headers string, mozilla bool, dial dialFunc) (*answer, error) {
@@ -179,11 +222,11 @@ func fetchSubscription(address, headers string, mozilla bool, dial dialFunc) (*a
 	says := func(name string) bool { return strings.EqualFold(strings.TrimSpace(response.Header.Get(name)), "true") }
 	switch {
 	case says("x-hwid-max-devices-reached") || bytes.Contains(body, []byte("Device limit reached")):
-		return nil, errors.New("Провайдер не пускает: достигнут предел устройств на этой подписке.")
+		return nil, errDeviceLimit
 	case says("x-hwid-not-supported") || bytes.Contains(body, []byte("HWID header required")):
-		return nil, errors.New("Провайдер требует ID устройства. Включите «Сообщать ID устройства» в настройках.")
+		return nil, errNeedsDevice
 	case response.StatusCode != http.StatusOK:
-		return nil, fmt.Errorf("Провайдер ответил ошибкой %d.", response.StatusCode)
+		return nil, badStatus(response.StatusCode)
 	}
 	start := bytes.ToLower(bytes.TrimSpace(body[:min(len(body), 200)]))
 	if bytes.HasPrefix(start, []byte("<!doctype html")) || bytes.HasPrefix(start, []byte("<html")) {

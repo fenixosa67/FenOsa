@@ -314,6 +314,8 @@ namespace {
             if (device.status == 401 || device.status == 403) return tr("Доступ запрещён. Проверьте ссылку и срок подписки.");
             if (device.status == 404) return tr("Провайдер не нашёл подписку. Проверьте ссылку.");
             if (device.status == 429) return tr("Слишком много запросов. Повторите через минуту.");
+            // Without the ID some providers answer as if they were broken.
+            if (device.status >= 500 && !result.sentDeviceId) return tr("Провайдер не отдал подписку. Возможно, ему нужен ID устройства (HWID): включите его и повторите.");
             if (device.status >= 500) return tr("Сервис подписок временно недоступен. Повторите позже.");
             if (result.failure == Outcome::Failure::Fetch && Sys::KillSwitch::BlocksAppTraffic())
                 return tr("Защита от обрыва ограничивает доступ к сети. Проверьте подключение.");

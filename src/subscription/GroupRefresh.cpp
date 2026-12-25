@@ -179,6 +179,7 @@ namespace Subscription {
         outcome.failure = Failure::Fetch;
         outcome.error = QStringLiteral("Could not download the subscription: %1").arg(download.error);
         outcome.deviceAnswer = download.device;
+        outcome.sentDeviceId = identity.sendHwid;
         outcome.report.addFatal(QCoreApplication::translate("Validation", "Could not download the subscription: %1").arg(download.error));
         if (surface == Surface::Report) {
             outcome.report.addFatal(QCoreApplication::translate("Validation", "The group %1 was created, but its first download failed. Update it to try again; if the download keeps failing, check the link with the provider.").arg(group->name));

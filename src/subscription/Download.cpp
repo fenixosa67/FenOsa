@@ -91,6 +91,14 @@ namespace Subscription {
             }
             return Http::Get(url, options);
         }
+
+        // Some providers serve only the apps they know by name. The others get an error that looks like a breakdown, without a word about why.
+        constexpr QLatin1String knownNames[]{QLatin1String("INCY/2.1.0"), QLatin1String("Happ/2.0")};
+
+        bool refusedSilently(const Download &download) {
+            const int status = download.device.status;
+            return !download.ok() && !download.device.refused() && (status == 403 || status == 404 || status == 406 || status == 451 || status >= 500);
+        }
     }
 
     RequestIdentity ResolveIdentity(const Configs::Group *group) {
@@ -123,36 +131,53 @@ namespace Subscription {
         return QObject::tr("Ссылка http:// не защищена: по дороге её может прочитать и подменить кто угодно. Попросите у провайдера https://");
     }
 
+    namespace {
+        Download fetchOnce(const QString &url, const QString &title, const RequestIdentity &identity) {
+            const auto failed = [&title](Download &&download) {
+                // The page that came with the error stays out of the log: it may repeat the request with the device ID.
+                LogForUser(QStringLiteral("<<<<<<<< ") + QObject::tr("Requesting subscription %1 error: %2").arg(title, download.error));
+                return download;
+            };
+            if (const auto problem = requestProblem(url, identity); !problem.isEmpty()) return failed({.error = problem});
+
+            LogForUser(QStringLiteral(">>>>>>>> ") + QObject::tr("Requesting subscription: %1").arg(title));
+            const auto response = request(url, identity);
+            Download result{.device = deviceAnswerIn(response)};
+            if (!response.error.isEmpty()) {
+                result.error = ServerNotes::withoutAddresses(response.error, url);
+                return failed(std::move(result));
+            }
+
+            result.body = response.data;
+            result.info = ServerNotes::read([&response](QByteArrayView name) { return response.header(name); }, result.body);
+            result.routing = response.header("routing").trimmed();
+            result.fileName = ServerNotes::fileName(response.header("Content-Disposition"));
+
+            if (const auto &info = result.info; info.refill > 0) {
+                const auto date = QLocale().toString(QDateTime::fromSecsSinceEpoch(info.refill), QLocale::ShortFormat);
+                LogForUser(QObject::tr("Subscription traffic of %1 resets on %2").arg(title, date));
+            }
+            LogForUser(QStringLiteral("<<<<<<<< ") + QObject::tr("Subscription request fininshed: %1").arg(title));
+            if (result.info.server_interval > 0) {
+                LogForUser(QObject::tr("Subscription server update interval: %1 hour(s)").arg(result.info.server_interval));
+            }
+            return result;
+        }
+    }
+
     Download Fetch(const QString &url, const QString &title, const RequestIdentity &identity) {
-        const auto failed = [&title](Download &&download) {
-            // The page that came with the error stays out of the log: it may repeat the request with the device ID.
-            LogForUser(QStringLiteral("<<<<<<<< ") + QObject::tr("Requesting subscription %1 error: %2").arg(title, download.error));
-            return download;
-        };
-        if (const auto problem = requestProblem(url, identity); !problem.isEmpty()) return failed({.error = problem});
-
-        LogForUser(QStringLiteral(">>>>>>>> ") + QObject::tr("Requesting subscription: %1").arg(title));
-        const auto response = request(url, identity);
-        Download result{.device = deviceAnswerIn(response)};
-        if (!response.error.isEmpty()) {
-            result.error = ServerNotes::withoutAddresses(response.error, url);
-            return failed(std::move(result));
+        auto download = fetchOnce(url, title, identity);
+        // A name that the user has chosen stays.
+        if (!refusedSilently(download) || identity.userAgent != Configs::Settings().GetUserAgent(true)) return download;
+        for (const auto &name : knownNames) {
+            LogForUser(QObject::tr("Провайдер не отдал %1 приложению Feno (ошибка %2). Пробуем с именем %3.").arg(title).arg(download.device.status).arg(name));
+            auto other = identity;
+            other.userAgent = name;
+            auto answer = fetchOnce(url, title, other);
+            // A refusal with a reason, such as the limit of devices, tells the user more than the silent one.
+            if (answer.ok() || answer.device.refused()) return answer;
         }
-
-        result.body = response.data;
-        result.info = ServerNotes::read([&response](QByteArrayView name) { return response.header(name); }, result.body);
-        result.routing = response.header("routing").trimmed();
-        result.fileName = ServerNotes::fileName(response.header("Content-Disposition"));
-
-        if (const auto &info = result.info; info.refill > 0) {
-            const auto date = QLocale().toString(QDateTime::fromSecsSinceEpoch(info.refill), QLocale::ShortFormat);
-            LogForUser(QObject::tr("Subscription traffic of %1 resets on %2").arg(title, date));
-        }
-        LogForUser(QStringLiteral("<<<<<<<< ") + QObject::tr("Subscription request fininshed: %1").arg(title));
-        if (result.info.server_interval > 0) {
-            LogForUser(QObject::tr("Subscription server update interval: %1 hour(s)").arg(result.info.server_interval));
-        }
-        return result;
+        return download;
     }
 
     bool IsWebPage(const QByteArray &body) {

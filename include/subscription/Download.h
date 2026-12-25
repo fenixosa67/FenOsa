@@ -59,7 +59,8 @@ namespace Subscription {
         [[nodiscard]] bool ok() const { return error.isEmpty(); }
     };
 
-    // title: what the log calls the subscription. Blocks until the answer is here.
+    // title: what the log calls the subscription. Blocks until the answer is here. A provider that turns the program's own name away
+    // without a reason is asked again under names that providers know.
     Download Fetch(const QString &url, const QString &title, const RequestIdentity &identity);
 
     // Whether the document is a page for a browser.

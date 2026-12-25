@@ -408,6 +408,47 @@ func TestSubscription(t *testing.T) {
 	}
 }
 
+// A provider that serves only the apps it knows by name, and answers the others as if it were broken.
+func TestKnownNames(t *testing.T) {
+	var asked []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		app, _, _ := strings.Cut(r.UserAgent(), "/")
+		asked = append(asked, app)
+		switch {
+		case r.URL.Path == "/open", r.URL.Path == "/incy" && app == "INCY" && r.Header.Get("x-hwid") == "abc", r.URL.Path == "/happ" && app == "Happ":
+			_, _ = io.WriteString(w, "trojan://p@a.example.com:443#1\n")
+		case r.URL.Path == "/full" && app == "INCY":
+			w.Header().Set("x-hwid-max-devices-reached", "true")
+		case r.URL.Path == "/busy":
+			w.WriteHeader(http.StatusTooManyRequests)
+		default:
+			w.WriteHeader(http.StatusBadGateway)
+		}
+	}))
+	defer server.Close()
+	for _, c := range []struct {
+		path, device, asked, problem string
+	}{
+		{"/open", "abc", "FenOsa", ""},
+		{"/incy", "abc", "FenOsa INCY", ""},
+		{"/happ", "abc", "FenOsa INCY Happ", ""},
+		{"/full", "abc", "FenOsa INCY", "предел устройств"},
+		{"/busy", "abc", "FenOsa", "429"},
+		{"/broken", "abc", "FenOsa INCY Happ", "ошибкой 502."},
+		{"/incy", "", "FenOsa INCY Happ", "нужен ID устройства"},
+	} {
+		asked = nil
+		a := answer{document: &document{}}
+		headers := string(mustJSON(map[string]string{"User-Agent": "FenOsa/1.2.0", "x-hwid": c.device}))
+		if err := json.Unmarshal([]byte(NewEngine(nil).FetchSubscription(server.URL+c.path, headers, false)), &a); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(asked, " ") != c.asked || (a.Error == "") != (c.problem == "") || !strings.Contains(a.Error, c.problem) || (len(a.Servers) == 1) != (c.problem == "") {
+			t.Errorf("%s: asked %v, %q, %d servers", c.path, asked, a.Error, len(a.Servers))
+		}
+	}
+}
+
 func TestDownload(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "hello") }))
 	defer server.Close()
