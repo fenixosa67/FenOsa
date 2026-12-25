@@ -7,11 +7,11 @@
 **Feno — VPN-клиент с открытым исходным кодом для Windows, macOS, Linux и Android.**<br>
 Добавьте ссылку на подписку, выберите сервер и нажмите одну кнопку.
 
-[![Скачать для Windows](https://img.shields.io/badge/Windows-10_и_11-0969da?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-windows-amd64.zip)
-[![Скачать для Android](https://img.shields.io/badge/Android-5.0_и_новее-2ea043?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-android.apk)
-[![Скачать для macOS на Mac с процессором Apple](https://img.shields.io/badge/macOS-Apple_M1_и_новее-24292f?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-macos-arm64.zip)
-[![Скачать для macOS на Mac с процессором Intel](https://img.shields.io/badge/macOS-Intel-57606a?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-macos-amd64.zip)
-[![Скачать для Linux](https://img.shields.io/badge/Linux-x64-157347?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-linux-amd64.zip)
+[![Скачать для Windows](https://img.shields.io/badge/Windows-10_и_11-0969da?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-windows-amd64.zip)
+[![Скачать для Android](https://img.shields.io/badge/Android-5.0_и_новее-2ea043?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android.apk)
+[![Скачать для macOS на Mac с процессором Apple](https://img.shields.io/badge/macOS-Apple_M1_и_новее-24292f?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-arm64.zip)
+[![Скачать для macOS на Mac с процессором Intel](https://img.shields.io/badge/macOS-Intel-57606a?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-amd64.zip)
+[![Скачать для Linux](https://img.shields.io/badge/Linux-x64-157347?style=for-the-badge)](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-linux-amd64.zip)
 
 <img src="res/public/preview.png" width="800" alt="Главное окно Feno: выбранный сервер, кнопка подключения и список серверов">
 
@@ -21,13 +21,13 @@
 
 | Система | Какое устройство | Файл |
 |:--|:--|:--|
-| Windows 10 и 11 | 64-разрядный | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-windows-amd64.zip) |
-| macOS 14.4 и новее | Mac с процессором Apple: M1, M2 и новее | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-macos-arm64.zip) |
-| macOS 11 и новее | Mac с процессором Intel | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-macos-amd64.zip) |
-| Linux | 64-разрядный, процессор Intel или AMD | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-linux-amd64.zip) |
-| Android 5.0 и новее | Любой телефон или планшет, если не знаете, какой выбрать | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-android.apk) |
-| Android 5.0 и новее | Современный телефон, файл меньше | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-android-arm64-v8a.apk) |
-| Android 5.0 и новее | Старый 32-разрядный телефон, файл меньше | [Скачать](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-android-armeabi-v7a.apk) |
+| Windows 10 и 11 | 64-разрядный | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-windows-amd64.zip) |
+| macOS 14.4 и новее | Mac с процессором Apple: M1, M2 и новее | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-arm64.zip) |
+| macOS 11 и новее | Mac с процессором Intel | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-macos-amd64.zip) |
+| Linux | 64-разрядный, процессор Intel или AMD | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-linux-amd64.zip) |
+| Android 5.0 и новее | Любой телефон или планшет, если не знаете, какой выбрать | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android.apk) |
+| Android 5.0 и новее | Современный телефон, файл меньше | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android-arm64-v8a.apk) |
+| Android 5.0 и новее | Старый 32-разрядный телефон, файл меньше | [Скачать](https://github.com/fenixosa67/Feno-VPN-client/releases/latest/download/Feno-android-armeabi-v7a.apk) |
 
 **Не знаете, какой у вас Mac?** Откройте меню Apple в левом верхнем углу → «Об этом Mac». Если в строке «Чип» написано Apple M1, M2 и так далее, нужен файл для Apple. Если указан процессор Intel, нужен файл для Intel.
 
@@ -184,11 +184,17 @@ Feno проверяет новую версию на GitHub при каждом 
 
 </details>
 
+## Feno — это программа, а не VPN-сервис
+
+Она не предоставляет услуги VPN, не продаёт подписки и не имеет своих серверов. Feno подключается только к тем серверам, которые пользователь добавил сам.
+
+Проект не призывает обходить блокировки или нарушать закон. Пользователь сам выбирает серверы и отвечает за то, как ими пользуется. Соблюдайте законы своей страны.
+
 ## Помощь
 
-Что-то не работает или есть идея? [Напишите нам](https://github.com/fenixosa67/FenOsa/issues/new/choose). Не прикладывайте ссылку на подписку, адреса и ключи серверов: сообщения видят все.
+Что-то не работает или есть идея? [Напишите нам](https://github.com/fenixosa67/Feno-VPN-client/issues/new/choose). Не прикладывайте ссылку на подписку, адреса и ключи серверов: сообщения видят все.
 
-[Все версии](https://github.com/fenixosa67/FenOsa/releases) · [Что нового](CHANGELOG.md)
+[Все версии](https://github.com/fenixosa67/Feno-VPN-client/releases) · [Что нового](CHANGELOG.md)
 
 ---
 

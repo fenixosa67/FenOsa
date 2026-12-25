@@ -17,12 +17,12 @@ namespace Fenosa {
 
     // GitHub answers a request for a file of the latest release with the address of that release, and it has the version. Its API
     // would say more, but it counts requests: behind one address of a VPN or of a mobile network others have used them up.
+    // After the repository gets another name GitHub leads to it from the old one, so only the host has to stay the same.
     inline QString tagIn(const QUrl &address, const QString &releases) {
-        const auto start = releases + QStringLiteral("/download/");
-        const auto text = address.toString();
-        if (!text.startsWith(start)) return {};
-        static const QRegularExpression tag(QStringLiteral("^(v?[0-9]+\\.[0-9]+\\.[0-9]+)/"));
-        return tag.match(text.mid(start.size())).captured(1);
+        const QUrl start(releases);
+        if (address.scheme() != start.scheme() || address.authority() != start.authority()) return {};
+        static const QRegularExpression tag(QStringLiteral("/download/(v?[0-9]+\\.[0-9]+\\.[0-9]+)/SHA256SUMS$"));
+        return tag.match(address.path()).captured(1);
     }
 
     // sums is the file SHA256SUMS of the release.

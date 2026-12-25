@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -269,25 +270,29 @@ type ProgressListener interface {
 
 // Latest returns the tag of the latest release, and after a line break its SHA256SUMS. GitHub answers a request for a file of the latest
 // release with the address of that release, which has the tag. Its API would say more, but it counts requests: behind one address of a VPN or
-// of a mobile network others have used them up.
+// of a mobile network others have used them up. After the repository gets another name GitHub leads to it from the old one, so only the host has to
+// stay the same.
 func (e *Engine) Latest(releases string, mozilla bool) (string, error) {
 	return anyWay(e, func(dial dialFunc) (string, error) { return latest(releases, mozilla, dial) })
 }
 
+var releaseSums = regexp.MustCompile(`/download/(v?[0-9]+\.[0-9]+\.[0-9]+)/SHA256SUMS$`)
+
 func latest(releases string, mozilla bool, dial dialFunc) (string, error) {
-	const file = "SHA256SUMS"
 	tag := ""
 	web := client(30*time.Second, mozilla, dial)
 	web.CheckRedirect = func(next *http.Request, via []*http.Request) error {
 		if len(via) > 8 {
 			return errors.New("слишком много переадресаций")
 		}
-		if rest, found := strings.CutPrefix(next.URL.String(), releases+"/download/"); found && tag == "" {
-			tag, _ = strings.CutSuffix(rest, "/"+file)
+		if first := via[0].URL; tag == "" && next.URL.Scheme == first.Scheme && next.URL.Host == first.Host {
+			if found := releaseSums.FindStringSubmatch(next.URL.Path); found != nil {
+				tag = found[1]
+			}
 		}
 		return nil
 	}
-	response, err := web.Get(releases + "/latest/download/" + file)
+	response, err := web.Get(releases + "/latest/download/SHA256SUMS")
 	if err != nil {
 		return "", err
 	}
@@ -295,7 +300,7 @@ func latest(releases string, mozilla bool, dial dialFunc) (string, error) {
 	if response.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("ошибка %d", response.StatusCode)
 	}
-	if tag == "" || strings.ContainsAny(tag, "/\n") {
+	if tag == "" {
 		return "", errors.New("нет выпуска")
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, 64<<10))

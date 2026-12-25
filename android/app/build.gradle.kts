@@ -17,7 +17,7 @@ android {
         versionName = release
         versionCode = major * 10000 + minor * 100 + patch
         // Where to look for a new version. Only tests/android/checks.py builds with another address, to try an update that is not out yet.
-        val releases = providers.gradleProperty("fenoReleases").getOrElse("https://github.com/fenixosa67/FenOsa/releases")
+        val releases = providers.gradleProperty("fenoReleases").getOrElse("https://github.com/fenixosa67/Feno-VPN-client/releases")
         buildConfigField("String", "RELEASES", "\"$releases\"")
     }
 

@@ -6,7 +6,7 @@
 
 Лицензия на код не предоставляет прав на названия Feno и FenOsa и логотип в качестве товарных знаков. Не выдавайте изменённые или сторонние сборки за официальные и не заявляйте об одобрении со стороны автора без его согласия.
 
-Официальные версии выходят только на [этой странице](https://github.com/fenixosa67/FenOsa/releases).
+Официальные версии выходят только на [этой странице](https://github.com/fenixosa67/Feno-VPN-client/releases).
 
 ## Происхождение
 
@@ -27,4 +27,4 @@
 | WinCommander из UpdateNode Client, © UpdateNode UG | Apache-2.0 или GPL-3.0 |
 | Шрифты эмодзи: [Twemoji](https://github.com/mozilla/twemoji-colr), [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) | CC BY 4.0 (рисунки) и Apache-2.0; OFL 1.1 |
 
-Остальные библиотеки перечислены в [списке зависимостей](https://github.com/fenixosa67/FenOsa/blob/main/core/go.mod). Тексты лицензий и имена авторов стоят в самих файлах и рядом с ними.
+Остальные библиотеки перечислены в [списке зависимостей](https://github.com/fenixosa67/Feno-VPN-client/blob/main/core/go.mod). Тексты лицензий и имена авторов стоят в самих файлах и рядом с ними.

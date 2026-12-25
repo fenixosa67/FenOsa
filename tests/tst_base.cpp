@@ -22,7 +22,7 @@ class TestBase : public QObject {
 private slots:
     void officialUpdatesOnly() {
         const auto asset = u"Feno-linux-amd64.zip"_s;
-        const auto place = u"https://github.com/fenixosa67/FenOsa/releases"_s;
+        const auto place = u"https://github.com/fenixosa67/Feno-VPN-client/releases"_s;
         const QByteArray sum(64, 'a');
         const auto sums = QByteArray(64, 'b') + "  Feno-other.zip\n" + sum + "  " + asset.toLatin1() + "\n";
         const auto found = Fenosa::newerRelease(u"v0.10.0"_s, sums, u"0.9.9"_s, asset, place);
@@ -42,6 +42,11 @@ private slots:
         QCOMPARE(Fenosa::tagIn(QUrl(place + u"/download/v1.2.3/SHA256SUMS"_s), place), "v1.2.3");
         QCOMPARE(Fenosa::tagIn(QUrl(u"https://example.org/releases/download/v1.2.3/SHA256SUMS"_s), place), QString());
         QCOMPARE(Fenosa::tagIn(QUrl(place + u"/latest"_s), place), QString());
+        // The repository has another name now: GitHub leads to it first, and only then to the release.
+        const auto renamed = u"https://github.com/fenixosa67/Another/releases"_s;
+        QCOMPARE(Fenosa::tagIn(QUrl(renamed + u"/latest/download/SHA256SUMS"_s), place), QString());
+        QCOMPARE(Fenosa::tagIn(QUrl(renamed + u"/download/v1.2.3/SHA256SUMS"_s), place), "v1.2.3");
+        QCOMPARE(Fenosa::tagIn(QUrl(u"http://github.com/fenixosa67/Another/releases/download/v1.2.3/SHA256SUMS"_s), place), QString());
     }
 
     // --- text ---

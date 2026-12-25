@@ -21,7 +21,7 @@ import java.io.File
  */
 @SuppressLint("StaticFieldLeak") // the screen is forgotten as soon as it is out of sight
 object Updates {
-    const val PLACE = "fenixosa67/FenOsa"
+    const val PLACE = "fenixosa67/Feno-VPN-client"
     private const val PAUSE = 6 * 3600_000L // between two looks, and after "Позже"
     private const val NOTE = 2
     private var isBusy = false

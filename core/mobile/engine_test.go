@@ -423,12 +423,18 @@ func TestDownload(t *testing.T) {
 
 func TestLatest(t *testing.T) {
 	release := "/download/v1.2.3/SHA256SUMS"
+	away := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "sums") }))
+	defer away.Close()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/latest/download/SHA256SUMS":
 			http.Redirect(w, r, release, http.StatusFound)
 		case "/download/v1.2.3/SHA256SUMS": // GitHub sends on to where it keeps the files
 			http.Redirect(w, r, "/kept/download/v9.9.9/SHA256SUMS", http.StatusFound)
+		case "/renamed/latest/download/SHA256SUMS": // the repository has another name now
+			http.Redirect(w, r, "/renamed/download/v1.2.4/SHA256SUMS", http.StatusFound)
+		case "/renamed/download/v1.2.4/SHA256SUMS":
+			_, _ = io.WriteString(w, "sums")
 		case "/kept/download/v9.9.9/SHA256SUMS", "/login":
 			_, _ = io.WriteString(w, "sums")
 		default:
@@ -439,7 +445,11 @@ func TestLatest(t *testing.T) {
 	if text, err := NewEngine(nil).Latest(server.URL, false); err != nil || text != "v1.2.3\nsums" {
 		t.Errorf("%q, %v", text, err)
 	}
-	for _, elsewhere := range []string{"/login", "/download/v1/2/SHA256SUMS", "/nothing"} {
+	release = "/renamed/latest/download/SHA256SUMS"
+	if text, err := NewEngine(nil).Latest(server.URL, false); err != nil || text != "v1.2.4\nsums" {
+		t.Errorf("renamed: %q, %v", text, err)
+	}
+	for _, elsewhere := range []string{"/login", "/download/v1/2/SHA256SUMS", "/nothing", away.URL + "/download/v1.2.3/SHA256SUMS"} {
 		release = elsewhere
 		if text, err := NewEngine(nil).Latest(server.URL, false); err == nil {
 			t.Errorf("%s: %q", elsewhere, text)

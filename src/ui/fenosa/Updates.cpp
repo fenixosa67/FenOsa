@@ -43,7 +43,7 @@ namespace Fenosa {
         // The checks of an update bring their own releases.
         QString releases() {
             const auto other = qEnvironmentVariable("FENOSA_RELEASES");
-            return other.isEmpty() ? QStringLiteral("https://github.com/fenixosa67/FenOsa/releases") : other;
+            return other.isEmpty() ? QStringLiteral("https://github.com/fenixosa67/Feno-VPN-client/releases") : other;
         }
 
         bool looksByItself() {
