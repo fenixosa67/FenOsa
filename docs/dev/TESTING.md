@@ -177,24 +177,31 @@ python script/check_translations.py --lupdate <путь к lupdate>    # пер�
 
 1. Добавьте раздел новой версии в `CHANGELOG.md`.
 2. Пробная сборка без публикации: «Actions» → «Feno Release» → «Run workflow».
-3. Отправьте тег вида `v1.0.0` или создайте на сайте выпуск с таким тегом и отметкой «pre-release»: она снимется сама, когда файлы будут готовы. Процесс `.github/workflows/release.yml` соберёт четыре архива (Windows x64, macOS для Apple и для Intel, Linux x64) и пять файлов для Android и опубликует их вместе, когда все сборки будут готовы. Обычный push в `main` ничего не выпускает.
+3. Отправьте тег вида `v1.0.0` или создайте на сайте выпуск с таким тегом и отметкой «pre-release»: она снимется сама, когда файлы будут готовы. Процесс `.github/workflows/release.yml` соберёт установщик для Windows (`Feno-Setup.exe`), два образа для macOS (`.dmg` для Apple и для Intel), четыре архива для обновлений и Linux и пять файлов для Android и опубликует их вместе, когда все сборки будут готовы. Обычный push в `main` ничего не выпускает.
 
-Имена файлов менять нельзя: по ним программа находит своё обновление (`src/ui/fenosa/Updates.cpp`, на Android `Updates.kt`).
+Имена файлов менять нельзя, а архивы убирать из выпуска тоже: по ним программа находит своё обновление (`src/ui/fenosa/Updates.cpp`, на Android `Updates.kt`).
 
 Программа называется Feno. Прежнее имя осталось там, где его ждут: папка данных `FenOsa`, ссылки `fenosa://`, копии `.fenosabackup`, переменные `FENOSA_…` и цель сборки `FenOsa` в CMake.
 
 ## Упаковка
 
-Архивы для выпуска собирает `.github/workflows/release.yml`. Сценарии ниже нужны для установщиков и пакетов, в выпуск они не входят и ещё не запускались.
+Файлы для выпуска собирает `.github/workflows/release.yml`.
+
+- **Windows:** `script/build_installer.sh <версия> <папка с Feno.exe> <куда>` делает `Feno-Setup.exe` из `script/windows_installer.iss`. Нужен Inno Setup 6.7 или новее, на машинах GitHub он есть. Установка без вопросов: `/VERYSILENT /SUPPRESSMSGBOXES`, папка — `/DIR="…"`, без ярлыка — `/DESKTOPSHORTCUT=0`. Тихое удаление (`unins000.exe /VERYSILENT /SUPPRESSMSGBOXES`) данные сохраняет.
+- **macOS:** `script/build_dmg.sh <Feno.app> <файл.dmg>`, вид окна — в `script/dmg_settings.py`.
+- **Картинки** обоих рисует `script/installer_art.py`, результат лежит в `res/installer`.
+
+Обновление ставит сама программа из архива `.zip` (`res/fenosa/update.ps1`, `update.sh`), установщик для этого не нужен. Поэтому Feno ставится в папку, куда можно писать без прав администратора.
+
+Сценарии ниже остались для пакетов, в выпуск они не входят и ещё не запускались.
 
 | Что | Чем |
 |:--|:--|
-| Windows, архив и установщик | `script/deploy_windows.sh`, `script/pack_release.sh windows <версия>`, `script/windows_installer.iss` (Inno Setup) |
+| Windows, архивы для других процессоров | `script/deploy_windows.sh`, `script/pack_release.sh windows <версия>` |
 | macOS, `.app` | `script/deploy_macos.sh`, `script/pack_release.sh macos <версия>` |
 | Linux: zip, deb, rpm | `script/deploy_linux64.sh`, `script/pack_release.sh linux-amd64 <версия>` (или `linux-arm64`), внутри `pack_debian.sh` и `pack_rpm.sh` |
 
 - Программа для macOS подписана только локально (`codesign --sign -`), без сертификата Apple. На чужом Mac её придётся один раз разрешить: «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть».
-- Сценарий установщика переписан, но ещё не собирался. Проверить руками: установку в обычную и в свою папку, обновление поверх, удаление с сохранением данных и без него, тихое удаление (`/SILENT` должен сохранить данные).
 - Параметры для сборок дистрибутивов: `-DFENOSA_CORE_IN_PATH=1` (ядро ищется в `PATH`), `-DFENOSA_ELEVATION_HINT="…"` (что посоветовать, если права ядру выдать нельзя), `-DFENOSA_DESKTOP_EXEC="…"` (команда для автозапуска и ссылок).
 - Файлы для Windows не подписаны, поэтому возможно предупреждение SmartScreen.
 - Сборка на GitHub берёт Qt, Go и OpenSSL из репозиториев `throneproj`.

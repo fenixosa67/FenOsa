@@ -145,6 +145,8 @@ set(PROJECT_SOURCES
         src/startup/OpenFolder.cpp
         include/startup/PreviousCopy.h
         src/startup/PreviousCopy.cpp
+        include/startup/Removal.h
+        src/startup/Removal.cpp
         include/startup/StopSignals.h
         src/startup/StopSignals.cpp
         include/sys/ProcessName.hpp

@@ -52,6 +52,8 @@ if [[ "$target" == windows-amd64 ]]; then
     cp NOTICE.md "$DEST/"
     cd deployment
     7z a -tzip -mx=5 "../Feno-$target.zip" Feno
+    cd ..
+    bash script/build_installer.sh "$INPUT_VERSION" "$DEST" "$PWD"
 else
     CORE_DIR="$PWD/build/core" bash script/deploy_linux64.sh
     rm "$DEST/Feno.debug"

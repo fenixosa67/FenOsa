@@ -42,6 +42,9 @@ namespace Fenosa {
         void listen();
         // Once: a shortcut on the desktop of Windows.
         void offerShortcut();
+#ifdef Q_OS_MACOS
+        void askToBeMoved();
+#endif
         void restoreSize();
         void keepSize() const;
         void toggle();

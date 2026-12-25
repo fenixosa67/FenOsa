@@ -26,6 +26,7 @@
 #include "include/startup/LaunchMode.h"
 #include "include/startup/OpenFolder.h"
 #include "include/startup/PreviousCopy.h"
+#include "include/startup/Removal.h"
 #include "include/startup/StopSignals.h"
 #include "include/sys/ChildGroup.h"
 #include "include/sys/ServiceManager.hpp"
@@ -196,7 +197,10 @@ int main(int argc, char *argv[]) {
 #ifdef Q_OS_WIN
     Sys::Hardening::restrictDllSearch();
     // The small helper that Windows starts with administrator rights: no log, no settings, no window.
-    if (Sys::CoreElevation::IsHelperInvocation(argc, argv)) return Sys::CoreElevation::RunHelper(argc, argv);
+    if (Sys::CoreElevation::IsHelperInvocation(argc, argv)) {
+        Fenosa::takeBackBeforeRemoval(argc, argv);
+        return Sys::CoreElevation::RunHelper(argc, argv);
+    }
 #endif
     Logging::InstallQtMessageHandler();
     // Before the crash handler, whose message would wait for a click that never comes.

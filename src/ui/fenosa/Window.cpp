@@ -38,6 +38,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QDir>
+#include <QFileInfo>
 #include <QMimeData>
 #include <QProcess>
 #include <QScreen>
@@ -122,6 +123,9 @@ namespace Fenosa {
         else if (!m_tray->isShown()) showMinimized();
         DesktopShortcut::repair();
         if (isVisible() && !isMinimized()) QTimer::singleShot(700, this, &Window::offerShortcut);
+#ifdef Q_OS_MACOS
+        if (isVisible() && !isMinimized()) QTimer::singleShot(700, this, &Window::askToBeMoved);
+#endif
     }
 
     void Window::offerShortcut() {
@@ -138,7 +142,8 @@ namespace Fenosa {
                            "Распакуйте архив в постоянную папку, например в «Документы», и запустите Feno.exe оттуда."));
         }
         markers.Mark(Configs::Markers::DesktopShortcutOffered);
-        if (DesktopShortcut::exists()) return;
+        // The setup has asked an installed copy's user already.
+        if (DesktopShortcut::exists() || UrlScheme_AutoRegisterByDefault()) return;
         const Question::Text text{
             .title = tr("Создать ярлык на рабочем столе?"),
             .body = tr("Feno будет открываться прямо с рабочего стола.\n\n"
@@ -152,6 +157,20 @@ namespace Fenosa {
         });
         question->present();
     }
+
+#ifdef Q_OS_MACOS
+    // Opened right in the disk image, or in the downloads, from where macOS starts a copy in a place of its own. An update cannot be
+    // written there, and the program is gone from the Dock together with the image.
+    void Window::askToBeMoved() {
+        const auto folder = QCoreApplication::applicationDirPath();
+        const bool isInImage = folder.startsWith(QLatin1String("/Volumes/")) && !QFileInfo(folder + QStringLiteral("/../../..")).isWritable();
+        if (!isInImage && !folder.contains(QLatin1String("/AppTranslocation/"))) return;
+        if (!isVisible() || QApplication::activeModalWidget() != nullptr) return;
+        tell(this, QStringLiteral("image"), tr("Перенесите Feno в «Программы»"),
+             tr("Сейчас Feno открыта не из папки «Программы», поэтому не сможет обновляться.\n\n"
+                "Закройте её, перетащите значок Feno в папку «Программы» и откройте оттуда."));
+    }
+#endif
 
     void Window::listen() {
         SetUserLogSink([](const QString &text) { Logging::WriteUserLog(text); });

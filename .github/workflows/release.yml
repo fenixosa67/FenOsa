@@ -78,6 +78,7 @@ jobs:
           test "$("$app/Contents/MacOS/Feno" --headless --version)" = "Feno $INPUT_VERSION"
           test -x "$app/Contents/MacOS/FenoCore"
           ditto -c -k --keepParent "$app" "Feno-$TARGET.zip"
+          bash script/build_dmg.sh "$app" "Feno-$TARGET.dmg"
       - name: Set up MSVC x64
         if: runner.os == 'Windows'
         shell: pwsh
@@ -104,13 +105,27 @@ jobs:
           TARGET: ${{ matrix.target }}
           FENO_KEY_PASSWORD: ${{ secrets.FENO_ANDROID_KEY_PASSWORD }}
         run: bash script/build_release_x64.sh "$TARGET"
+      - name: Try the setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'setup\Feno'
+          $quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES'
+          $code = (Start-Process .\Feno-Setup.exe ($quiet + "/DIR=$folder") -Wait -PassThru).ExitCode
+          if ($code -ne 0 -or -not (Test-Path "$folder\Feno.exe") -or -not (Test-Path "$folder\unins000.exe")) { throw "The setup failed: $code" }
+          Start-Process "$folder\unins000.exe" $quiet -Wait
+          for ($n = 0; $n -lt 30 -and (Test-Path $folder); $n++) { Start-Sleep 1 }
+          if (Test-Path $folder) { throw 'The removal left files behind' }
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/feno.p12"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Feno-${{ matrix.target }}
-          path: Feno-${{ matrix.target }}.zip
+          path: |
+            Feno-${{ matrix.target }}.zip
+            Feno-${{ matrix.target }}.dmg
+            Feno-Setup.exe
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -181,21 +196,24 @@ jobs:
           files=(Feno-windows-amd64.zip Feno-macos-arm64.zip Feno-macos-amd64.zip Feno-linux-amd64.zip)
           for abi in '' -arm64-v8a -armeabi-v7a -x86_64 -x86; do files+=("Feno-android$abi.apk"); done
           for file in "${files[@]}"; do unzip -tq "$file"; done
+          # What people download. The archives stay: an installed Feno updates itself from them.
+          files+=(Feno-Setup.exe Feno-macos-arm64.dmg Feno-macos-amd64.dmg)
+          for file in "${files[@]}"; do test -s "$file"; done
           sha256sum "${files[@]}" > SHA256SUMS
           url="https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME"
           cat > notes.md <<NOTES
           ## Скачать Feno
           | Система | Файл |
           |:--|:--|
-          | Windows 10 и 11 | [Скачать]($url/Feno-windows-amd64.zip) |
-          | macOS 14.4 и новее, Mac с процессором Apple (M1 и новее) | [Скачать]($url/Feno-macos-arm64.zip) |
-          | macOS 11 и новее, Mac с процессором Intel | [Скачать]($url/Feno-macos-amd64.zip) |
+          | Windows 10 и 11 | [Скачать установщик]($url/Feno-Setup.exe) |
+          | macOS 14.4 и новее, Mac с процессором Apple (M1 и новее) | [Скачать .dmg]($url/Feno-macos-arm64.dmg) |
+          | macOS 11 и новее, Mac с процессором Intel | [Скачать .dmg]($url/Feno-macos-amd64.dmg) |
           | Linux x64 | [Скачать]($url/Feno-linux-amd64.zip) |
           | Android 5.0 и новее, любой телефон | [Скачать]($url/Feno-android.apk) |
           | Android, современный телефон (ARM64), файл меньше | [Скачать]($url/Feno-android-arm64-v8a.apk) |
           | Android, старый телефон (32 бита), файл меньше | [Скачать]($url/Feno-android-armeabi-v7a.apk) |
 
-          Файлы x86 и x86_64 нужны только редким планшетам и эмуляторам. Какой у вас Mac: меню Apple → «Об этом Mac». [Как установить и открыть первый раз](https://github.com/$GH_REPO#установка)
+          Архивы \`.zip\` для Windows и macOS скачивать не нужно: через них Feno обновляется сама. Файлы x86 и x86_64 нужны только редким планшетам и эмуляторам. Какой у вас Mac: меню Apple → «Об этом Mac». [Как установить и открыть первый раз](https://github.com/$GH_REPO#установка)
           NOTES
           title="Feno ${GITHUB_REF_NAME#v}"
           # A release made on the GitHub site brings its tag along. Mark it as a pre-release there: it becomes the latest
