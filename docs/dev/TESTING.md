@@ -181,7 +181,7 @@ python script/check_translations.py --lupdate <путь к lupdate>    # пер�
 
 Имена файлов менять нельзя: по ним программа находит своё обновление (`src/ui/fenosa/Updates.cpp`, на Android `Updates.kt`).
 
-Программа называется Feno. Прежнее имя осталось там, где его ждут: папка данных `FenOsa`, ссылки `fenosa://`, копии `.fenosabackup`, переменные `FENOSA_…`, адрес репозитория и цель сборки `FenOsa` в CMake.
+Программа называется Feno. Прежнее имя осталось там, где его ждут: папка данных `FenOsa`, ссылки `fenosa://`, копии `.fenosabackup`, переменные `FENOSA_…` и цель сборки `FenOsa` в CMake.
 
 ## Упаковка
 
