@@ -4,7 +4,7 @@
 
 # Feno
 
-**Feno — прокси-клиент с открытым исходным кодом для Windows, macOS, Linux и Android.**<br>
+**Feno — VPN-клиент с открытым исходным кодом для Windows, macOS, Linux и Android.**<br>
 Добавьте ссылку на подписку, выберите сервер и нажмите одну кнопку.
 
 [![Скачать для Windows](https://img.shields.io/badge/Windows-10_и_11-0969da?style=for-the-badge)](https://github.com/fenixosa67/FenOsa/releases/latest/download/Feno-windows-amd64.zip)
