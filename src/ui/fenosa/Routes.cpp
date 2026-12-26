@@ -253,14 +253,33 @@ namespace FenosaRouting {
         mutable QHash<QString, QPixmap> m_icons;
     };
 
+    class RouteEmblem final : public QWidget {
+        const bool direct;
+    public:
+        explicit RouteEmblem(bool bypass) : direct(bypass) { setFixedHeight(146); }
+        void paintEvent(QPaintEvent *) override {
+            using namespace Fenosa;
+            QPainter p(this);
+            p.setRenderHint(QPainter::Antialiasing);
+            drawContours(p, width(), height());
+            const QRectF disc(width() / 2.0 - 50, 20, 100, 100);
+            p.setPen(Qt::NoPen);
+            p.setBrush(colors().surface);
+            p.drawEllipse(disc);
+            drawGlyph(p, direct ? Glyph::Globe : Glyph::Shield, disc.adjusted(8, 8, -8, -8), colors().accentText, 3);
+        }
+    };
+
     class Page final : public QWidget {
         Q_DECLARE_TR_FUNCTIONS(FenosaRoutes)
 
+        RouteEmblem *emblem = nullptr;
         QBoxLayout *columns = nullptr;
         QBoxLayout *policy = nullptr;
         void resizeEvent(QResizeEvent *event) override {
             QWidget::resizeEvent(event);
             const bool wide = width() >= 1040;
+            emblem->setVisible(wide && height() >= 500);
             columns->setDirection(wide ? QBoxLayout::LeftToRight : QBoxLayout::BottomToTop);
             policy->setDirection(wide ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
         }
@@ -926,6 +945,8 @@ namespace FenosaRouting {
             auto *info = new QVBoxLayout(card);
             info->setContentsMargins(18, 14, 18, 14);
             info->setSpacing(8);
+            emblem = new RouteEmblem(direct);
+            info->addWidget(emblem);
             policy = new QHBoxLayout;
             if (!direct) {
                 scope = new Segments({{Glyph::Globe, tr("Всё"), {}}, {Glyph::Check, tr("Только выбранное"), {}}}, tr("Что пускать через сервер"));

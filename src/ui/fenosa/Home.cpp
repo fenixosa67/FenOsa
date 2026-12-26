@@ -247,20 +247,7 @@ namespace Fenosa {
         p.save();
         p.setClipPath(card);
         const qreal horizon = m_fastest->y() + 20;
-        QLinearGradient ink(0, 0, 0, horizon);
-        ink.setColorAt(0, alpha(c.accentText, c.dark ? 0.32 : 0.25));
-        ink.setColorAt(1, alpha(c.accentText, 0));
-        p.setPen(QPen(ink, 0.9));
-        for (int y = -40; y < horizon + 40; y += 10) {
-            QPainterPath contour;
-            for (int x = 0; x <= width() + 4; x += 4) {
-                const double wave = 22 * std::sin(x * 0.025 + y * 0.012) + 10 * std::cos(x * 0.048 - y * 0.018)
-                                    + 4 * std::sin(x * 0.092 + y * 0.025);
-                if (x == 0) contour.moveTo(x, y + wave);
-                else contour.lineTo(x, y + wave);
-            }
-            p.drawPath(contour);
-        }
+        drawContours(p, width(), horizon);
         p.restore();
         p.drawLine(18, m_modes->y() - 6, width() - 18, m_modes->y() - 6);
         const Words w = words();

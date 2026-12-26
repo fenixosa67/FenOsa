@@ -1365,7 +1365,7 @@ def lists(t):
             clipped = [w for w in app.find() if w["windowClass"] == "Fenosa::Window" and w["geometry"][0] + w["geometry"][2] > width + 1]
             t.expect(not clipped, f"{count} at {width}x{height}: nothing beyond the edge {[w['class'] for w in clipped]}")
             scroll = app.send("scroll", sel={"name": "servers"})
-            app.key("Ctrl+F", name="servers")
+            app.key("Ctrl+F")
             typed = app.type("фин", a11y="Найти сервер")
             found = app.rows(limit=0)["count"]
             cleared = app.type("", a11y="Найти сервер")
@@ -1375,7 +1375,7 @@ def lists(t):
             app.until(lambda: not app.find(a11y="Найти сервер"), what="search is dismissed")
             shot(app, f"list-{count}-{width}")
     before = memory_mb(app.process.pid)
-    app.key("Ctrl+F", name="servers")
+    app.key("Ctrl+F")
     for _ in range(40):
         app.type("гер", a11y="Найти сервер")
         app.type("", a11y="Найти сервер")
@@ -1480,7 +1480,7 @@ def latency(t):
         results = dict(db.execute("SELECT name, latency FROM profiles"))
     t.expect(results["Быстрый"] > 0 and results["Медленный 1"] > results["Быстрый"] and results["Мёртвый"] == -1, f"results: {results}")
     # The filter: the tile measures what is shown, "Самый быстрый" the whole subscription.
-    app.key("Ctrl+F", name="servers")
+    app.key("Ctrl+F")
     app.type("Медленный", a11y="Найти сервер")
     seen = len(t.fx.proxied[fast])
     app.click(cls="Fenosa::ActionTile", has="Проверить задержку")

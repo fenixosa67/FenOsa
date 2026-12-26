@@ -69,6 +69,7 @@ namespace Fenosa {
     // px, not pt: every metric of the interface is in device-independent pixels.
     QFont font(qreal px, int weight = QFont::Normal, bool tabular = false);
 
+    void drawContours(QPainter &p, int width, qreal horizon);
     void drawGlyph(QPainter &p, Glyph glyph, const QRectF &rect, const QColor &color, qreal stroke = 1.7);
     QPixmap glyphPixmap(Glyph glyph, int size, const QColor &color, qreal ratio, qreal stroke = 1.7);
 

@@ -191,7 +191,7 @@ namespace Fenosa {
 
         const auto shortcut = [this](const QKeySequence &keys, auto &&act) {
             auto *s = new QShortcut(keys, m_content);
-            s->setContext(Qt::WidgetWithChildrenShortcut);
+            s->setContext(Qt::WindowShortcut);
             connect(s, &QShortcut::activated, this, act);
         };
         shortcut(QKeySequence::Find, [this] {

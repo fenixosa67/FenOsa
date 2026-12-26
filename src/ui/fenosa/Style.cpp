@@ -305,6 +305,27 @@ namespace Fenosa {
         return f;
     }
 
+    void drawContours(QPainter &p, int width, qreal horizon) {
+        const auto &c = colors();
+        p.save();
+        p.setBrush(Qt::NoBrush);
+        QLinearGradient ink(0, 0, 0, horizon);
+        ink.setColorAt(0, alpha(c.accentText, c.dark ? 0.32 : 0.25));
+        ink.setColorAt(1, alpha(c.accentText, 0));
+        p.setPen(QPen(ink, 0.9));
+        for (int y = -40; y < horizon + 40; y += 10) {
+            QPainterPath contour;
+            for (int x = 0; x <= width + 4; x += 4) {
+                const double wave = 22 * std::sin(x * 0.025 + y * 0.012) + 10 * std::cos(x * 0.048 - y * 0.018)
+                                    + 4 * std::sin(x * 0.092 + y * 0.025);
+                if (x == 0) contour.moveTo(x, y + wave);
+                else contour.lineTo(x, y + wave);
+            }
+            p.drawPath(contour);
+        }
+        p.restore();
+    }
+
     void drawGlyph(QPainter &p, Glyph glyph, const QRectF &rect, const QColor &color, qreal stroke) {
         const auto &[line, fill] = pathsOf(glyph);
         p.save();
