@@ -924,7 +924,7 @@ def with_provider(t):
     goes(["own-vpn.test", "wanted.test", "vpn.test", "other.test"], "all but exceptions")
     open_sites(app, "Через VPN")
     shot(app, "provider-sites")
-    app.key("Right", cls="Fenosa::Segments", a11y="Что пускать через сервер")
+    app.click(name="changeScope")
     app.click(**YES) if app.find(**YES) else app.click(cls="QPushButton", text="Только выбранное")
     goes(["own-vpn.test", "wanted.test", "vpn.test"], "only what is chosen, by the user or the provider")
     # The connections of these checks come from this very program.

@@ -256,13 +256,13 @@ namespace FenosaRouting {
     class RouteEmblem final : public QWidget {
         const bool direct;
     public:
-        explicit RouteEmblem(bool bypass) : direct(bypass) { setFixedHeight(146); }
+        explicit RouteEmblem(bool bypass) : direct(bypass) { setFixedSize(76, 64); }
         void paintEvent(QPaintEvent *) override {
             using namespace Fenosa;
             QPainter p(this);
             p.setRenderHint(QPainter::Antialiasing);
             drawContours(p, width(), height());
-            const QRectF disc(width() / 2.0 - 50, 20, 100, 100);
+            const QRectF disc(width() / 2.0 - 29, 3, 58, 58);
             p.setPen(Qt::NoPen);
             p.setBrush(colors().surface);
             p.drawEllipse(disc);
@@ -273,17 +273,7 @@ namespace FenosaRouting {
     class Page final : public QWidget {
         Q_DECLARE_TR_FUNCTIONS(FenosaRoutes)
 
-        RouteEmblem *emblem = nullptr;
-        QBoxLayout *columns = nullptr;
-        QBoxLayout *policy = nullptr;
-        void resizeEvent(QResizeEvent *event) override {
-            QWidget::resizeEvent(event);
-            const bool wide = width() >= 1040;
-            emblem->setVisible(wide && height() >= 500);
-            columns->setDirection(wide ? QBoxLayout::LeftToRight : QBoxLayout::BottomToTop);
-            policy->setDirection(wide ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
-        }
-
+        QLabel *modeTitle = nullptr;
         const bool apps;
         const bool direct;
         int shownId = -1;
@@ -303,7 +293,7 @@ namespace FenosaRouting {
         QSettings removedServices{QDir::current().filePath("removed-services.ini"), QSettings::IniFormat};
         QLabel *hint, *message, *emptyTitle, *count;
         QWidget *empty;
-        Fenosa::Segments *scope = nullptr;
+        QPushButton *scope = nullptr;
         QPushButton *provider = nullptr;
         QCheckBox *exact = nullptr;
         QLineEdit *process = nullptr;
@@ -472,7 +462,8 @@ namespace FenosaRouting {
             const bool enabled = problem.isEmpty();
             const bool split = enabled && profile->defaultOutboundID == Configs::directID;
             if (scope) {
-                scope->setCurrent(split ? 1 : 0);
+                modeTitle->setText(split ? tr("Только по списку") : tr("Весь трафик"));
+                scope->setText(split ? tr("Вернуть весь трафик") : tr("Только по списку"));
                 scope->setEnabled(enabled);
             }
             editor->setEnabled(enabled && !adding);
@@ -933,36 +924,37 @@ namespace FenosaRouting {
     public:
         Page(bool isApps, bool bypass, QWidget *parent) : QWidget(parent), apps(isApps), direct(bypass) {
             using namespace Fenosa;
-            columns = new QBoxLayout(QBoxLayout::BottomToTop, this);
-            columns->setContentsMargins(0, 0, 0, 0);
-            columns->setSpacing(16);
-            auto *layout = new QVBoxLayout;
-            columns->addLayout(layout, 2);
+            auto *layout = new QVBoxLayout(this);
             layout->setContentsMargins(0, 0, 0, 0);
             layout->setSpacing(12);
             auto *card = new QFrame;
             card->setObjectName("card");
-            auto *info = new QVBoxLayout(card);
-            info->setContentsMargins(18, 14, 18, 14);
-            info->setSpacing(8);
-            emblem = new RouteEmblem(direct);
-            info->addWidget(emblem);
-            policy = new QHBoxLayout;
-            if (!direct) {
-                scope = new Segments({{Glyph::Globe, tr("Всё"), {}}, {Glyph::Check, tr("Только выбранное"), {}}}, tr("Что пускать через сервер"));
-                policy->addWidget(scope);
-                connect(scope, &Segments::picked, this, [this](int index) { setScope(index == 1); });
-            } else {
-                policy->addWidget(makeLabel(tr("Исключения"), "strong"));
-            }
-            policy->addStretch();
-            provider = new QPushButton(tr("Правила провайдера"));
-            connect(provider, &QPushButton::clicked, this, &Page::showProvider);
-            policy->addWidget(provider);
-            info->addLayout(policy);
+            auto *row = new QHBoxLayout(card);
+            row->setContentsMargins(14, 10, 14, 10);
+            row->setSpacing(14);
+            row->addWidget(new RouteEmblem(direct));
+            auto *info = new QVBoxLayout;
+            info->setSpacing(4);
+            modeTitle = makeLabel(direct ? tr("Исключения") : tr("Весь трафик"), "strong");
+            info->addWidget(modeTitle);
             hint = label({});
             info->addWidget(hint);
-            columns->addWidget(card, 1, Qt::AlignTop);
+            row->addLayout(info, 1);
+            auto *actions = new QVBoxLayout;
+            if (!direct) {
+                scope = new QPushButton(tr("Только по списку"));
+                scope->setObjectName("changeScope");
+                actions->addWidget(scope);
+                connect(scope, &QPushButton::clicked, this, [this] {
+                    const auto profile = current();
+                    if (profile) setScope(profile->defaultOutboundID != Configs::directID);
+                });
+            }
+            provider = new QPushButton(tr("Правила провайдера"));
+            connect(provider, &QPushButton::clicked, this, &Page::showProvider);
+            actions->addWidget(provider);
+            row->addLayout(actions);
+            layout->addWidget(card);
 
             editor = new QFrame;
             editor->setObjectName("card");

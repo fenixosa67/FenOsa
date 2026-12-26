@@ -80,7 +80,7 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
     private val others = if (isDirect) Store.proxy else Store.direct
     private var isSites = false
     private val kind = Segments(kit, listOf(Glyph.Apps to "Приложения", Glyph.Globe to "Сайты"), 0) { showKind(it == 1) }
-    private val scope = Segments(kit, listOf(Glyph.Globe to "Всё", Glyph.Check to "Только выбранное"), 0) { setScope(it == 1) }
+    private val scope = kit.button("Только по списку") { setScope(!Store.isOnlySelected(Store.shown())) }
     private val hint = kit.text("", 14, c.muted)
     private val rules = kit.button("Правила провайдера", glyph = Glyph.Shield) { ProviderSheet(activity).show() }
     private val add = kit.button("", main = true, glyph = Glyph.Plus) { if (isSites) addSites() else addApps() }
@@ -124,7 +124,7 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
     override fun refresh() {
         val from = Store.shown()
         val isOnly = Store.isOnlySelected(from)
-        scope.chosen = if (isOnly) 1 else 0
+        scope.text = if (isOnly) "Вернуть весь трафик" else "Только по списку"
         val hasRules = ProviderSheet.rulesOf(from).isNotEmpty()
         rules.visibility = if (hasRules) View.VISIBLE else View.GONE
         var words = when {

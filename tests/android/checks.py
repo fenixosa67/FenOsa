@@ -711,7 +711,7 @@ class Checks:
         p = self.phone
         self.remove("Без VPN", "Приложения")
         self.page("Через VPN")
-        p.tap("Только выбранное")
+        p.tap("Только по списку")
         time.sleep(0.5)
         p.shot("only-selected")
         self.applied()
@@ -734,7 +734,7 @@ class Checks:
         self.remove("Через VPN", "Сайты")
         p.tap("Приложения")
         p.tap("Убрать из списка")
-        p.tap("Всё")
+        p.tap("Вернуть весь трафик")
         self.applied()
         self.goes("two", "example.org", "direct")
         self.goes("two", "example.com", "vpn")
