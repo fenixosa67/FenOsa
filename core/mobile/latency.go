@@ -7,11 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
 
 	"FenOsaCore/internal/probe"
+	"FenOsaCore/internal/xray"
 )
 
 // TestListener hears the results as they come.
@@ -37,8 +39,12 @@ func NewServerTest() *ServerTest {
 func (t *ServerTest) Cancel() { t.cancel() }
 
 const (
-	testsAtOnce = 12
-	groupSize   = 24 // servers that share one box: each instance of Xray takes memory
+	testsAtOnce  = 20
+	groupSize    = 12 // servers that share one box
+	groupsAtOnce = 3  // a silent server holds up its own group alone; each instance of Xray takes memory
+
+	// lookAround is what an observatory gets to ask its servers: enough for one that is worth having.
+	lookAround = 1500 * time.Millisecond
 )
 
 // quiet is the phone for a test: it asks for the networks of the phone, but the news about them are for the connection alone.
@@ -53,37 +59,87 @@ func (t *ServerTest) Latency(platform Platform, servers string, address string, 
 	if err := json.Unmarshal([]byte(servers), &all); err != nil {
 		return err
 	}
-	timeout := time.Duration(timeoutMs) * time.Millisecond
-	for from := 0; from < len(all) && t.ctx.Err() == nil; from += groupSize {
-		t.latencyOf(platform, all[from:min(from+groupSize, len(all))], from, address, timeout, mozilla, listener)
+	r := &latencyRound{t, platform, all, address, time.Duration(timeoutMs) * time.Millisecond, mozilla, listener, make(chan struct{}, testsAtOnce)}
+	places := make([]int, len(all))
+	for i := range places {
+		places[i] = i
 	}
+	r.run(r.run(places, true), false)
 	return t.ctx.Err()
 }
 
-func (t *ServerTest) latencyOf(platform Platform, servers []*Server, from int, address string, timeout time.Duration, mozilla bool, listener TestListener) {
-	box, usable, end := testBox(platform, servers, mozilla)
-	defer end()
-	slots := make(chan struct{}, testsAtOnce)
+type latencyRound struct {
+	*ServerTest
+	platform Platform
+	servers  []*Server
+	address  string
+	timeout  time.Duration
+	mozilla  bool
+	listener TestListener
+	slots    chan struct{}
+}
+
+// run measures the servers at these places. In a subscription many servers can have an observatory that asks dozens of others over and over,
+// and all of them together would hold up what is measured. Quietly they sleep. A server that is silent then may only be one whose balancer has
+// chosen blindly: it is not reported yet but returned, to be asked again with its observatory at work.
+func (r *latencyRound) run(places []int, quietly bool) (again []int) {
+	var mu sync.Mutex
 	var wait sync.WaitGroup
-	for i := range servers {
-		if !usable[i] {
-			listener.Measured(int32(from+i), 0)
-			continue
-		}
-		slots <- struct{}{}
+	groups := make(chan struct{}, groupsAtOnce)
+	for group := range slices.Chunk(places, groupSize) {
+		groups <- struct{}{}
 		wait.Go(func() {
-			defer func() { <-slots }()
-			ms := int32(0)
-			if t.ctx.Err() == nil {
-				results := probe.BatchURLTest(t.ctx, box, []string{strconv.Itoa(i)}, address, 1, true, timeout)
-				ms, _ = milliseconds(results[0])
+			defer func() { <-groups }()
+			if r.ctx.Err() != nil {
+				return
 			}
-			if t.ctx.Err() == nil {
-				listener.Measured(int32(from+i), ms)
+			silent := r.group(group, quietly)
+			mu.Lock()
+			defer mu.Unlock()
+			again = append(again, silent...)
+		})
+	}
+	wait.Wait()
+	slices.Sort(again)
+	return again
+}
+
+func (r *latencyRound) group(places []int, quietly bool) (again []int) {
+	servers := make([]*Server, len(places))
+	for i, place := range places {
+		servers[i] = r.servers[place]
+	}
+	bench := newBench(r.platform, servers, r.mozilla, quietly)
+	defer bench.close()
+	if !quietly {
+		select {
+		case <-r.ctx.Done():
+		case <-time.After(lookAround):
+		}
+	}
+	var mu sync.Mutex
+	var wait sync.WaitGroup
+	for i, place := range places {
+		r.slots <- struct{}{}
+		wait.Go(func() {
+			defer func() { <-r.slots }()
+			ms := int32(0)
+			if bench.usable[i] && r.ctx.Err() == nil {
+				ms, _ = milliseconds(probe.BatchURLTest(r.ctx, bench.box, []string{strconv.Itoa(i)}, r.address, 1, true, r.timeout)[0])
+			}
+			switch {
+			case r.ctx.Err() != nil:
+			case ms == 0 && bench.blind[i]:
+				mu.Lock()
+				defer mu.Unlock()
+				again = append(again, place)
+			default:
+				r.listener.Measured(int32(place), ms)
 			}
 		})
 	}
 	wait.Wait()
+	return again
 }
 
 // Speed loads from and to the nearest server of Speedtest through one server after the other: they share the line of the phone.
@@ -106,12 +162,12 @@ func (t *ServerTest) Speed(platform Platform, servers string, timeoutMs int32, m
 }
 
 func (t *ServerTest) speedOf(platform Platform, server *Server, timeout time.Duration, mozilla bool) (down, up float64) {
-	box, usable, end := testBox(platform, []*Server{server}, mozilla)
-	defer end()
-	if !usable[0] {
+	bench := newBench(platform, []*Server{server}, mozilla, false)
+	defer bench.close()
+	if !bench.usable[0] {
 		return 0, 0
 	}
-	results := probe.BatchSpeedTest(t.ctx, box, []string{"0"}, true, true, false, "", timeout)
+	results := probe.BatchSpeedTest(t.ctx, bench.box, []string{"0"}, true, true, false, "", timeout)
 	if len(results) == 0 {
 		return 0, 0
 	}
@@ -138,34 +194,68 @@ func megabits(text string) float64 {
 	return 0
 }
 
-// testBox runs the servers side by side. The tag of each is its place. No server is usable if the box does not start.
-func testBox(platform Platform, servers []*Server, mozilla bool) (box *running, usable []bool, end func()) {
+// bench runs servers side by side for a test. The tag of each in the box is its place.
+type bench struct {
+	box    *running // nil if it does not start; then no server is usable
+	xray   *xray.Probes
+	usable []bool
+	blind  []bool // its observatory sleeps
+}
+
+func (b *bench) close() {
+	if b.box != nil {
+		b.box.close()
+	}
+	b.xray.Close()
+}
+
+// startXray returns the ways into the servers that need Xray. With quietly their observatories sleep.
+func (b *bench) startXray(servers []*Server, quietly bool) []*bridge {
+	ways, err := newBridges(len(servers))
+	if err != nil {
+		ways = make([]*bridge, len(servers))
+	}
+	var configs []string
+	var places []int
+	for i, server := range servers {
+		if ways[i] == nil || server == nil || len(server.Xray) == 0 {
+			continue
+		}
+		if config, err := xrayConfig(server, ways[i], 0); err != nil {
+			ways[i] = nil
+		} else {
+			configs, places = append(configs, config), append(places, i)
+		}
+	}
+	var problems []error
+	b.xray, problems = xray.StartProbes(configs, nil, quietly)
+	for n, problem := range problems {
+		if problem != nil {
+			ways[places[n]] = nil
+		}
+	}
+	for n := range b.xray.Asleep() {
+		b.blind[places[n]] = true
+	}
+	return ways
+}
+
+func newBench(platform Platform, servers []*Server, mozilla, quietly bool) *bench {
 	if platform != nil {
 		platform = quiet{platform}
 	}
+	b := &bench{usable: make([]bool, len(servers)), blind: make([]bool, len(servers))}
+	ways := b.startXray(servers, quietly)
 	var outbounds, endpoints []object
-	var closers []func()
-	usable = make([]bool, len(servers))
-	end = func() {
-		for _, stop := range closers {
-			stop()
-		}
-	}
 	for i, server := range servers {
-		var in *bridge
-		if server != nil && len(server.Xray) > 0 {
-			var stop func()
-			var err error
-			if in, stop, err = startXray(server); err != nil {
-				continue
-			}
-			closers = append(closers, stop)
+		if server != nil && len(server.Xray) > 0 && ways[i] == nil {
+			continue
 		}
-		outbound, endpoint, err := way(server, strconv.Itoa(i), in)
+		outbound, endpoint, err := way(server, strconv.Itoa(i), ways[i])
 		if err != nil || checkWay(outbound, endpoint) != nil {
 			continue
 		}
-		usable[i] = true
+		b.usable[i] = true
 		if outbound != nil {
 			outbounds = append(outbounds, outbound)
 		} else {
@@ -183,12 +273,14 @@ func testBox(platform Platform, servers []*Server, mozilla bool) (box *running, 
 	if mozilla {
 		config["certificate"] = object{"store": "mozilla"}
 	}
-	box, err := (&Engine{platform: platform}).create(string(mustJSON(config)), nil, nil)
+	box, err := (&Engine{platform: platform}).create(string(mustJSON(config)), nil, nil, 0)
 	if err != nil {
-		return nil, make([]bool, len(servers)), end
+		clear(b.usable)
+		clear(b.blind)
+		return b
 	}
-	closers = append(closers, box.close)
-	return box, usable, end
+	b.box = box
+	return b
 }
 
 // checkWay keeps one broken server from spoiling the test of the others.

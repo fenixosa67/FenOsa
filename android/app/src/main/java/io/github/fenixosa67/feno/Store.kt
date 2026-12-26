@@ -18,6 +18,7 @@ class Server(val json: JSONObject) {
     var key = "$place|$fullName"
     val flag: String by lazy { Flags.of(fullName) }
     val name: String = Flags.without(fullName).ifEmpty { json.optString("address").ifEmpty { type } }
+    val tags: List<Tag> by lazy { Tag.of(json) }
 
     fun isAt(other: Server) = place == other.place
     fun isAt(key: String) = key.startsWith("$place|")
@@ -38,6 +39,7 @@ class Subscription(val id: Int) {
     var support = ""
     var announce = ""
     var updated = 0L // milliseconds
+    var readBy = "" // the version of Feno that has read it; a newer one can understand more of the same answer
     var routing: JSONObject? = null
     var servers: List<Server> = emptyList()
     val favourites = LinkedHashSet<String>()
@@ -55,6 +57,38 @@ class Lists {
 }
 
 class Speed(val down: Double, val up: Double)
+
+/** The page «Производительность». The usual values change nothing in how the engine works by itself. */
+class Performance(
+    val memory: Int = 512, // MiB, a soft limit
+    val isMemoryFree: Boolean = false,
+    val idle: Int = 300, // seconds
+    val tcp: Int = 0, // connections at once; 0: no limit
+    val udp: Int = 0,
+    val sniffs: Boolean = true,
+    val mtu: Int = 1500,
+) {
+    fun json(): JSONObject = JSONObject().put("memory", memory).put("memoryFree", isMemoryFree).put("idle", idle).put("tcp", tcp).put("udp", udp)
+        .put("sniffs", sniffs).put("mtu", mtu)
+
+    /** As the engine wants it, see core/mobile/config.go. */
+    fun addTo(request: JSONObject) {
+        request.put("memory", if (isMemoryFree) 0 else memory).put("idle", idle).put("tcp", tcp).put("udp", udp).put("noSniff", !sniffs).put("mtu", mtu)
+    }
+
+    companion object {
+        /** A copy from a file can hold anything. */
+        fun of(saved: JSONObject?): Performance {
+            val usual = Performance()
+            if (saved == null) return usual
+            return Performance(
+                saved.optInt("memory", usual.memory).coerceIn(64, 1024), saved.optBoolean("memoryFree"), saved.optInt("idle", usual.idle).coerceIn(30, 3600),
+                saved.optInt("tcp").coerceIn(0, 4096), saved.optInt("udp").coerceIn(0, 4096), saved.optBoolean("sniffs", true),
+                saved.optInt("mtu", usual.mtu).coerceIn(1280, usual.mtu),
+            )
+        }
+    }
+}
 
 /** Everything that Feno remembers. Only the main thread touches it. */
 object Store {
@@ -78,6 +112,7 @@ object Store {
     var ipv6 = false
     var lan = true
     var dns = ""
+    var performance = Performance()
     var onBoot = false
     var onOpen = false
     var autoUpdate = true
@@ -137,6 +172,7 @@ object Store {
                 support = item.optString("support")
                 announce = item.optString("announce")
                 updated = item.optLong("updated")
+                readBy = item.optString("readBy")
                 routing = item.optJSONObject("routing")
                 favourites += item.strings("favourites")
                 isFolded = item.optBoolean("folded")
@@ -163,6 +199,7 @@ object Store {
         ipv6 = state.optBoolean("ipv6")
         lan = state.optBoolean("lan", true)
         dns = state.optString("dns")
+        performance = Performance.of(state.optJSONObject("performance"))
         onBoot = state.optBoolean("onBoot")
         onOpen = state.optBoolean("onOpen")
         autoUpdate = state.optBoolean("autoUpdate", true)
@@ -176,7 +213,7 @@ object Store {
         put("subscriptions", JSONArray(subscriptions.map {
             JSONObject().put("id", it.id).put("name", it.name).put("named", it.isNamed).put("url", it.url).put("hwid", it.hwid).put("auto", it.auto)
                 .put("up", it.up).put("down", it.down).put("total", it.total).put("expires", it.expires).put("interval", it.interval)
-                .put("site", it.site).put("support", it.support).put("announce", it.announce).put("updated", it.updated)
+                .put("site", it.site).put("support", it.support).put("announce", it.announce).put("updated", it.updated).put("readBy", it.readBy)
                 .put("routing", it.routing).put("favourites", JSONArray(it.favourites)).put("folded", it.isFolded)
         }))
         put("current", current).put("selected", selected.orEmpty()).put("selectedFrom", selectedFrom)
@@ -185,6 +222,7 @@ object Store {
         for ((name, lists) in listOf("direct" to direct, "proxy" to proxy)) put(name, JSONObject().put("apps", saved(lists.apps)).put("sites", saved(lists.sites)))
         onlySelected?.let { put("onlySelected", it) }
         put("theme", theme).put("sort", sort).put("blockAds", blockAds).put("ipv6", ipv6).put("lan", lan).put("dns", dns)
+        put("performance", performance.json())
         put("onBoot", onBoot).put("onOpen", onOpen).put("autoUpdate", autoUpdate).put("wanted", wanted).put("wantedBoot", wantedBoot)
         put("checkedUpdates", checkedUpdates).put("laterUpdates", laterUpdates)
     }
@@ -268,6 +306,7 @@ object Store {
         put("ownPackage", BuildConfig.APPLICATION_ID)
         put("blockAds", blockAds).put("ipv6", ipv6).put("lan", lan).put("dns", dns)
         put("mozilla", Core.mozilla)
+        performance.addTo(this)
     }.toString()
 
     private fun working(lists: Lists) = JSONObject()

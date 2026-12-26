@@ -21,6 +21,8 @@ import (
 	"sync"
 	"time"
 
+	"FenOsaCore/internal/limits"
+	"FenOsaCore/internal/memory"
 	"FenOsaCore/internal/probe"
 	"FenOsaCore/internal/xray"
 
@@ -73,11 +75,15 @@ type running struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	stack  *xray.Stack
+	free   func() // ends the limits of the user
 }
 
 func (r *running) Context() context.Context { return r.ctx }
 
 func (r *running) close() {
+	if r.free != nil {
+		r.free()
+	}
 	r.cancel()
 	_ = r.Box.Close()
 	r.stack.Close()
@@ -86,18 +92,22 @@ func (r *running) close() {
 // NewEngine takes nil for the platform in tests, which use no tunnel.
 func NewEngine(platform Platform) *Engine { return &Engine{platform: platform} }
 
-// newBridge finds a free port for the way into Xray.
-func newBridge() (*bridge, error) {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return nil, err
+// newBridges finds free ports for the ways into Xray. All are taken before the first is free again, so none comes twice.
+func newBridges(count int) ([]*bridge, error) {
+	bridges := make([]*bridge, count)
+	for i := range bridges {
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return nil, err
+		}
+		defer listener.Close()
+		secret := make([]byte, 16)
+		if _, err := rand.Read(secret); err != nil {
+			return nil, err
+		}
+		bridges[i] = &bridge{port: listener.Addr().(*net.TCPAddr).Port, user: "feno", password: hex.EncodeToString(secret)}
 	}
-	defer listener.Close()
-	secret := make([]byte, 16)
-	if _, err := rand.Read(secret); err != nil {
-		return nil, err
-	}
-	return &bridge{port: listener.Addr().(*net.TCPAddr).Port, user: "feno", password: hex.EncodeToString(secret)}, nil
+	return bridges, nil
 }
 
 // emptySet returns a file with a set of no rules.
@@ -127,10 +137,11 @@ func (e *Engine) parse(text string) (*request, *bridge, string, error) {
 	}
 	var way *bridge
 	if len(r.Server.Xray) > 0 {
-		var err error
-		if way, err = newBridge(); err != nil {
+		ways, err := newBridges(1)
+		if err != nil {
 			return nil, nil, "", err
 		}
+		way = ways[0]
 	}
 	config, err := (&builder{request: r, bridge: way, emptySet: emptySet()}).build()
 	return r, way, config, err
@@ -154,16 +165,20 @@ func (e *Engine) Start(text string) error {
 	e.stateMu.Lock()
 	e.lines = nil
 	e.stateMu.Unlock()
-	next, err := e.create(config, r.Server, way)
+	memory.SetLimit(r.Memory)
+	next, err := e.create(config, r.Server, way, r.idle())
 	if err != nil {
 		return err
+	}
+	if traffic := service.PtrFromContext[trafficcontrol.Manager](next.ctx); traffic != nil {
+		next.free = limits.Limits{TCP: r.TCP, UDP: r.UDP, Idle: r.idle()}.Enforce(traffic)
 	}
 	e.running = next
 	return nil
 }
 
 // create starts a box. Without a server it is one for tests, which can run beside the connection.
-func (e *Engine) create(config string, server *Server, way *bridge) (*running, error) {
+func (e *Engine) create(config string, server *Server, way *bridge, idle time.Duration) (*running, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	e.stateMu.Lock()
 	e.stop = cancel
@@ -197,7 +212,7 @@ func (e *Engine) create(config string, server *Server, way *bridge) (*running, e
 		return fail(E.Cause(err, "настройки"))
 	}
 	if way != nil {
-		xrayText, err := xrayConfig(server, way)
+		xrayText, err := xrayConfig(server, way, idle)
 		if err != nil {
 			return fail(err)
 		}

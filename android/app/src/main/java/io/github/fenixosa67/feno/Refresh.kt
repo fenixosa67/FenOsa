@@ -50,6 +50,7 @@ object Refresh {
         item.support = answer.optString("support")
         item.announce = answer.optString("announce")
         item.updated = System.currentTimeMillis()
+        item.readBy = BuildConfig.VERSION_NAME
         val rules = answer.optJSONObject("routing")
         val isChanged = rules?.toString() != item.routing?.toString()
         item.routing = rules
@@ -59,7 +60,7 @@ object Refresh {
     }
 
     fun isDue(item: Subscription) = item.url.isNotEmpty() && item.auto && Store.autoUpdate &&
-        System.currentTimeMillis() - item.updated > (if (item.interval in 1..720) item.interval else 12) * 3600_000L
+        (item.readBy != BuildConfig.VERSION_NAME || System.currentTimeMillis() - item.updated > (if (item.interval in 1..720) item.interval else 12) * 3600_000L)
 
     /** Adds what the user has pasted: an address of a subscription, or servers. [done] hears the subscription or the problem. */
     fun add(text: String, name: String, hwid: Boolean, done: (Subscription?, String?) -> Unit) {

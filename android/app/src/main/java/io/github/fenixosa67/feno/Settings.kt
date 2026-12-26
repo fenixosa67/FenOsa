@@ -36,6 +36,7 @@ class SettingsPage(activity: MainActivity) : Page(activity) {
             toggle(Glyph.Lan, "Домашняя сеть напрямую", "Принтер, телевизор и роутер остаются доступны, пока VPN включён.", Store.lan) { Store.lan = it },
             toggle(Glyph.Globe, "IPv6 через Feno", "Для сетей с адресами IPv6. Сервер должен поддерживать этот протокол.", Store.ipv6) { Store.ipv6 = it },
             kit.setting(Glyph.Drop, "Сервер DNS", "Узнаёт адреса сайтов через VPN. Менять нужно, только если провайдер так сказал.") { chooseDns() },
+            kit.setting(Glyph.Gauge, "Производительность", "Память, простой, число соединений, анализ трафика и MTU.") { PerformanceSheet(activity).show() },
         )
         section(
             "Запуск",

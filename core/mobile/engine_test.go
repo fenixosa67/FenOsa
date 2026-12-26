@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -328,6 +329,94 @@ func (m *measured) Measured(index, ms int32) {
 }
 
 func (*measured) Speed(int32, float64, float64) {}
+
+// staged is what a provider sends for "of these servers the best one, or else of those": the first choice is a loopback, and the rules about its
+// traffic lead to other balancers. Only the second choice works.
+func staged(name, question string, port int) object {
+	vpn := object{"address": "127.0.0.1", "port": port}
+	return object{"remarks": name, "outbounds": []any{
+		object{"tag": "normal", "protocol": "socks", "settings": object{"address": "127.0.0.1", "port": 2}},
+		object{"tag": "bypass", "protocol": "socks", "settings": vpn},
+		object{"tag": "direct", "protocol": "freedom"},
+		object{"tag": "first", "protocol": "loopback", "settings": object{"inboundTag": "normal-stage"}},
+		object{"tag": "second", "protocol": "loopback", "settings": object{"inboundTag": "bypass-stage"}},
+	}, "observatory": object{"subjectSelector": []string{"first", "normal", "bypass"}, "probeUrl": question, "probeInterval": "10s", "enableConcurrency": true},
+		"routing": object{
+			"balancers": []any{
+				object{"tag": "auto", "selector": []string{"first"}, "strategy": object{"type": "leastPing"}, "fallbackTag": "second"},
+				object{"tag": "normal", "selector": []string{"normal"}, "strategy": object{"type": "leastPing"}, "fallbackTag": "second"},
+				object{"tag": "bypass", "selector": []string{"bypass"}, "strategy": object{"type": "leastPing"}, "fallbackTag": "bypass"},
+			},
+			"rules": []any{
+				object{"type": "field", "inboundTag": []string{"normal-stage"}, "domain": []string{"geosite:google"}, "outboundTag": "direct"},
+				object{"type": "field", "inboundTag": []string{"normal-stage"}, "balancerTag": "normal"},
+				object{"type": "field", "inboundTag": []string{"bypass-stage"}, "balancerTag": "bypass"},
+				object{"type": "field", "network": "tcp,udp", "balancerTag": "auto"},
+			},
+		}}
+}
+
+func TestStagesOfAProvider(t *testing.T) {
+	if err := Setup(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	vpn := newVPNServer(t)
+	server := readDocument(mustJSON(staged("x", "http://192.0.2.1/", vpn.port))).Servers[0]
+	if problem := checkServer(server); problem != "" {
+		t.Fatal(problem)
+	}
+	// What an older Feno has saved: the last rule alone. It must not go round in circles.
+	var old map[string]any
+	_ = json.Unmarshal(server.Xray, &old)
+	routing, _ := old["routing"].(map[string]any)
+	rules, _ := routing["rules"].([]any)
+	if len(rules) != 3 {
+		t.Fatalf("%s", server.Xray)
+	}
+	routing["rules"] = rules[2:]
+	outbounds, _ := old["outbounds"].([]any)
+	outbounds[0], outbounds[1] = outbounds[1], outbounds[0]
+	for name, xray := range map[string]json.RawMessage{"new": server.Xray, "saved": mustJSON(old)} {
+		got := &measured{ms: map[int32]int32{}}
+		begin := time.Now()
+		_ = NewServerTest().Latency(nil, string(mustJSON([]*Server{{Name: name, Xray: xray}})), "http://"+name+".test/", 3000, false, got)
+		if got.ms[0] < 1 || time.Since(begin) > 2*time.Second || !vpn.saw(name+".test") {
+			t.Errorf("%s: %v after %v", name, got.ms, time.Since(begin))
+		}
+	}
+}
+
+// The observatories sleep in the check and wake only for a server that is silent without them.
+func TestLatencyAsksQuietly(t *testing.T) {
+	if err := Setup(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	var asked atomic.Int32
+	site := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { asked.Add(1) }))
+	defer site.Close()
+	vpn := newVPNServer(t)
+	choosing := func(fallback string) *Server {
+		return readDocument(mustJSON(object{"remarks": fallback, "outbounds": []any{
+			object{"tag": "proxy-dead", "protocol": "socks", "settings": object{"address": "127.0.0.1", "port": 2}},
+			object{"tag": "proxy-good", "protocol": "socks", "settings": object{"address": "127.0.0.1", "port": vpn.port}},
+		}, "observatory": object{"subjectSelector": []string{"proxy-good"}, "probeUrl": site.URL, "probeInterval": "10s"},
+			"routing": object{
+				"balancers": []any{object{"tag": "best", "selector": []string{"proxy"}, "strategy": object{"type": "leastPing"}, "fallbackTag": fallback}},
+				"rules":     []any{object{"type": "field", "network": "tcp,udp", "balancerTag": "best"}},
+			}})).Servers[0]
+	}
+	measure := func(servers ...*Server) map[int32]int32 {
+		got := &measured{ms: map[int32]int32{}}
+		_ = NewServerTest().Latency(nil, string(mustJSON(servers)), "http://x.test/", 3000, false, got)
+		return got.ms
+	}
+	if ms := measure(choosing("proxy-good"), socksServer(vpn.port)); ms[0] < 1 || ms[1] < 1 || asked.Load() != 0 {
+		t.Errorf("%v, asked %d times", ms, asked.Load())
+	}
+	if ms := measure(choosing("proxy-dead"), socksServer(vpn.port), socksServer(1)); len(ms) != 3 || ms[0] < 1 || ms[1] < 1 || ms[2] != 0 {
+		t.Errorf("the best server is not the first: %v", ms)
+	}
+}
 
 func TestMegabits(t *testing.T) {
 	for text, want := range map[string]float64{"12.50Mbps": 12.5, "1.50Gbps": 1500, "500.00Kbps": 0.5, "": 0, "N/A": 0} {

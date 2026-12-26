@@ -463,6 +463,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private inner class ServerRow : LinearLayout(activity) {
         private val picture = ImageView(activity)
         private val label = kit.text("", 15, bold = true, lines = 1)
+        private val tags = kit.text("", 12f, c.muted, bold = true, lines = 1)
         private val detail = kit.text("", 12.5f, c.muted, lines = 2)
         private val answer = kit.text("", 14, bold = true, lines = 1)
         private val bars = Bars()
@@ -475,7 +476,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
             body.minimumHeight = kit.dp(56)
             body.isFocusable = true
             body.addView(picture, LayoutParams(kit.dp(32), kit.dp(23)))
-            body.addView(kit.column(label, detail), LayoutParams(0, WRAP, 1f).apply { setMargins(kit.dp(12), 0, kit.dp(8), 0) })
+            body.addView(kit.column(label, tags, detail), LayoutParams(0, WRAP, 1f).apply { setMargins(kit.dp(12), 0, kit.dp(8), 0) })
             body.addView(answer)
             body.addView(bars, LayoutParams(kit.dp(20), kit.dp(16)).apply { marginStart = kit.dp(6) })
             body.addView(heart)
@@ -489,6 +490,8 @@ class HomePage(activity: MainActivity) : Page(activity) {
             if (flag != null) picture.setImageBitmap(flag) else picture.setImageDrawable(kit.icon(Glyph.Globe, c.faint, 20))
             label.text = server.name
             label.ellipsize = TextUtils.TruncateAt.MIDDLE
+            tags.text = Tag.line(server.tags, c)
+            tags.visibility = if (server.tags.isEmpty()) View.GONE else View.VISIBLE
             val speed = Store.speeds[server.key]?.takeIf { it.down > 0 || it.up > 0 }
             val status = when {
                 isLinked && Link.phase == Phase.On -> "Подключён"

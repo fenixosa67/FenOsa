@@ -467,16 +467,22 @@ class Checks:
         if [n["text"] for n in p.look() if re.search("[\U0001F1E6-\U0001F1FF]", n["text"])]:
             raise Failed("a flag stands in the name of a server, beside the picture of it")
 
+    # What stands below the name of each server that real_servers() makes.
+    WORDS = {"Простой сервер": "SOCKS", "Германия Reality": "VLESS · TCP · REALITY", "Финляндия Trojan": "Trojan · WS · TLS", "Швеция Hysteria": "Hysteria2 · TLS",
+             "Польша TUIC": "TUIC · TLS", "Франция Shadowsocks": "Shadowsocks", "Нидерланды VMess": "VMess · gRPC · TLS", "США XHTTP": "VLESS · XHTTP · REALITY"}
+
     def latency(self):
-        """Every kind of server answers."""
+        """Every kind of server answers, and below its name stands how it works."""
         p = self.phone
         p.tap("Проверить задержку")
         p.wait("Остановить проверку", 10, gone=True) if p.find("Остановить проверку") else None
         time.sleep(3)
         p.wait("Проверить задержку", 60)
-        seen = {}
+        seen, words = {}, set()
         for _ in range(4):
-            for node in p.look():
+            nodes = p.look()
+            words |= {n["text"] for n in nodes}
+            for node in nodes:
                 found = re.match(r"(.+?), (?:.+, )?(\d+ мс|нет ответа)$", node["about"])
                 if found:
                     seen[found[1]] = found[2]
@@ -488,6 +494,9 @@ class Checks:
         silent = [name for name, answer in seen.items() if not answer.endswith("мс")]
         if silent or len(seen) < len(self.provider.links):
             raise Failed(f"no answer from {silent}; {len(seen)} of {len(self.provider.links)} servers on the list")
+        missing = {name: line for name, line in self.WORDS.items() if name in seen and line not in words}
+        if missing:
+            raise Failed(f"not below the names: {missing}")
 
     def group(self):
         """The servers of a subscription can be hidden and shown again; Feno remembers it."""
@@ -742,6 +751,51 @@ class Checks:
         self.page("Подключение")
         p.tap("Обновить подписку", wait=2)
         self.applied()
+
+    def performance(self):
+        """The settings of the engine are kept and used, and the connection goes on with them."""
+        p = self.phone
+
+        def panel():
+            self.page("Настройки")
+            self.reach("Производительность")
+            p.tap("Производительность", wait=1.5)
+            p.wait("Сохранить")
+
+        def mtu():
+            found = re.search(r"\btun\d+:.*?\bmtu[ :](\d+)", p.shell("ip link", check=False))
+            return found and int(found[1])
+
+        p.open()
+        panel()
+        p.shot("performance")
+        for button in ("Таймаут простоя: меньше", "TCP соединений: больше", "UDP соединений: больше", "Анализ трафика", "MTU туннеля: меньше"):
+            self.reach(button)
+            p.tap(button if button != "Анализ трафика" else lambda n: n["about"] == "Анализ трафика")
+        p.shot("performance-changed")
+        p.tap("Сохранить")
+        self.applied()
+        print(f"    the MTU of the tunnel is {mtu()}", flush=True)
+        if mtu() not in (None, 1420):
+            raise Failed("the tunnel does not have the MTU of the settings")
+        self.goes("one", "example.com", "vpn")
+        p.shell(f"am force-stop {PROBE}.one")
+        p.open()
+        panel()
+        seen = set()
+        for _ in range(4):
+            seen |= {n["text"] for n in p.look()}
+            p.swipe_up()
+        if not {"270 с", "64", "1420"} <= seen:
+            raise Failed(f"the settings are not kept: {seen}")
+        p.tap("По умолчанию")
+        if p.find("1420"):
+            raise Failed("the usual values do not come back")
+        p.tap("Сохранить")
+        self.applied()
+        if mtu() not in (None, 1500):
+            raise Failed(f"the usual MTU does not come back: {mtu()}")
+        self.goes("two", "example.com", "vpn")
 
     def network(self):
         """The connection survives a change of the network and comes back after a time without any."""
@@ -1014,7 +1068,7 @@ def main():
     phone.adb("reverse", "tcp:8000", "tcp:8000")
     checks = Checks(phone, exit_server, provider, options)
     every = ["start", "latency", "group", "connect", "protocols", "switches", "without_vpn", "on_both_lists", "only_selected", "sites", "with_provider",
-             "network", "killed", "speed", "keyboard", "screens", "disconnect", "update"]
+             "performance", "network", "killed", "speed", "keyboard", "screens", "disconnect", "update"]
     failed = []
     for name in options.scenarios or every:
         started = time.time()

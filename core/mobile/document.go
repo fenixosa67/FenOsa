@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -289,6 +290,7 @@ func (d *document) addXray(data []byte) {
 	}
 	var outbounds []map[string]any
 	actions := make(map[string]string)
+	stages := make(map[string]bool) // what a loopback calls the traffic that it sends through the rules once more
 	first := -1
 	for _, item := range config.Outbounds {
 		var outbound map[string]any
@@ -301,7 +303,9 @@ func (d *document) addXray(data []byte) {
 			actions[tag] = toDirect
 		case "blackhole":
 			actions[tag] = toBlock
-		case "dns", "loopback":
+		case "loopback":
+			stages[textOf(dig(outbound, "settings", "inboundTag"))] = true
+		case "dns":
 		default:
 			if xrayNames[protocol] == "" {
 				d.add(nil, errors.New("тип сервера «"+protocol+"» не поддерживается"))
@@ -320,13 +324,20 @@ func (d *document) addXray(data []byte) {
 	}
 	outbounds[0], outbounds[first] = outbounds[first], outbounds[0]
 	main := outbounds[0]
-	server := &Server{Name: strings.TrimSpace(config.Remarks), Type: xrayNames[textOf(main["protocol"])]}
+	server := &Server{Name: strings.TrimSpace(config.Remarks), Type: xrayNames[textOf(main["protocol"])], JSON: true}
 	server.Address, server.Port = xrayAddress(main)
 	if server.Name == "" {
 		server.Name = textOf(main["tag"])
 	}
 	balancer := ""
+	inner := []any{}
 	for _, item := range config.Routing.Rules {
+		if isInner(item, stages) {
+			if rule := withoutGeo(item); rule != nil {
+				inner = append(inner, rule)
+			}
+			continue
+		}
 		if tag := text(item["balancerTag"]); tag != "" {
 			balancer = tag // the last one is for all the rest
 			continue
@@ -338,7 +349,7 @@ func (d *document) addXray(data []byte) {
 	if balancer != "" && len(config.Routing.Balancers) > 0 {
 		full := object{"outbounds": outbounds, "routing": object{
 			"balancers": config.Routing.Balancers,
-			"rules":     []any{object{"type": "field", "network": "tcp,udp", "balancerTag": balancer}},
+			"rules":     append(inner, object{"type": "field", "network": "tcp,udp", "balancerTag": balancer}),
 		}}
 		if config.Observatory != nil {
 			full["observatory"] = config.Observatory
@@ -351,6 +362,40 @@ func (d *document) addXray(data []byte) {
 		server.Xray = mustJSON(neededOutbounds(outbounds))
 	}
 	d.add(server, nil)
+}
+
+// isInner tells whether a rule is only about traffic that has come through a loopback: "of these servers first, or else of those". Such rules
+// stay inside Xray. Without them the traffic would get to the loopback again and again.
+func isInner(rule map[string]json.RawMessage, stages map[string]bool) bool {
+	var tags any
+	_ = json.Unmarshal(rule["inboundTag"], &tags)
+	from := textsOf(tags)
+	return len(from) > 0 && !slices.ContainsFunc(from, func(tag string) bool { return !stages[tag] })
+}
+
+// withoutGeo leaves out the lists of a file that phones do not have: Xray would not start. A rule about nothing else is left out as a whole.
+func withoutGeo(rule map[string]json.RawMessage) map[string]json.RawMessage {
+	for _, key := range []string{"domain", "ip", "source", "sourceIP", "localIP"} {
+		if rule[key] == nil {
+			continue
+		}
+		var value any
+		_ = json.Unmarshal(rule[key], &value)
+		left := slices.DeleteFunc(textsOf(value), func(entry string) bool {
+			return slices.Contains([]string{"geosite", "geoip", "ext", "ext-domain", "ext-ip"}, kindOf(entry))
+		})
+		if len(left) == 0 {
+			return nil
+		}
+		rule[key] = mustJSON(left)
+	}
+	return rule
+}
+
+// kindOf is "domain" in "domain:example.com".
+func kindOf(entry string) string {
+	kind, _, _ := strings.Cut(entry, ":")
+	return kind
 }
 
 func text(value json.RawMessage) string {

@@ -27,6 +27,7 @@ type Server struct {
 	Outbound json.RawMessage `json:"outbound,omitempty"` // of sing-box
 	Endpoint json.RawMessage `json:"endpoint,omitempty"` // of sing-box, for WireGuard
 	Xray     json.RawMessage `json:"xray,omitempty"`     // a list of outbounds of Xray; the first one is the way out
+	JSON     bool            `json:"json,omitempty"`     // the provider sends a configuration of Xray, not a link
 
 	// What the provider wants to be handled in another way, for this server alone.
 	Rules []Rule `json:"rules,omitempty"`

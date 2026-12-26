@@ -8,6 +8,7 @@ import (
 	"log"
 
 	"FenOsaCore/internal/boxmain"
+	"FenOsaCore/internal/limits"
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/common/trafficcontrol"
@@ -31,10 +32,10 @@ type session struct {
 	items         itemCache
 }
 
-func (c *core) newSession(box *boxmain.Box, cancel context.CancelFunc, rules []option.Rule, allowed limits) *session {
+func (c *core) newSession(box *boxmain.Box, cancel context.CancelFunc, rules []option.Rule, allowed limits.Limits) *session {
 	s := &session{Box: box, cancel: cancel, rules: rules, closed: newClosedList(&c.lastClosed)}
 	if traffic := s.traffic(); traffic != nil {
-		stopList, stopLimits := s.closed.follow(traffic), allowed.enforce(traffic)
+		stopList, stopLimits := s.closed.follow(traffic), allowed.Enforce(traffic)
 		s.stopFollowing = func() {
 			stopLimits()
 			if stopList != nil {

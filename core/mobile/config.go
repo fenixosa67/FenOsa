@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 )
 
 const (
@@ -19,6 +20,9 @@ const (
 	directDNS = "dns-direct"
 
 	defaultDNS = "https://8.8.8.8/dns-query"
+
+	defaultMTU  = 1500
+	defaultIdle = 300 // seconds, as both cores have it
 )
 
 // lists are the apps and the sites of one page.
@@ -41,6 +45,22 @@ type request struct {
 	DNS          string   `json:"dns"`
 	Mozilla      bool     `json:"mozilla"` // the certificates of an old phone are out of date
 	Port         int      `json:"port"`    // a local proxy instead of the tunnel, for tests
+
+	// The page "Производительность". 0: no limit for the first three, and the usual value for the others.
+	Memory  int  `json:"memory"` // a soft limit in MiB
+	TCP     int  `json:"tcp"`    // connections at once
+	UDP     int  `json:"udp"`
+	Idle    int  `json:"idle"` // the seconds after which a silent connection is closed
+	MTU     int  `json:"mtu"`
+	NoSniff bool `json:"noSniff"`
+}
+
+// idle is 0 for the usual time: then every protocol keeps to its own.
+func (r *request) idle() time.Duration {
+	if r.Idle == defaultIdle {
+		return 0
+	}
+	return time.Duration(r.Idle) * time.Second
 }
 
 // bridge is the way from sing-box into Xray: a local proxy that asks for a password, so that no other app can use it.
@@ -60,7 +80,7 @@ func (b *bridge) inbound() object {
 }
 
 // xrayConfig puts the outbounds of a server behind the bridge.
-func xrayConfig(server *Server, b *bridge) (string, error) {
+func xrayConfig(server *Server, b *bridge, idle time.Duration) (string, error) {
 	config := object{}
 	if strings.HasPrefix(strings.TrimSpace(string(server.Xray)), "[") {
 		config["outbounds"] = server.Xray
@@ -74,10 +94,37 @@ func xrayConfig(server *Server, b *bridge) (string, error) {
 	for _, outbound := range outbounds {
 		upgradeOutbound(outbound)
 	}
+	breakLoops(config, outbounds)
 	config["outbounds"] = outbounds
 	config["log"] = object{"loglevel": "warning", "access": "none"}
 	config["inbounds"] = []any{b.inbound()}
+	if idle > 0 {
+		config["policy"] = object{"levels": object{"0": object{"connIdle": int(idle.Seconds())}}}
+	}
 	return string(mustJSON(config)), nil
+}
+
+// breakLoops closes every loopback without a rule for what it brings: that would come back to it for ever, and the phone would run hot. Lists
+// that were loaded before version 1.3.0 have them. What had the loopback for its second choice takes the first server then.
+func breakLoops(config object, outbounds []map[string]any) {
+	routing, _ := config["routing"].(map[string]any)
+	rules, _ := routing["rules"].([]any)
+	closed := make(map[string]bool)
+	for _, outbound := range outbounds {
+		tag := textOf(dig(outbound, "settings", "inboundTag"))
+		if textOf(outbound["protocol"]) != "loopback" || slices.ContainsFunc(rules, func(rule any) bool { return slices.Contains(textsOf(dig(rule, "inboundTag")), tag) }) {
+			continue
+		}
+		outbound["protocol"] = "blackhole"
+		delete(outbound, "settings")
+		closed[textOf(outbound["tag"])] = true
+	}
+	balancers, _ := routing["balancers"].([]any)
+	for _, item := range balancers {
+		if balancer, _ := item.(map[string]any); closed[textOf(balancer["fallbackTag"])] {
+			balancer["fallbackTag"] = outbounds[0]["tag"]
+		}
+	}
 }
 
 // way returns the outbound or the endpoint of a server.
@@ -211,12 +258,24 @@ func (b *builder) tunnelApps() (include, exclude []string) {
 
 var homeNetworks = []string{"10.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4", "fc00::/7", "fe80::/10", "ff00::/8"}
 
+// inbound also has the time after which UDP is over, which has no end of its own.
 func (b *builder) inbound() object {
+	in := b.entrance()
+	if idle := b.request.idle(); idle > 0 {
+		in["udp_timeout"] = idle.String()
+	}
+	return in
+}
+
+func (b *builder) entrance() object {
 	r := b.request
 	if r.Port > 0 {
 		return object{"type": "mixed", "tag": "in", "listen": "127.0.0.1", "listen_port": r.Port}
 	}
-	tunnel := object{"type": "tun", "tag": "in", "mtu": 1500, "auto_route": true, "address": []string{"172.19.0.1/30"}}
+	tunnel := object{"type": "tun", "tag": "in", "mtu": defaultMTU, "auto_route": true, "address": []string{"172.19.0.1/30"}}
+	if r.MTU > 0 {
+		tunnel["mtu"] = r.MTU
+	}
 	if r.IPv6 {
 		tunnel["address"] = []string{"172.19.0.1/30", "fdfe:dcba:9876::1/126"}
 	}
@@ -249,6 +308,9 @@ func (b *builder) build() (string, error) {
 	remote["tag"], remote["detour"], remote["domain_resolver"] = remoteDNS, proxyTag, directDNS
 
 	b.rules = []object{{"action": "sniff"}, {"protocol": "dns", "action": "hijack-dns"}}
+	if r.NoSniff { // without a look inside, a question for DNS is known by its port alone
+		b.rules = []object{{"port": 53, "action": "hijack-dns"}}
+	}
 	b.dnsRules = []object{{"domain_suffix": []string{"lan", "local", "home.arpa", "internal"}, "action": "route", "server": directDNS}}
 	if r.BlockAds {
 		b.use(adblockSet)

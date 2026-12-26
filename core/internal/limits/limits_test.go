@@ -1,6 +1,6 @@
 // FenOsa · 2026-12-26 · GPL-3.0
 
-package rpc
+package limits
 
 import (
 	"slices"
@@ -31,7 +31,7 @@ func TestLimits(t *testing.T) {
 		}
 	}
 
-	counting := &limiter{limits: limits{tcp: 2, udp: 1}}
+	counting := &limiter{Limits: Limits{TCP: 2, UDP: 1}}
 	all = all[:2]
 	check(counting, 0)
 	a.Upload.Store(10)
@@ -39,7 +39,7 @@ func TestLimits(t *testing.T) {
 	all = []*trafficcontrol.TrackerMetadata{a, b, c, d}
 	check(counting, 6, b.ID) // silent since the beginning, though it is not the first in the list
 
-	resting := &limiter{limits: limits{idle: 30 * time.Second}}
+	resting := &limiter{Limits: Limits{Idle: 30 * time.Second}}
 	check(resting, 0)
 	b.Download.Store(1)
 	check(resting, 20)

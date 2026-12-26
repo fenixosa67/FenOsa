@@ -14,6 +14,7 @@ import (
 
 	"FenOsaCore/gen"
 	"FenOsaCore/internal/boxmain"
+	"FenOsaCore/internal/limits"
 	"FenOsaCore/internal/memory"
 	"FenOsaCore/internal/probe"
 	"FenOsaCore/internal/process"
@@ -152,7 +153,11 @@ func (c *core) createBox(in *gen.LoadConfigReq, stack *xray.Stack, tunNeedsDNS b
 		return nil, err
 	}
 	routes.Register(box.Context())
-	return c.newSession(box, cancel, rules, limitsOf(in)), nil
+	return c.newSession(box, cancel, rules, limits.Limits{
+		TCP:  int(in.GetTcpConnections()),
+		UDP:  int(in.GetUdpConnections()),
+		Idle: time.Duration(in.GetConnectionIdleSeconds()) * time.Second,
+	}), nil
 }
 
 func (c *core) startExtra(in *gen.LoadConfigReq) error {
