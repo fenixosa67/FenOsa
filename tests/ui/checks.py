@@ -459,7 +459,10 @@ def quit_case(t, connected, prepare, label):
     try:
         code = app.wait_exit(25)
     except subprocess.TimeoutExpired:
-        return t.expect(False, f"{label}: Ctrl+Q does not end the program")
+        windows = [(w["class"], w.get("window")) for w in app.find() if w["class"].endswith("Window") or "Dialog" in w["class"]] if sys.platform == "darwin" else ""
+        if sys.platform == "darwin":
+            print(subprocess.run(["sample", str(app.process.pid), "1"], capture_output=True, text=True).stdout[:6000])
+        return t.expect(False, f"{label}: Ctrl+Q does not end the program {windows}")
     t.expect(code == 0, f"{label}: ended in {time.time() - pressed:.1f} s, exit code {code}")
     time.sleep(0.5)
     left = core.running()
