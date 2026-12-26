@@ -422,6 +422,17 @@ class Checks:
         nodes = [n for n in self.phone.look() if n["about"] == name]
         self.phone.tap(nodes[-1])
 
+    def reach(self, label, swipe=None):
+        """Scrolls until the row is above the tabs at the bottom: a tap on what they cover would open one of them."""
+        p = self.phone
+        for _ in range(6):
+            nodes = p.look()
+            tabs = [n["place"][1] for n in nodes if n["about"] == "Подключение"]
+            row = p.find(label, nodes)
+            if row and row["place"][3] < (tabs[-1] if tabs else p.size()[1] * 0.8):
+                break
+            (swipe or p.swipe_up)()
+
     def applied(self):
         """The connection takes over new lists by itself, a moment later."""
         time.sleep(1.5 * self.phone.slow)
@@ -616,11 +627,7 @@ class Checks:
         """What the engine has written, as the user sees it."""
         p = self.phone
         self.page("Настройки")
-        for _ in range(6):
-            node = p.find("Журнал")
-            if node and node["place"][3] < p.size()[1] * 0.88:
-                break
-            p.swipe_up()
+        self.reach("Журнал")
         p.tap("Журнал", wait=1.5)
         text = max((n["text"] for n in p.look()), key=len)
         p.back()
@@ -803,11 +810,7 @@ class Checks:
         self.page("Настройки")
         p.shot("settings")
         for label, name, until in (("Куда идёт трафик", "journal", None), ("Журнал", "log", None), ("Резервная копия", "backup", None), ("Сервер DNS", "dns", None)):
-            for _ in range(5):
-                node = p.find(label)
-                if node and node["place"][3] < p.size()[1] * 0.88:
-                    break
-                p.swipe_up() if name != "dns" else p.shell("input swipe 300 500 300 1400 200")
+            self.reach(label, None if name != "dns" else lambda: p.shell("input swipe 300 500 300 1400 200"))
             p.tap(label, wait=2.5)
             p.shot(name)
             p.back()
