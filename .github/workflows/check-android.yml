@@ -6,7 +6,7 @@ permissions:
   contents: read
   actions: read
 env:
-  RUN: '51942432752'
+  RUN: '51954190614'
 jobs:
   probes:
     runs-on: ubuntu-24.04
@@ -68,7 +68,7 @@ jobs:
           gh release download -R SagerNet/sing-box -p 'sing-box-*-linux-amd64.tar.gz'; tar xzf sing-box-*-linux-amd64.tar.gz --strip-components 1
           gh release download -R XTLS/Xray-core -p 'Xray-linux-64.zip'; unzip -qo Xray-linux-64.zip xray; cd ..
           servers/sing-box version | head -1; servers/xray version | head -1
-          python3 -u tests/android/checks.py --apk "apk/Feno-android${APK:+-$APK}.apk" --probes apk/probe --sing-box servers/sing-box --xray servers/xray --shots shots start latency group connect protocols switches without_vpn on_both_lists only_selected sites with_provider network killed speed keyboard screens disconnect
+          python3 -u tests/android/checks.py --apk "apk/Feno-android${APK:+-$APK}.apk" --probes apk/probe --sing-box servers/sing-box --xray servers/xray --shots shots start latency group connect protocols switches without_vpn on_both_lists only_selected sites with_provider performance network killed speed keyboard screens disconnect
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -109,7 +109,7 @@ jobs:
           mkdir -p servers shots; cd servers
           gh release download -R SagerNet/sing-box -p 'sing-box-*-linux-arm64.tar.gz'; tar xzf sing-box-*-linux-arm64.tar.gz --strip-components 1
           gh release download -R XTLS/Xray-core -p 'Xray-linux-arm64-v8a.zip'; unzip -qo Xray-linux-arm64-v8a.zip xray; cd ..
-          python3 -u tests/android/checks.py --host 172.17.0.1 --apk apk/Feno-android-arm64-v8a.apk --probes apk/probe --sing-box servers/sing-box --xray servers/xray --shots shots start latency group connect protocols switches without_vpn on_both_lists only_selected sites with_provider network killed speed keyboard screens disconnect
+          python3 -u tests/android/checks.py --host 172.17.0.1 --apk apk/Feno-android-arm64-v8a.apk --probes apk/probe --sing-box servers/sing-box --xray servers/xray --shots shots start latency group connect protocols switches without_vpn on_both_lists only_selected sites with_provider performance network killed speed keyboard screens disconnect
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
