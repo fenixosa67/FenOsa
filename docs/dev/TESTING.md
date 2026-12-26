@@ -139,6 +139,7 @@ FENOSA_PLATFORM=cocoa QT_PLUGIN_PATH=$PWD/plugins python3 tests/ui/checks.py ../
 | `connection`, `adblock`, `early_test`, `core_crash` | подключение и переподключение, недоступный список рекламы, проверка сразу после запуска, падение ядра |
 | `performance` | «Производительность»: первый запуск, пределы, сохранение, что получают ядра |
 | `quit_main`, `quit_connected`, `quit_dialog`, `quit_page` | полный выход |
+| `quit_early` | выход сразу после запуска, пока Feno ещё читает список программ |
 | `config` | просмотр конфигурации |
 | `routes` | исключения двух серверов одной подписки: маршруты, DNS, трафик |
 | `old_names`, `device_id` | ссылки и маршруты с прежним именем, идентификатор устройства |

@@ -500,6 +500,18 @@ def quit_page(t):
     quit_case(t, False, open_page, "the page of sites")
 
 
+@check
+def quit_early(t):
+    """5. The end right after the start, while the installed programs are still being looked up."""
+    folder = t.data()
+    codes = []
+    for wait in (0, 0, 0.1, 0.2, 0.3, 0.5):
+        app = t.start(folder)
+        time.sleep(wait)
+        codes.append(stop(app))
+    t.expect(codes == [0] * 6, f"exit codes: {codes}")
+
+
 XRAY = "vless://11111111-2222-3333-4444-555555555555@127.0.0.1:{port}?type=xhttp&path=%2Fx&security=none&encryption=none#{name}"
 
 

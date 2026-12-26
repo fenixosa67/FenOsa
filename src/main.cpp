@@ -5,6 +5,7 @@
 #include <QMessageBox>
 
 #include <cstdio>
+#include <cstdlib>
 #include <optional>
 
 #include "include/api/RPC.h"
@@ -191,6 +192,13 @@ namespace {
 #endif
         return QApplication::exec();
     }
+
+    // Everything is saved and closed by now, but work on threads of its own may still go on: the list of the installed programs,
+    // a request. The ordinary way out of main() destroys what such a thread uses, the tables of Qt itself among it, and it crashes.
+    [[noreturn]] void leaveAtOnce(int code) {
+        std::fflush(nullptr);
+        std::_Exit(code);
+    }
 } // namespace
 
 int main(int argc, char *argv[]) {
@@ -204,7 +212,7 @@ int main(int argc, char *argv[]) {
 #endif
     Logging::InstallQtMessageHandler();
     // Before the crash handler, whose message would wait for a click that never comes.
-    if (const auto code = runWithoutWindow(argc, argv)) return *code;
+    if (const auto code = runWithoutWindow(argc, argv)) leaveAtOnce(*code);
 #ifdef Q_OS_WIN
     Windows_SetCrashHandler(Windows_WindowStationVisible());
 #endif
@@ -212,8 +220,12 @@ int main(int argc, char *argv[]) {
     enable_core_dumps();
 #endif
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
-    QApplication app(argc, argv);
-    // Closing the window leaves the program in the tray.
-    QApplication::setQuitOnLastWindowClosed(false);
-    return runWindow(app);
+    int code;
+    {
+        QApplication app(argc, argv);
+        // Closing the window leaves the program in the tray.
+        QApplication::setQuitOnLastWindowClosed(false);
+        code = runWindow(app);
+    }
+    leaveAtOnce(code);
 }
