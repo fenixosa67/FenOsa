@@ -18,14 +18,14 @@ jobs:
           sdkmanager "$image" >/dev/null
           echo no | avdmanager create avd -n test -k "$image" -d pixel_5
           emulator -avd test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
-          adb wait-for-device
+          timeout 120 adb wait-for-device
           until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done
           adb shell input keyevent 82
           for i in {1..50}; do
-            gh run download 51969185134 -R "$GITHUB_REPOSITORY" -n Feno-android -p Feno-android-x86_64.apk && break
+            gh run download 51969185134 -R "$GITHUB_REPOSITORY" -n Feno-android && break
             sleep 10
           done
-          adb install Feno-android-x86_64.apk
+          adb install "$(find . -name Feno-android-x86_64.apk | head -1)"
           adb shell wm size 1080x2260
           adb shell wm density 400
           pkg=io.github.fenixosa67.feno
