@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Скачать Feno — VPN-клиент для Windows, macOS, Linux и Android</title>
-<meta name="description" content="Feno — бесплатный VPN-клиент с открытым исходным кодом для Windows, macOS, Linux и Android. Добавьте ссылку на подписку, выберите сервер и нажмите одну кнопку.">
+<meta name="description" content="Feno — бесплатный VPN-клиент с открытым исходным кодом для Windows, macOS, Linux и Android. Добавьте подписку, выберите приложения в разделе «Через VPN» и подключитесь к серверу.">
 <link rel="canonical" href="https://fenixosa67.github.io/Feno-VPN-client/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="ru_RU">
 <meta property="og:url" content="https://fenixosa67.github.io/Feno-VPN-client/">
 <meta property="og:title" content="Feno — VPN-клиент для Windows, macOS, Linux и Android">
-<meta property="og:description" content="Бесплатный, с открытым исходным кодом. Добавьте подписку, выберите сервер и нажмите одну кнопку.">
+<meta property="og:description" content="Бесплатный, с открытым исходным кодом. Выберите приложения и сайты для VPN или подключите весь трафик.">
 <meta property="og:image" content="https://fenixosa67.github.io/Feno-VPN-client/site/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,8 +23,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="site/icon.png">
 <link rel="apple-touch-icon" href="site/icon.png">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f5f7fd" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101320" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f7ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#090e16" media="(prefers-color-scheme: dark)">
 
 <script type="application/ld+json">
 {
@@ -37,7 +37,7 @@
   "inLanguage": "ru",
   "url": "https://fenixosa67.github.io/Feno-VPN-client/",
   "image": "https://fenixosa67.github.io/Feno-VPN-client/site/icon.png",
-  "screenshot": "https://fenixosa67.github.io/Feno-VPN-client/site/feno-windows.webp",
+  "screenshot": "https://fenixosa67.github.io/Feno-VPN-client/res/public/preview.png",
   "downloadUrl": "https://github.com/fenixosa67/Feno-VPN-client/releases/latest",
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
   "sameAs": "https://github.com/fenixosa67/Feno-VPN-client",
@@ -47,14 +47,14 @@
 
 <style>
 :root {
-  --bg: #f5f7fd; --panel: #ffffff; --line: #dce0f0; --text: #15182a; --muted: #565d7a;
-  --accent: #4a3fd0; --on-accent: #ffffff; --soft: #e5e6ff; --go: #178a52;
+  --bg: #f3f7ff; --panel: #ffffff; --line: #dce0f0; --text: #15182a; --muted: #565d7a;
+  --accent: #1256dd; --on-accent: #ffffff; --soft: #dceaff; --go: #155bca;
   --shadow: 0 24px 60px -28px rgb(38 36 96 / .45);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #101320; --panel: #191d2d; --line: #2c3147; --text: #f1f3fc; --muted: #a7aec8;
-    --accent: #b3a9ff; --on-accent: #17142f; --soft: #35325f; --go: #4fd08c;
+    --bg: #090e16; --panel: #101823; --line: #2c3147; --text: #f1f3fc; --muted: #a7aec8;
+    --accent: #78c5ff; --on-accent: #07162a; --soft: #11325a; --go: #67ceff;
     --shadow: 0 24px 60px -24px rgb(0 0 0 / .8);
   }
 }
@@ -175,7 +175,8 @@ fieldset label:has(:checked) small { color: inherit; }
 /* Android */
 .phone { padding-top: 0; }
 .phone .wrap { display: grid; gap: 2.5rem; align-items: center; }
-.phone img { width: min(100%, 29rem); margin-inline: auto; }
+.phone-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; max-width: 29rem; margin-inline: auto; }
+.phone-shots img { width: 100%; border: 1px solid var(--line); border-radius: 1rem; }
 .phone ul { margin: 1.5rem 0 0; padding-left: 1.15rem; display: grid; gap: .7rem; }
 .phone li::marker { color: var(--accent); }
 @media (min-width: 58rem) { .phone .wrap { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); gap: 5rem; } }
@@ -245,15 +246,18 @@ footer a { color: inherit; }
     <div class="wrap">
       <div>
         <h1>Feno — <span class="nb">VPN-клиент</span> для Windows, macOS, Linux и&nbsp;Android</h1>
-        <p class="lead">Добавьте ссылку на подписку, выберите сервер и нажмите одну кнопку.</p>
+        <p class="lead">Добавьте подписку, выберите приложения в разделе «Через VPN» и подключитесь к серверу.</p>
         <div class="actions">
           <a class="btn" id="get" href="#download">Скачать Feno</a>
           <a href="#download" id="all" hidden>Другие системы</a>
         </div>
         <p class="note">Бесплатно, с открытым исходным кодом. Своих серверов у Feno нет: нужна подписка вашего VPN-провайдера.</p>
       </div>
-      <img class="shot" src="site/feno-windows.webp" width="1600" height="1114" fetchpriority="high"
-           alt="Главное окно Feno: выбранный сервер, зелёная кнопка подключения и список серверов с задержкой">
+      <picture>
+        <source media="(prefers-color-scheme: light)" srcset="res/public/preview-light.png">
+      <img class="shot" src="res/public/preview.png" width="1680" height="1170" fetchpriority="high"
+           alt="Главное окно Feno: выбранный сервер, синяя кнопка подключения и список серверов с задержкой">
+      </picture>
     </div>
   </section>
 
@@ -294,12 +298,12 @@ footer a { color: inherit; }
     <div class="wrap">
       <div>
         <h2 id="route-title">Вы решаете, что идёт через VPN</h2>
-        <p class="lead">Отмечайте отдельные сайты и программы. Попробуйте, как это работает:</p>
+        <p class="lead">По умолчанию действует режим «Только по списку». Добавьте сайты и приложения или выключите этот режим для всего трафика.</p>
         <fieldset>
           <legend class="sr">Что пускать через VPN</legend>
-          <label><input type="radio" name="mode" id="m-all" checked><span><b>Весь интернет</b><small>«Через VPN» → «Всё»</small></span></label>
+          <label><input type="radio" name="mode" id="m-all"><span><b>Весь интернет</b><small>В «Через VPN» выключите «Только по списку»</small></span></label>
           <label><input type="radio" name="mode" id="m-except"><span><b>Всё, кроме некоторых</b><small>Исключения добавьте в «Без VPN»</small></span></label>
-          <label><input type="radio" name="mode" id="m-only"><span><b>Только некоторые</b><small>«Через VPN» → «Только выбранное»</small></span></label>
+          <label><input type="radio" name="mode" id="m-only" checked><span><b>Только некоторые</b><small>«Через VPN» → «Только по списку»</small></span></label>
         </fieldset>
       </div>
       <div class="lanes">
@@ -332,10 +336,10 @@ footer a { color: inherit; }
 
   <section class="phone">
     <div class="wrap">
-      <img src="site/feno-android.webp" width="916" height="978" loading="lazy" alt="Feno на Android: слева красная кнопка, VPN выключен, справа зелёная, VPN подключён">
+      <div class="phone-shots"><img src="res/public/preview-android-light.png" width="260" alt="Feno 1.4.0 на Android, светлая тема"> <img src="res/public/preview-android.png" width="260" alt="Feno 1.4.0 на Android, тёмная тема"></div>
       <div>
         <h2>VPN-клиент для Android</h2>
-        <p class="lead">Те же подписки и те же правила, что и на компьютере. Красная кнопка — VPN выключен, зелёная — подключено.</p>
+        <p class="lead">Те же подписки и те же правила, что и на компьютере. Красная кнопка — VPN выключен, синяя — подключено.</p>
         <ul>
           <li>Выбирайте приложения и сайты для VPN без переподключения.</li>
           <li>Включайте VPN плиткой в шторке на Android 7.0 и новее.</li>
@@ -351,9 +355,9 @@ footer a { color: inherit; }
       <h2>Как начать</h2>
       <ol class="steps">
         <li><b>Скопируйте ссылку</b>Её даёт ваш VPN-провайдер вместе с подпиской.</li>
-        <li><b>Добавьте подписку</b>Нажмите «Добавить» и вставьте ссылку. Появится список серверов.</li>
-        <li><b>Выберите сервер</b>Любой из списка или кнопкой «Самый быстрый».</li>
-        <li><b>Нажмите круглую кнопку</b>Когда она станет зелёной, вы подключены.</li>
+        <li><b>Добавьте подписку</b>Вставьте ссылку через «Добавить». Если подписка уже есть, откройте меню с её названием и выберите «Добавить подписку». Появится список серверов.</li>
+        <li><b>Выберите приложения</b>Добавьте их в «Через VPN». Для всего трафика выключите «Только по списку».</li>
+        <li><b>Подключитесь</b>Выберите сервер и нажмите круглую кнопку или сразу нажмите «Самый быстрый».</li>
       </ol>
     </div>
   </section>
