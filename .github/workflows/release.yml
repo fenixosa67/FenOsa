@@ -30,7 +30,7 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           for i in {1..60}; do
-            gh run download 51973890867 -R "$GITHUB_REPOSITORY" -n Feno-android && break
+            gh run download 51975794677 -R "$GITHUB_REPOSITORY" -n Feno-android && break
             sleep 10
           done
           adb install "$(find . -name Feno-android-x86_64.apk | head -1)"
@@ -70,7 +70,6 @@ jobs:
                   break
           PY
           sleep 4
-          adb shell input tap 200 1220
           sleep 3
           sleep 2
           for mode in no yes; do
