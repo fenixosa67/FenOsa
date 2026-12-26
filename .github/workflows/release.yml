@@ -15,14 +15,15 @@ jobs:
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           sudo chmod 666 /dev/kvm
           image="system-images;android-34;google_apis;x86_64"
-          sdkmanager "$image" >/dev/null
+          sdkmanager "emulator" "platform-tools" "$image" >/dev/null
           echo no | avdmanager create avd -n test -k "$image" -d pixel_5
-          emulator -avd test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
-          timeout 120 adb wait-for-device
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+          timeout 60 adb wait-for-device || { tail -40 emulator.log; exit 1; }
           until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done
           adb shell input keyevent 82
           for i in {1..50}; do
-            gh run download 51969185134 -R "$GITHUB_REPOSITORY" -n Feno-android && break
+            gh run download 51970472562 -R "$GITHUB_REPOSITORY" -n Feno-android && break
             sleep 10
           done
           adb install "$(find . -name Feno-android-x86_64.apk | head -1)"
