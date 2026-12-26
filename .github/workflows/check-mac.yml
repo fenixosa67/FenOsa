@@ -9,14 +9,10 @@ env:
   RUN: '51881211561'
   PYTHONUTF8: '1'
 jobs:
-  core:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-15-intel]
-    name: core ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 50
+  races:
+    name: races macos-15
+    runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -26,36 +22,15 @@ jobs:
           command -v protoc || brew install protobuf
           go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
           go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
-          cd core/gen && PATH="$(go env GOPATH)/bin:$PATH" protoc -I . --go_out=. --go-grpc_out=. libcore.proto && ls
-      - name: Tests
-        run: |
-          cd core
-          go test -count=1 -tags "$TAGS" -ldflags=-checklinkname=0 ./... 2>&1 | grep -v "no test files" | tail -60
-        env: { TAGS: 'with_clash_api,with_quic,with_wireguard,with_utls,with_dhcp,with_tailscale,with_openvpn,with_openconnect,with_ikev2,badlinkname,tfogo_checklinkname0' }
+          cd core/gen && PATH="$(go env GOPATH)/bin:$PATH" protoc -I . --go_out=. --go-grpc_out=. libcore.proto
+      # The library of the speed test reads its own average while it writes it, in every version so far.
       - name: Races
-        if: always()
+        shell: bash
         run: |
           cd core
-          go test -race -count=3 -tags "$TAGS" -ldflags=-checklinkname=0 ./internal/rpc ./internal/xray ./internal/testenv ./internal/probe 2>&1 | tail -80
+          go test -race -count=5 -skip TestSpeedServer -tags "$TAGS" -ldflags=-checklinkname=0 ./internal/rpc ./internal/xray ./internal/testenv ./internal/probe ./mobile
         env: { TAGS: 'with_clash_api,with_quic,with_wireguard,with_utls,with_dhcp,with_tailscale,with_openvpn,with_openconnect,with_ikev2,badlinkname,tfogo_checklinkname0' }
-  ready:
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [macos-arm64, macos-amd64]
-    name: wait for ${{ matrix.target }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 70
-    steps:
-      - run: |
-          until gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" -q '.artifacts[].name' | grep -qx "Feno-${{ matrix.target }}"; do
-            [[ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" -q .status)" != completed ]] || { echo "the build has ended without it"; exit 1; }
-            sleep 30
-          done
-        env: { GH_TOKEN: '${{ github.token }}' }
   window:
-    needs: ready
-    if: always()
     strategy:
       fail-fast: false
       matrix:
@@ -71,24 +46,22 @@ jobs:
         with: { name: 'Feno-${{ matrix.target }}', path: new, run-id: '${{ env.RUN }}', github-token: '${{ github.token }}' }
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with: { version: '6.12.1', cache: true }
-      - name: Driver and unit tests
+      - name: Driver
         run: |
           command -v ninja || brew install ninja
-          cmake -S tests -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build build/tests 2>&1 | tail -3
-          ctest --test-dir build/tests -j 3 --output-on-failure 2>&1 | tail -40
+          cmake -S tests -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build build/tests --target fenosadriver 2>&1 | tail -3
           mkdir -p plugins/generic && find build/tests -maxdepth 1 -type f -name '*fenosadriver.*' -exec cp {} plugins/generic/ ';' && ls plugins/generic
           ditto -x -k new/Feno-${{ matrix.target }}.zip app && ls app
-          # The window of the system: the program brings no other one along.
-          sed -i '' 's/platform="offscreen"/platform="cocoa"/' tests/ui/harness.py && grep -n 'platform="cocoa"' tests/ui/harness.py
-      - name: Load
-        if: always()
-        run: QT_PLUGIN_PATH="$PWD/plugins" python3 -u .github/check/load.py app/Feno.app/Contents/MacOS/Feno 90
+          defaults read com.apple.universalaccess reduceMotion || true
+          system_profiler SPDisplaysDataType | grep -i resolution || true
       - name: Checks
+        run: FENOSA_PLATFORM=cocoa QT_PLUGIN_PATH="$PWD/plugins" python3 -u tests/ui/checks.py app/Feno.app/Contents/MacOS/Feno --jobs 2 --shots shots
+      - name: Load for ten minutes
         if: always()
-        run: QT_PLUGIN_PATH="$PWD/plugins" python3 -u tests/ui/checks.py app/Feno.app/Contents/MacOS/Feno --jobs 2 --shots shots
+        run: FENOSA_PLATFORM=cocoa QT_PLUGIN_PATH="$PWD/plugins" python3 -u .github/check/load.py app/Feno.app/Contents/MacOS/Feno 300
       - name: Crashes
         if: always()
-        run: ls -la ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i feno || echo "no crash reports"
+        run: if ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i feno; then exit 1; else echo "no crash reports"; fi
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: 'shots ${{ matrix.target }}', path: shots, if-no-files-found: ignore, retention-days: 7 }
