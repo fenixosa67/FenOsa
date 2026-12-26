@@ -1129,8 +1129,10 @@ def routes(t):
     seen = t.fx.times("/sub/json")
     app.click(cls="Fenosa::ActionTile", has="Обновить подписку")
     app.until(lambda: t.fx.times("/sub/json") > seen, what="the update")
-    app.until(lambda: "moved-a.test" in json.dumps(shown_config(app, 0)["route"]), 20, "the new rules of the provider")
-    text = json.dumps(shown_config(app, 0)["route"])
+    # The connections have measured both servers, and the faster one may be the first now.
+    route_of_a = lambda: json.dumps(shown_config(app, names(app).index("Сервер А"))["route"])
+    app.until(lambda: "moved-a.test" in route_of_a(), 20, "the new rules of the provider")
+    text = route_of_a()
     t.expect("direct-a.test" not in text, "the old rules of the provider are gone")
     t.expect("own.test" in text, "the own site is still in the route after the update")
     open_sites(app, "Через VPN")
