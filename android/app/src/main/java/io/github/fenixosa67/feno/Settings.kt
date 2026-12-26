@@ -54,7 +54,13 @@ class SettingsPage(activity: MainActivity) : Page(activity) {
             Store.save()
             activity.rebuild()
         }
-        section("Тема", theme.apply { background = null })
+        section(
+            "Интерфейс",
+            toggle(Glyph.Bolt, "Плавные анимации", "Отключите, чтобы снизить нагрузку на телефон.", Store.animations, false) {
+                Store.animations = it
+            },
+            theme.apply { background = null },
+        )
         section(
             "Данные и помощь",
             kit.setting(Glyph.Pulse, "Куда идёт трафик", "Какие приложения и сайты сейчас идут через VPN, а какие напрямую.") { JournalSheet(activity).show() },

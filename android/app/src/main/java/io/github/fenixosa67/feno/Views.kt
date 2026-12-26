@@ -43,6 +43,8 @@ const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
 val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
+private fun motionAllowed() = Store.animations && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())
+
 /** Builds the views of one screen in the colours of its theme. */
 class Kit(val context: Context) {
     val colors = Palette.of(context)
@@ -262,7 +264,8 @@ class Toggle(private val kit: Kit, on: Boolean, private val changed: (Boolean) -
         super.setChecked(checked)
         if (before == checked) return
         motion?.cancel()
-        if (isAttachedToWindow) {
+        if (!isQuiet) changed(checked)
+        if (isAttachedToWindow && isShown && motionAllowed()) {
             motion = ValueAnimator.ofFloat(place, if (checked) 1f else 0f).apply {
                 duration = 150
                 addUpdateListener { place = it.animatedValue as Float; invalidate() }
@@ -270,8 +273,8 @@ class Toggle(private val kit: Kit, on: Boolean, private val changed: (Boolean) -
             }
         } else {
             place = if (checked) 1f else 0f
+            invalidate()
         }
-        if (!isQuiet) changed(checked)
     }
 
     override fun onMeasure(width: Int, height: Int) = setMeasuredDimension(kit.dp(46), kit.dp(28))
@@ -404,17 +407,33 @@ class PowerButton(private val kit: Kit) : View(kit.context) {
             look = now
             change.cancel()
             share = 1f
-            if (isAttachedToWindow) change.start()
+            if (isAttachedToWindow && isShown && motionAllowed()) change.start()
         }
         contentDescription = when {
             Link.isUp -> "Отключиться"
             Link.isBusy -> "Отменить подключение"
             else -> "Подключиться"
         }
-        val isMoving = look == Look.Busy
-        if (isMoving && !motion.isStarted && isAttachedToWindow) motion.start()
-        if (!isMoving) motion.cancel()
+        syncMotion()
         invalidate()
+    }
+
+    private fun syncMotion() {
+        val visible = isAttachedToWindow && isShown && windowVisibility == VISIBLE && motionAllowed()
+        if (visible && look == Look.Busy) {
+            if (!motion.isStarted) motion.start()
+        } else {
+            motion.cancel()
+        }
+        if (!visible) {
+            change.cancel()
+            share = 1f
+        }
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        syncMotion()
     }
 
     override fun onAttachedToWindow() {
@@ -549,6 +568,7 @@ open class Sheet(val activity: Activity, title: String) : Dialog(activity, R.sty
         }
         if (activity.isFinishing) return
         super.show()
+        if (!motionAllowed()) return
         content.translationY = kit.dp(24).toFloat()
         content.animate().translationY(0f).setDuration(160).start()
     }

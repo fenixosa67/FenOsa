@@ -190,7 +190,7 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
         changed()
     }
 
-    private fun addApps() = AppPicker(activity, if (isDirect) "Что пускать без VPN?" else "Что пускать через VPN?", lists.apps.map { it.value }.toSet()) { chosen ->
+    private fun addApps() = AppPicker(activity, if (isDirect) "Что пускать без VPN?" else "Что пускать через VPN?", lists.apps.associate { it.value to it.on }) { chosen ->
         addEntries(lists.apps, chosen)
     }.show()
 
@@ -286,7 +286,7 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
 
 /** Chooses among the apps of the phone. */
 @SuppressLint("ViewConstructor")
-class AppPicker(main: MainActivity, title: String, private val already: Set<String>, private val done: (Set<String>) -> Unit) : Sheet(main, title) {
+class AppPicker(main: MainActivity, title: String, private val already: Map<String, Boolean>, private val done: (Set<String>) -> Unit) : Sheet(main, title) {
     private val search = kit.input("Найти приложение")
     private val list = ListView(main)
     private val status = kit.text("Ищем приложения…", 14, kit.colors.muted)
@@ -331,7 +331,8 @@ class AppPicker(main: MainActivity, title: String, private val already: Set<Stri
     private fun refresh() {
         val wanted = search.text.toString().trim().lowercase()
         shown = all.filter { app ->
-            app.id !in already && (wanted.isEmpty() || wanted in app.label.lowercase() || wanted in app.id) && (system.isChecked || !app.isSystem || app.id in chosen || wanted.length > 2)
+            (wanted.isEmpty() || wanted in app.label.lowercase() || wanted in app.id) &&
+                (system.isChecked || !app.isSystem || app.id in chosen || app.id in already || wanted.length > 2)
         }
         status.text = if (all.isEmpty()) "Ищем приложения…" else "Найдено: ${shown.size}"
         yes.text = if (chosen.isEmpty()) "Добавить" else "Добавить: ${chosen.size}"
@@ -360,12 +361,28 @@ class AppPicker(main: MainActivity, title: String, private val already: Set<Stri
         fun show(app: Apps.One) {
             Apps.picture(app.id, picture, kit.icon(Glyph.Apps, kit.colors.faint, 24))
             label.text = app.label
-            detail.text = app.id
-            val isChosen = app.id in chosen
+            val saved = already[app.id]
+            val status = when (saved) {
+                true -> "Уже добавлено"
+                false -> "В списке · выключено"
+                null -> null
+            }
+            detail.text = if (status == null) app.id else "$status · ${app.id}"
+            val isChosen = saved != null || app.id in chosen
             mark.background = if (isChosen) kit.shape(kit.colors.accent, 7) else kit.shape(Color.TRANSPARENT, 7, kit.colors.strokeStrong)
             mark.setImageDrawable(if (isChosen) kit.icon(Glyph.Check, kit.colors.onAccent, 18) else null)
             isSelected = isChosen
-            contentDescription = app.label + if (isChosen) ", выбрано" else ""
+            contentDescription = app.label + when {
+                status != null -> ", $status"
+                isChosen -> ", выбрано"
+                else -> ""
+            }
+            isEnabled = saved == null
+            if (saved != null) {
+                setOnClickListener(null)
+                isClickable = false
+                return
+            }
             setOnClickListener {
                 if (!chosen.remove(app.id)) chosen += app.id
                 refresh()

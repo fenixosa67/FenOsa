@@ -197,6 +197,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
         note.visibility = if (note.text.isEmpty()) View.GONE else View.VISIBLE
         refreshState()
         refreshServers(item)
+        syncClock()
     }
 
     private fun usageOf(item: Subscription): String {
@@ -261,38 +262,56 @@ class HomePage(activity: MainActivity) : Page(activity) {
         return "%d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60)
     }
 
+    private var visible = false
+    private var ticking = false
+    private var readingTraffic = false
     private val clock = object : Runnable {
         override fun run() {
-            tick()
+            if (!ticking) return
+            if (Link.phase == Phase.On) tick()
             if (Measure.kind == Measure.Kind.Speed) showSample()
-            if (Link.isUp) Core.background({ JSONObject(Core.engine.traffic()) }) { result ->
-                val traffic = result.getOrNull() ?: return@background
-                val up = traffic.optLong("up")
-                val down = traffic.optLong("down")
-                val now = SystemClock.elapsedRealtime()
-                if (Link.isUp && lastTime > 0 && up >= lastUp && down >= lastDown && now > lastTime) {
-                    incoming.text = "↓ ${sized((down - lastDown) * 1000 / (now - lastTime))}/с"
-                    outgoing.text = "↑ ${sized((up - lastUp) * 1000 / (now - lastTime))}/с"
-                    trafficLine.sample(((down - lastDown) + (up - lastUp)) * 1000 / (now - lastTime))
-                    trafficRow.visibility = View.VISIBLE
+            if (Link.isUp && !readingTraffic) {
+                readingTraffic = true
+                val since = Link.since
+                Core.background({ JSONObject(Core.engine.traffic()) }) { result ->
+                    readingTraffic = false
+                    if (!visible || !Link.isUp || Link.since != since) return@background
+                    val traffic = result.getOrNull() ?: return@background
+                    val up = traffic.optLong("up")
+                    val down = traffic.optLong("down")
+                    val now = SystemClock.elapsedRealtime()
+                    if (lastTime > 0 && up >= lastUp && down >= lastDown && now > lastTime) {
+                        incoming.text = "↓ ${sized((down - lastDown) * 1000 / (now - lastTime))}/с"
+                        outgoing.text = "↑ ${sized((up - lastUp) * 1000 / (now - lastTime))}/с"
+                        trafficLine.sample(((down - lastDown) + (up - lastUp)) * 1000 / (now - lastTime))
+                        trafficRow.visibility = View.VISIBLE
+                    }
+                    lastUp = up
+                    lastDown = down
+                    lastTime = now
                 }
-                lastUp = up
-                lastDown = down
-                lastTime = now
-            } else {
-                lastTime = 0
             }
             Core.main.postDelayed(this, 1000)
         }
     }
 
-    override fun appear() {
-        Core.main.removeCallbacks(clock)
-        lastTime = 0
-        clock.run()
+    private fun syncClock() {
+        if (!visible || !Link.isUp) lastTime = 0
+        val needed = visible && (Link.isUp || Measure.kind == Measure.Kind.Speed)
+        if (needed == ticking) return
+        ticking = needed
+        if (needed) Core.main.post(clock) else Core.main.removeCallbacks(clock)
     }
 
-    override fun disappear() = Core.main.removeCallbacks(clock)
+    override fun appear() {
+        visible = true
+        syncClock()
+    }
+
+    override fun disappear() {
+        visible = false
+        syncClock()
+    }
 
     // ---- actions
 

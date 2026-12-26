@@ -107,6 +107,7 @@ object Store {
     var onlySelected = false
 
     var theme = "system"
+    var animations = true
     var sort = "ms"
     var blockAds = true
     var ipv6 = false
@@ -194,6 +195,7 @@ object Store {
         }
         onlySelected = state.optBoolean("onlySelected", false)
         theme = state.optString("theme", "system")
+        animations = state.optBoolean("animations", true)
         sort = state.optString("sort", "ms")
         blockAds = state.optBoolean("blockAds", true)
         ipv6 = state.optBoolean("ipv6")
@@ -221,6 +223,7 @@ object Store {
         put("speeds", JSONObject().also { all -> speeds.forEach { (key, speed) -> all.put(key, JSONArray(listOf(speed.down, speed.up))) } })
         for ((name, lists) in listOf("direct" to direct, "proxy" to proxy)) put(name, JSONObject().put("apps", saved(lists.apps)).put("sites", saved(lists.sites)))
         put("onlySelected", onlySelected)
+        put("animations", animations)
         put("theme", theme).put("sort", sort).put("blockAds", blockAds).put("ipv6", ipv6).put("lan", lan).put("dns", dns)
         put("performance", performance.json())
         put("onBoot", onBoot).put("onOpen", onOpen).put("autoUpdate", autoUpdate).put("wanted", wanted).put("wantedBoot", wantedBoot)
