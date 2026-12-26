@@ -121,6 +121,13 @@ python tests/ui/checks.py build/Feno.exe --jobs 3        # все
 python tests/ui/checks.py build/Feno.exe routes latency  # выбранные
 ```
 
+На Mac проверяется готовая `Feno.app`. В ней есть только обычная оконная система, поэтому окна видны на экране:
+
+```bash
+mkdir -p plugins/generic && cp build/tests/*fenosadriver* plugins/generic/
+FENOSA_PLATFORM=cocoa QT_PLUGIN_PATH=$PWD/plugins python3 tests/ui/checks.py ../mac-build/Feno.app/Contents/MacOS/Feno
+```
+
 У каждого сценария свои папка данных и локальные серверы. Системный прокси и Tun не включаются: если настройка окажется другой, сценарий останавливается. `--shots <папка>` сохраняет снимки окна.
 
 | Сценарий | О чём |

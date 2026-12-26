@@ -173,8 +173,12 @@ def link(port, name):
     return f"socks5://127.0.0.1:{port}#{quote(name)}"
 
 
+# A packed Feno.app brings only the window system of the Mac along: FENOSA_PLATFORM=cocoa.
+PLATFORM = os.environ.get("FENOSA_PLATFORM", "offscreen")
+
+
 class App:
-    def __init__(self, exe, data=None, args=(), platform="offscreen", env=None):
+    def __init__(self, exe, data=None, args=(), platform=PLATFORM, env=None):
         self.data = data or tempfile.mkdtemp(prefix="fenosa-test-")
         self._listener = socket.create_server(("127.0.0.1", 0))
         environment = dict(os.environ, QT_QPA_PLATFORM=platform, QT_LOGGING_TO_CONSOLE="1", QT_QPA_FONTDIR=os.environ.get("QT_QPA_FONTDIR", "C:/Windows/Fonts" if sys.platform == "win32" else ""),

@@ -3,7 +3,7 @@
 import atexit, base64, concurrent.futures, json, os, re, shutil, signal, socket, sqlite3, struct, subprocess, sys, tempfile, threading, time, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from harness import App, Fixtures, Processes, change_settings, children_of, link, memory_mb, remove, through  # noqa: E402
+from harness import PLATFORM, App, Fixtures, Processes, change_settings, children_of, link, memory_mb, remove, through  # noqa: E402
 
 CHECKS = {}
 KEYS = {"url": "test_url", "timeout": "url_test_timeout_ms", "parallel": "test_concurrent", "speed": "speed_test_timeout_ms",
@@ -267,6 +267,14 @@ def animation_ticks(app):
     return app.send("events")["timers"].get("QDefaultAnimationDriver", 0)
 
 
+def less_motion():
+    """Whether this Mac is set to "Reduce motion", as those of GitHub are."""
+    if sys.platform != "darwin":
+        return False
+    asked = subprocess.run(["defaults", "read", "com.apple.universalaccess", "reduceMotion"], capture_output=True, text=True)
+    return asked.stdout.strip() == "1"
+
+
 @check
 def animations(t):
     """3. "Плавные анимации" works at once, survives a restart, and a hidden window stays quiet."""
@@ -287,7 +295,10 @@ def animations(t):
     app.click(**toggle)
     t.expect(app.wait(**toggle)["checked"] and app.setting("ui_animations") in ("1", "true"), "on again")
     on = animation_ticks(app)
-    t.expect(on > 5, f"animated while switched on: {on} ticks")
+    if less_motion():
+        t.expect(on <= 2, f"the system wants less motion, and gets it: {on} ticks")
+    else:
+        t.expect(on > 5, f"animated while switched on: {on} ticks")
     app.click(cls="Fenosa::NavButton", text="Настройки")
     time.sleep(1)
     app.send("events")
@@ -851,7 +862,11 @@ def with_provider(t):
     def answer(host):
         """Where the engine sends a request: the server notes what came, a refused one is hung up on at once."""
         t.fx.proxied[port].clear()
-        with socket.create_connection(("127.0.0.1", local), 5) as s:
+        try:
+            connection = socket.create_connection(("127.0.0.1", local), 5)
+        except ConnectionRefusedError:
+            return "nowhere"  # new rules are being taken over
+        with connection as s:
             s.settimeout(5)
             name = host.encode()
             s.sendall(b"\x05\x01\x00")
@@ -1247,7 +1262,7 @@ def second_copy(t):
     t.folders.append(opened)
     with open(os.path.join(opened, "Мой сервер.txt"), "w", encoding="utf-8") as file:
         file.write(link(1, "Из файла"))
-    environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    environment = dict(os.environ, QT_QPA_PLATFORM=PLATFORM)
     # The file is named relative to the folder of the second copy, as a file manager or a terminal does.
     second = subprocess.run([t.exe, "-appdata", folder, route("Третий"), route("Четвёртый"), "Мой сервер.txt"], cwd=opened, env=environment,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
@@ -1268,7 +1283,7 @@ def second_copy(t):
 def headless(t):
     """Without a window: answers --health, keeps the folder to itself, ends in order."""
     folder = t.data(sub_auto_update="-5")
-    environment = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+    environment = {**os.environ, "QT_QPA_PLATFORM": PLATFORM}
 
     def command(*args, seconds=30):
         done = subprocess.run([t.exe, *args, "--data-dir", folder], env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -1379,7 +1394,9 @@ def sections(t):
             app.wait(cls="QDialog", window=title)
             time.sleep(0.3)
             sheet = app.wait(cls="QDialog", window=title)
-            t.expect(sheet["geometry"][2] <= 780 and sheet["geometry"][3] <= 720, f"{title} fits a small screen: {sheet['geometry'][2:]}")
+            # The made-up screen is 800 x 800. On a real one a sheet may be as high as it needs.
+            highest = 720 if PLATFORM == "offscreen" else 960
+            t.expect(sheet["geometry"][2] <= 780 and sheet["geometry"][3] <= highest, f"{title} fits a small screen: {sheet['geometry'][2:]}")
             clipped = [w["text"] for w in app.find(window=title) if w["cut"]]
             t.expect(not clipped, f"{title}: texts that are cut off: {clipped}")
             shot(app, f"sheet-{list(windows).index(button)}-{look}", cls="QDialog", window=title)
