@@ -15,10 +15,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, target: macos-arm64 }
-          - { os: macos-15-intel, target: macos-amd64 }
-          - { os: macos-26, target: macos-arm64 }
-    name: ${{ matrix.os }}
+          - { os: macos-15-intel, target: macos-amd64, n: 1 }
+          - { os: macos-15-intel, target: macos-amd64, n: 2 }
+          - { os: macos-15-intel, target: macos-amd64, n: 3 }
+          - { os: macos-15, target: macos-arm64, n: 1 }
+          - { os: macos-26, target: macos-arm64, n: 1 }
+    name: ${{ matrix.os }} ${{ matrix.n }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults: { run: { shell: bash } }
@@ -35,29 +37,22 @@ jobs:
           cmake -S tests -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build build/tests --target fenosadriver 2>&1 | tail -3
           mkdir -p plugins/generic && find build/tests -maxdepth 1 -type f -name '*fenosadriver.*' -exec cp {} plugins/generic/ ';'
           ditto -x -k new/Feno-${{ matrix.target }}.zip app
-          mkdir -p old && gh release download v1.2.2 -p 'Feno-${{ matrix.target }}.zip' -D old && ditto -x -k old/Feno-${{ matrix.target }}.zip old/app
-          git archive v1.2.2 tests/ui | tar x -C old && sed -i '' 's/platform="offscreen"/platform="cocoa"/; s/QT_QPA_PLATFORM="offscreen"/QT_QPA_PLATFORM="cocoa"/' old/tests/ui/*.py && grep -c cocoa old/tests/ui/harness.py
           echo "QT_PLUGIN_PATH=$PWD/plugins" >> "$GITHUB_ENV"
         env: { GH_TOKEN: '${{ github.token }}' }
-      - name: The trial version
+      - name: The active program
+        run: python3 -u .github/check/focus.py app/Feno.app/Contents/MacOS/Feno
+      - name: All checks, two at once, again and again
         if: "!cancelled()"
         run: |
-          for n in 1 2 3; do
-            python3 -u tests/ui/checks.py app/Feno.app/Contents/MacOS/Feno $(for i in 1 2 3; do echo quit_page quit_main quit_connected quit_dialog; done) sections latency lists second_copy --jobs 1 | grep -E '^(ok|FAIL)|!!!|passed'
-            sleep 5; python3 .github/check/crashes.py "new-$n"
+          end=$((SECONDS + 1700))
+          for n in $(seq 20); do
+            [ $SECONDS -lt $end ] || break
+            echo "== round $n"
+            python3 -u tests/ui/checks.py app/Feno.app/Contents/MacOS/Feno --jobs 2 | grep -E '^(ok|FAIL)|!!!|passed|^ +[0-9]+ ' || true
+            sleep 15; python3 .github/check/crashes.py "round-$n"
           done
-      - name: Version 1.2.2
-        if: "!cancelled()"
-        run: |
-          for n in 1 2 3; do
-            python3 -u old/tests/ui/checks.py old/app/Feno.app/Contents/MacOS/Feno $(for i in 1 2 3; do echo quit_page quit_main quit_connected quit_dialog; done) sections latency lists --jobs 1 | grep -E '^(ok|FAIL)|!!!|passed'
-            sleep 5; python3 .github/check/crashes.py "old-$n"
-          done
-      - name: Two at once
-        if: "!cancelled()"
-        run: |
-          python3 -u tests/ui/checks.py app/Feno.app/Contents/MacOS/Feno --jobs 2 | grep -E '^(ok|FAIL)|!!!|passed'
-          sleep 60; python3 .github/check/crashes.py "both"
+          sleep 60; python3 .github/check/crashes.py end
+          ! ls crashes
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: 'crashes ${{ matrix.os }}', path: crashes, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: 'crashes ${{ matrix.os }} ${{ matrix.n }}', path: crashes, if-no-files-found: ignore, retention-days: 7 }
