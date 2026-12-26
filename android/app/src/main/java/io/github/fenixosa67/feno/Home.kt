@@ -45,6 +45,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private val state = kit.text("", 13, bold = true, lines = 2)
     private val flag = ImageView(activity)
     private val name = kit.text("", 21, bold = true, lines = 2)
+    private val serverLine = kit.row(flag.at(kit.dp(30), kit.dp(21), end = 8), name.at(WRAP, WRAP))
     private val about = kit.text("", 14, c.muted)
     private val flow = kit.text("", 14, bold = true, lines = 1)
     private val trafficLine = object : View(activity) {
@@ -117,7 +118,6 @@ class HomePage(activity: MainActivity) : Page(activity) {
         state.compoundDrawablePadding = kit.dp(6)
         name.gravity = Gravity.CENTER
         about.gravity = Gravity.CENTER
-        val line = kit.row(flag.at(kit.dp(30), kit.dp(21), end = 8), name.at(WRAP, WRAP))
         val halo = object : android.widget.FrameLayout(activity) {
             private val contour = android.graphics.Path()
             private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -149,20 +149,20 @@ class HomePage(activity: MainActivity) : Page(activity) {
             halo.at(height = kit.dp(156)),
             fastest.at(WRAP, WRAP, top = 4),
             state.at(WRAP, WRAP, top = 12),
-            line.at(WRAP, WRAP, top = 6),
+            serverLine.at(WRAP, WRAP, top = 6),
             about.at(WRAP, WRAP, top = 2),
             trafficRow.at(top = 8, start = 8, end = 8),
         ).apply { gravity = Gravity.CENTER_HORIZONTAL }
         group.apply {
-            background = kit.pressable(c.surface, 14, c.stroke)
-            minimumHeight = kit.dp(50)
+            background = kit.pressable(android.graphics.Color.TRANSPARENT, 10)
+            minimumHeight = kit.dp(48)
             isFocusable = true
             setPadding(kit.dp(14), 0, kit.dp(14), 0)
             setOnClickListener { fold() }
         }
         val sort = kit.iconButton(Glyph.Sort, "Сортировка серверов", framed = true) { chooseSort() }
         for ((place, button) in listOf(reload, pulse, gauge, sort).withIndex()) tools.addView(button.at(0, kit.dp(44), 1f, start = if (place == 0) 0 else 6))
-        val header = kit.column(note.at(top = 2, start = 4, end = 4, bottom = 4), card.at(top = 6), group.at(top = 12), tools.at(top = 8, bottom = 6), empty)
+        val header = kit.column(note.at(top = 2, start = 4, end = 4, bottom = 4), card.at(top = 6), group.at(top = 4), tools.at(bottom = 6), empty)
         header.setPadding(kit.dp(16), 0, kit.dp(16), 0)
         list.apply {
             addHeaderView(header, null, false)
@@ -218,7 +218,8 @@ class HomePage(activity: MainActivity) : Page(activity) {
         state.text = words
         state.setTextColor(color)
         state.setCompoundDrawablesWithIntrinsicBounds(kit.icon(glyph, color, 16), null, null, null)
-        name.text = server?.name ?: "Выберите сервер"
+        name.text = server?.name.orEmpty()
+        serverLine.visibility = if (name.text.isEmpty()) View.GONE else View.VISIBLE
         val picture = server?.let { Flags.picture(it.flag, kit.dp(34), kit.dp(24)) }
         flag.setImageBitmap(picture)
         flag.visibility = if (picture == null) View.GONE else View.VISIBLE

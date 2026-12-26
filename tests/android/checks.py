@@ -519,6 +519,7 @@ class Checks:
         p.open()
         server = re.compile("^Простой сервер, ") # on the list; above it there is the name alone
         p.wait(server)
+        p.wait("Выберите сервер", gone=True)
         p.tap(re.compile("скрыть список$"))
         p.wait(server, gone=True)
         p.wait("Сортировка серверов", gone=True)
