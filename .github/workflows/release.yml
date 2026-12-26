@@ -14,6 +14,9 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          export ANDROID_USER_HOME="$HOME/.android"
           image="system-images;android-34;google_apis;x86_64"
           sdkmanager "emulator" "platform-tools" "$image" >/dev/null
           echo no | avdmanager create avd -n test -k "$image" -d pixel_5
