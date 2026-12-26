@@ -78,9 +78,8 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private val trafficRow = kit.row(flow.at(0, WRAP, 1f), trafficLine.at(kit.dp(86), kit.dp(24), start = 8)).apply { visibility = View.GONE }
     private val power = PowerButton(kit)
     private val fastest = kit.button("Самый быстрый", main = true, glyph = Glyph.Bolt) { connectFastest() }
-    private val count = kit.text("", 16, bold = true, lines = 1)
-    private val arrow = kit.image(Glyph.Down, c.muted)
-    private val group = kit.row(arrow, count.at(0, WRAP, 1f, start = 10))
+    private val serverDivider = View(activity).apply { setBackgroundColor(c.stroke) }
+    private val progress = kit.text("", 13, c.muted).apply { gravity = Gravity.CENTER }
     private val reload = kit.iconButton(Glyph.Refresh, "Обновить подписку", framed = true) { update() }
     private val pulse = kit.iconButton(Glyph.Signal, "Проверить задержку", framed = true) { measure(Measure.Kind.Latency) }
     private val gauge = kit.iconButton(Glyph.Gauge, "Проверить скорость", framed = true) { measure(Measure.Kind.Speed) }
@@ -146,23 +145,19 @@ class HomePage(activity: MainActivity) : Page(activity) {
             }
         }
         val card = kit.column(
-            halo.at(height = kit.dp(156)),
-            fastest.at(WRAP, WRAP, top = 4),
-            state.at(WRAP, WRAP, top = 12),
+            state.at(WRAP, WRAP, top = 4),
             serverLine.at(WRAP, WRAP, top = 6),
             about.at(WRAP, WRAP, top = 2),
             trafficRow.at(top = 8, start = 8, end = 8),
+            halo.at(height = kit.dp(156)),
+            fastest.at(WRAP, WRAP, top = 4),
         ).apply { gravity = Gravity.CENTER_HORIZONTAL }
-        group.apply {
-            background = kit.pressable(android.graphics.Color.TRANSPARENT, 10)
-            minimumHeight = kit.dp(48)
-            isFocusable = true
-            setPadding(kit.dp(14), 0, kit.dp(14), 0)
-            setOnClickListener { fold() }
-        }
         val sort = kit.iconButton(Glyph.Sort, "Сортировка серверов", framed = true) { chooseSort() }
         for ((place, button) in listOf(reload, pulse, gauge, sort).withIndex()) tools.addView(button.at(0, kit.dp(44), 1f, start = if (place == 0) 0 else 6))
-        val header = kit.column(note.at(top = 2, start = 4, end = 4, bottom = 4), card.at(top = 6), group.at(top = 4), tools.at(bottom = 6), empty)
+        val header = kit.column(
+            note.at(top = 2, start = 4, end = 4, bottom = 4), card.at(top = 6), tools.at(top = 16),
+            progress.at(top = 6), serverDivider.at(height = kit.dp(1), top = 12, bottom = 4), empty,
+        )
         header.setPadding(kit.dp(16), 0, kit.dp(16), 0)
         list.apply {
             addHeaderView(header, null, false)
@@ -319,15 +314,6 @@ class HomePage(activity: MainActivity) : Page(activity) {
         }
     }
 
-    /** Hides the servers of the subscription, or shows them again. */
-    private fun fold() {
-        val item = Store.shown() ?: return
-        item.isFolded = !item.isFolded
-        Store.save()
-        arrow.animate().rotation(if (item.isFolded) -90f else 0f).setDuration(180).start()
-        refresh()
-    }
-
     private fun chooseSort() = Sheet(activity, "Сортировка серверов").apply {
         for ((key, glyph, label) in listOf(
             Triple("none", Glyph.Sort, "Как у провайдера"), Triple("ms", Glyph.Signal, "Сначала быстрый ответ"),
@@ -417,17 +403,11 @@ class HomePage(activity: MainActivity) : Page(activity) {
             "name" -> all.sortedBy { it.name.lowercase() }
             else -> all
         }
-        val isFolded = item != null && item.isFolded && all.isNotEmpty()
-        shown = if (isFolded) emptyList() else sorted.sortedByDescending { item != null && it.key in item.favourites }
-        group.visibility = if (all.isEmpty()) View.GONE else View.VISIBLE
-        tools.visibility = if (item == null || isFolded) View.GONE else View.VISIBLE
-        arrow.rotation = if (isFolded) -90f else 0f // an animation under way goes on over it
-        count.text = when (Measure.kind) {
-            null -> counted(all.size, "сервер", "сервера", "серверов")
-            Measure.Kind.Latency -> "Ответили ${Measure.done} из ${Measure.all}"
-            Measure.Kind.Speed -> "Скорость: ${Measure.done} из ${Measure.all}"
-        }
-        group.contentDescription = "${count.text}, ${if (isFolded) "показать" else "скрыть"} список"
+        shown = sorted.sortedByDescending { item != null && it.key in item.favourites }
+        tools.visibility = if (item == null) View.GONE else View.VISIBLE
+        serverDivider.visibility = tools.visibility
+        progress.text = if (Measure.kind == Measure.Kind.Speed) "Скорость: ${Measure.done} из ${Measure.all}" else ""
+        progress.visibility = if (progress.text.isEmpty()) View.GONE else View.VISIBLE
         val isLoading = item != null && Refresh.isBusy(item)
         reload.alpha = if (isLoading) 0.4f else 1f
         pulse.setImageDrawable(kit.icon(if (Measure.kind == Measure.Kind.Latency) Glyph.Close else Glyph.Signal))
@@ -435,7 +415,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
         gauge.setImageDrawable(kit.icon(if (Measure.kind == Measure.Kind.Speed) Glyph.Close else Glyph.Gauge))
         gauge.contentDescription = if (Measure.kind == Measure.Kind.Speed) "Остановить проверку" else "Проверить скорость"
         empty.removeAllViews()
-        if (shown.isEmpty() && !isFolded) when {
+        if (shown.isEmpty()) when {
             isLoading -> say("Загружаем серверы…", "")
             item == null -> {
                 say("Добавьте подписку", "Скопируйте ссылку у провайдера и вставьте её сюда.")

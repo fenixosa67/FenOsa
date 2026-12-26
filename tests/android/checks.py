@@ -513,27 +513,15 @@ class Checks:
             raise Failed(f"not below the names: {missing}")
 
     def group(self):
-        """The servers of a subscription can be hidden and shown again; Feno remembers it."""
+        """The toolbar leads directly to the server list, even after restarting."""
         p = self.phone
-        p.shell(f"am force-stop {APP}") # it opens at the top of the list again
-        p.open()
-        server = re.compile("^Простой сервер, ") # on the list; above it there is the name alone
-        p.wait(server)
-        p.wait("Выберите сервер", gone=True)
-        p.tap(re.compile("скрыть список$"))
-        p.wait(server, gone=True)
-        p.wait("Сортировка серверов", gone=True)
-        p.shot("group-hidden")
-        time.sleep(1)
         p.shell(f"am force-stop {APP}")
         p.open()
-        p.wait(re.compile("показать список$"))
-        if p.find(server):
-            raise Failed("the servers are back after a new start")
-        p.tap(re.compile("показать список$"))
-        p.wait(server)
         p.wait("Сортировка серверов")
-        p.shot("group-shown")
+        p.wait(re.compile("^Простой сервер, "))
+        p.wait("Выберите сервер", gone=True)
+        p.wait(re.compile("(показать|скрыть) список$"), gone=True)
+        p.shot("server-list")
 
     def button(self, label, wanted):
         """The round button tells by its colour whether there is a connection."""
