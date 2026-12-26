@@ -25,6 +25,7 @@ jobs:
           timeout 60 adb wait-for-device || { tail -40 emulator.log; exit 1; }
           for i in {1..50}; do adb shell getprop sys.boot_completed | grep -q 1 && break; sleep 3; done
           adb shell input keyevent 82
+          adb shell am force-stop com.google.android.apps.nexuslauncher || true
           adb shell settings put secure anr_show_background 0
           adb shell settings put global window_animation_scale 0
           adb shell settings put global animator_duration_scale 0
@@ -38,7 +39,9 @@ jobs:
           sleep 8
           pkg=io.github.fenixosa67.feno
           adb shell am start -n "$pkg/.MainActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'socks://192.0.2.1:1080#Frankfurt'
-          sleep 15
+          sleep 8
+          adb shell am force-stop com.google.android.apps.nexuslauncher || true
+          sleep 4
           adb shell uiautomator dump /sdcard/ui.xml
           adb pull /sdcard/ui.xml
           python3 - <<'PY'
@@ -50,13 +53,15 @@ jobs:
                   break
           PY
           sleep 4
-          adb shell am force-stop "$pkg"
-          adb shell am start -n "$pkg/.MainActivity"
+          adb shell input keyevent 4
           sleep 3
           sleep 2
           for mode in no yes; do
             adb shell cmd uimode night "$mode"
             sleep 8
+            adb shell am force-stop com.google.android.apps.nexuslauncher || true
+            adb shell am start -n "$pkg/.MainActivity"
+            sleep 4
             adb exec-out screencap -p > "$mode.png"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
