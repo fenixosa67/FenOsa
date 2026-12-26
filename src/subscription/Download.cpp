@@ -95,9 +95,24 @@ namespace Subscription {
         // Some providers serve only the apps they know by name. The others get an error that looks like a breakdown, without a word about why.
         constexpr QLatin1String knownNames[]{QLatin1String("INCY/2.1.0"), QLatin1String("Happ/2.0")};
 
+        bool onlyPlaceholders(const QByteArray &body) {
+            auto text = body.trimmed();
+            if (!text.contains("://")) text = QByteArray::fromBase64(text);
+            bool found = false;
+            for (auto line : text.split('\n')) {
+                line = line.trimmed();
+                if (line.isEmpty() || line.startsWith('#') || line.startsWith("//")) continue;
+                if (!line.contains("://")) return false;
+                found = true;
+                if (!line.contains("@0.0.0.0:1") && !line.contains("@127.0.0.1:1")) return false;
+            }
+            return found;
+        }
+
         bool refusedSilently(const Download &download) {
             const int status = download.device.status;
-            return !download.ok() && !download.device.refused() && (status == 403 || status == 404 || status == 406 || status == 451 || status >= 500);
+            return onlyPlaceholders(download.body) || (!download.ok() && !download.device.refused() &&
+                                                       (status == 403 || status == 404 || status == 406 || status == 451 || status >= 500));
         }
     }
 
@@ -175,7 +190,7 @@ namespace Subscription {
             other.userAgent = name;
             auto answer = fetchOnce(url, title, other);
             // A refusal with a reason, such as the limit of devices, tells the user more than the silent one.
-            if (answer.ok() || answer.device.refused()) return answer;
+            if ((answer.ok() && !onlyPlaceholders(answer.body)) || answer.device.refused()) return answer;
         }
         return download;
     }

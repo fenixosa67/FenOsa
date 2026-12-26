@@ -530,6 +530,12 @@ func TestKnownNames(t *testing.T) {
 		switch {
 		case r.URL.Path == "/open", r.URL.Path == "/incy" && app == "INCY" && r.Header.Get("x-hwid") == "abc", r.URL.Path == "/happ" && app == "Happ":
 			_, _ = io.WriteString(w, "socks://a.example.com:1080#1\n")
+		case r.URL.Path == "/placeholder" && app == "FenOsa":
+			_, _ = io.WriteString(w, "vless://00000000-0000-0000-0000-000000000000@0.0.0.0:1?type=tcp#unsupported\n")
+		case r.URL.Path == "/placeholder" && app == "INCY":
+			_, _ = io.WriteString(w, "vless://00000000-0000-0000-0000-000000000000@0.0.0.0:1?type=tcp#unsupported\n")
+		case r.URL.Path == "/placeholder" && app == "Happ":
+			_, _ = io.WriteString(w, "socks://a.example.com:1080#1\n")
 		case r.URL.Path == "/full" && app == "INCY":
 			w.Header().Set("x-hwid-max-devices-reached", "true")
 		case r.URL.Path == "/busy":
@@ -545,6 +551,7 @@ func TestKnownNames(t *testing.T) {
 		{"/open", "abc", "FenOsa", ""},
 		{"/incy", "abc", "FenOsa INCY", ""},
 		{"/happ", "abc", "FenOsa INCY Happ", ""},
+		{"/placeholder", "abc", "FenOsa INCY Happ", ""},
 		{"/full", "abc", "FenOsa INCY", "предел устройств"},
 		{"/busy", "abc", "FenOsa", "429"},
 		{"/broken", "abc", "FenOsa INCY Happ", "ошибкой 502."},

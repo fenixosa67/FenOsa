@@ -59,7 +59,11 @@ const (
 	groupsAtOnce = 3  // a silent server holds up its own group alone; each instance of Xray takes memory
 
 	// lookAround is what an observatory gets to ask its servers: enough for one that is worth having.
-	lookAround = 1500 * time.Millisecond
+	lookAround = 500 * time.Millisecond
+
+	// A blind balancer gets one short retry. It must not make the compact mobile
+	// check wait through another full request deadline.
+	blindRetryTimeout = 1500 * time.Millisecond
 )
 
 // quiet is the phone for a test: it asks for the networks of the phone, but the news about them are for the connection alone.
@@ -79,7 +83,14 @@ func (t *ServerTest) Latency(platform Platform, servers string, address string, 
 	for i := range places {
 		places[i] = i
 	}
-	r.run(r.run(places, true), false)
+	again := r.run(places, true)
+	if len(again) > 0 && t.ctx.Err() == nil {
+		retry := *r
+		if retry.timeout > blindRetryTimeout {
+			retry.timeout = blindRetryTimeout
+		}
+		retry.run(again, false)
+	}
 	return t.ctx.Err()
 }
 
@@ -140,7 +151,9 @@ func (r *latencyRound) group(places []int, quietly bool) (again []int) {
 			defer func() { <-r.slots }()
 			ms := int32(0)
 			if bench.usable[i] && r.ctx.Err() == nil {
-				ms, _ = milliseconds(probe.BatchURLTest(r.ctx, bench.box, []string{strconv.Itoa(i)}, r.address, 1, true, r.timeout)[0])
+				// A mobile latency check is a single request. The old cold/warm pair
+				// added a five-second tunnel-start allowance before reporting a result.
+				ms, _ = milliseconds(probe.BatchURLTest(r.ctx, bench.box, []string{strconv.Itoa(i)}, r.address, 1, false, r.timeout)[0])
 			}
 			switch {
 			case r.ctx.Err() != nil:

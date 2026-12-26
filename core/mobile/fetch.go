@@ -170,7 +170,14 @@ func fetchWithPins(address, headers string, mozilla bool, dial dialFunc) (*answe
 func fetchByKnownName(address, headers string, mozilla bool, dial dialFunc) (*answer, error) {
 	result, err := fetchSubscription(address, headers, mozilla, dial)
 	var status badStatus
-	if !errors.As(err, &status) || !status.mayBeAboutTheApp() {
+	// Some providers answer an unknown app with HTTP 200 and a subscription made
+	// only of placeholder links. Treat that the same way as an app-specific HTTP
+	// error and retry with the formats used by known clients.
+	appSpecific := errors.As(err, &status) && status.mayBeAboutTheApp()
+	if err == nil && result != nil && len(result.Servers) == 0 && result.Problem != "" {
+		appSpecific = true
+	}
+	if !appSpecific {
 		return result, err
 	}
 	extra := map[string]string{}
@@ -180,7 +187,7 @@ func fetchByKnownName(address, headers string, mozilla bool, dial dialFunc) (*an
 		extra["User-Agent"] = name
 		other, problem := fetchSubscription(address, string(mustJSON(extra)), mozilla, dial)
 		// A refusal with a reason tells the user more than the silent one.
-		if problem == nil || errors.Is(problem, errDeviceLimit) || errors.Is(problem, errNeedsDevice) {
+		if (problem == nil && other != nil && len(other.Servers) > 0) || errors.Is(problem, errDeviceLimit) || errors.Is(problem, errNeedsDevice) {
 			return other, problem
 		}
 	}
