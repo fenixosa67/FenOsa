@@ -16,6 +16,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -229,6 +230,9 @@ func (e *Engine) create(config string, server *Server, way *bridge, idle time.Du
 		return fail(err)
 	}
 	stack.PublishBoxContext(ctx)
+	if needsPlain {
+		service.FromContext[adapter.Router](ctx).AppendTracker(plainTracker{})
+	}
 	if err := next.Box.Start(); err != nil {
 		return fail(err)
 	}
@@ -285,7 +289,10 @@ func (w logWriter) WriteMessage(level log.Level, message string) {
 
 const keptLines = 300
 
+var colors = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
 func (e *Engine) note(line string) {
+	line = colors.ReplaceAllString(line, "")
 	e.stateMu.Lock()
 	defer e.stateMu.Unlock()
 	e.lines = append(e.lines, time.Now().Format("15:04:05 ")+line)

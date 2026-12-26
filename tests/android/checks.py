@@ -411,6 +411,20 @@ class Checks:
                 self.answer = answer
                 return way
 
+    def secure(self, who):
+        """With HTTPS an app sends several pieces one after another. An old phone may not know the certificate; the connection is there then too."""
+        mark = uuid.uuid4().hex[:12]
+        self.phone.shell(f"am start -S -n {PROBE}.{who}/{PROBE}.Ask --es url 'https://example.com/?feno={mark}' --es id {mark}")
+        for _ in range(int(40 * self.phone.slow)):
+            time.sleep(0.5)
+            found = re.search(mark + r" (.+)", self.phone.shell("logcat -d -s FenoProbe:I"))
+            if found:
+                print(f"    {who} → https://example.com: {found[1].strip()}", flush=True)
+                if found[1].startswith("no") and "ertificate" not in found[1] and "Trust anchor" not in found[1]:
+                    raise Failed(f"HTTPS does not work: {found[1].strip()}")
+                return
+        raise Failed("no answer with HTTPS")
+
     def goes(self, who, site, way):
         got = self.ask(who, site)
         if got != way or way == "vpn" and self.answer.startswith("no"):
@@ -486,7 +500,8 @@ class Checks:
                 found = re.match(r"(.+?), (?:.+, )?(\d+ мс|нет ответа)$", node["about"])
                 if found:
                     seen[found[1]] = found[2]
-            if len(seen) >= len(self.provider.links):
+            missing = {name: line for name, line in self.WORDS.items() if line not in words}
+            if len(seen) >= len(self.provider.links) and not missing: # the line of a row at the edge can still be hidden
                 break
             p.swipe_up()
         p.shot("latency")
@@ -494,7 +509,6 @@ class Checks:
         silent = [name for name, answer in seen.items() if not answer.endswith("мс")]
         if silent or len(seen) < len(self.provider.links):
             raise Failed(f"no answer from {silent}; {len(seen)} of {len(self.provider.links)} servers on the list")
-        missing = {name: line for name, line in self.WORDS.items() if name in seen and line not in words}
         if missing:
             raise Failed(f"not below the names: {missing}")
 
@@ -545,6 +559,7 @@ class Checks:
         self.button("Отключиться", "green")
         self.goes("one", "example.com", "vpn")
         self.goes("two", "example.org", "vpn")
+        self.secure("one")
 
     def consent(self):
         p = self.phone
@@ -779,6 +794,7 @@ class Checks:
         if mtu() not in (None, 1420):
             raise Failed("the tunnel does not have the MTU of the settings")
         self.goes("one", "example.com", "vpn")
+        self.secure("one")
         p.shell(f"am force-stop {PROBE}.one")
         p.open()
         panel()
