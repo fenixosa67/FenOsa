@@ -58,6 +58,8 @@ namespace Configs {
             // A negative number of minutes is a switched off update.
             {Markers::AutoUpdate5Minutes,
              [](DatabaseManager &data) { return replaceValue(data, data.settingsRepo->sub_auto_update, -30, 5); }},
+            {Markers::TestParallel20,
+             [](DatabaseManager &data) { return replaceValue(data, data.settingsRepo->test_concurrent, 10, 20); }},
         };
     }
 

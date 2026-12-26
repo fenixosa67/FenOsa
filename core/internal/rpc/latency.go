@@ -5,10 +5,13 @@ package rpc
 import (
 	"context"
 	"errors"
+	"time"
 
 	"FenOsaCore/gen"
+	"FenOsaCore/internal/boxmain"
 	"FenOsaCore/internal/netmon"
 	"FenOsaCore/internal/probe"
+	"FenOsaCore/internal/testenv"
 )
 
 // defaultTag is what a result is called when there was no box to name the outbounds.
@@ -17,7 +20,9 @@ const defaultTag = "proxy"
 // Test measures how long a web request takes through each outbound.
 func (c *core) Test(_ context.Context, in *gen.TestReq) (*gen.TestResp, error) {
 	live := in.GetTestCurrent()
-	env, err := c.testBox(in, live)
+	// A subscription can have dozens of configs, each with a balancer that asks all its servers over and over. All of them
+	// together would hold up the line, and with it the very requests that are measured.
+	env, err := c.testBox(in, live, true)
 	if errors.Is(err, errNotRunning) {
 		return &gen.TestResp{Results: []*gen.URLTestResp{{
 			OutboundTag: new(defaultTag),
@@ -34,10 +39,16 @@ func (c *core) Test(_ context.Context, in *gen.TestReq) (*gen.TestResp, error) {
 	ctx := testContext(live)
 	outage, stopWatching := probe.WatchOutage(netmon.Monitor())
 	defer stopWatching()
-	// A box made for the test has no connections yet, so its first request would measure the handshakes as well.
-	warmUp := !live
-	results := probe.BatchURLTest(ctx, env.Box, env.Tags, in.GetUrl(), int(in.GetMaxConcurrency()), warmUp,
-		milliseconds(in.GetTestTimeoutMs()))
+	// The first request can measure the handshakes as well: a box made for the test has no connections yet, and most protocols open one for
+	// each request in the running box too. Asked twice, both give figures that can be compared.
+	const warmUp = true
+	test := func(tags []string) []*probe.URLTestResult {
+		return probe.BatchURLTest(ctx, env.Box, tags, in.GetUrl(), int(in.GetMaxConcurrency()), warmUp, milliseconds(in.GetTestTimeoutMs()))
+	}
+	results := test(env.Tags)
+	if !live {
+		testSilentAgain(ctx, env, results, outage, test)
+	}
 
 	answer := &gen.TestResp{}
 	failed := make(map[string]bool)
@@ -51,6 +62,28 @@ func (c *core) Test(_ context.Context, in *gen.TestReq) (*gen.TestResp, error) {
 	}
 	answer.VpnStatus = tunnelsOfFailed(ctx, env.Box, in.GetVpnEndpointTags(), failed)
 	return answer, nil
+}
+
+// testSilentAgain gives the servers with a balancer a second chance, now with its observatory, and puts the new results in the place of the
+// old ones.
+func testSilentAgain(ctx context.Context, env *testenv.Env[*boxmain.Box], results []*probe.URLTestResult, outage *probe.Outage,
+	test func(tags []string) []*probe.URLTestResult) {
+	places := make(map[string]int)
+	var silent []string
+	for i, result := range results {
+		if result.Error != nil && !errors.Is(result.Error, probe.ErrTestAborted) && !blameNetwork(result, outage) {
+			places[env.Tags[i]] = i
+			silent = append(silent, env.Tags[i])
+		}
+	}
+	if len(silent) == 0 || ctx.Err() != nil {
+		return
+	}
+	for _, result := range test(env.Observe(ctx, silent)) {
+		if result.Error == nil {
+			results[places[result.Tag]] = result
+		}
+	}
 }
 
 // testContext ends with StopTest. Tests on the running box are marked, because that box can already resolve names.
@@ -71,9 +104,13 @@ func blameNetwork(result *probe.URLTestResult, outage *probe.Outage) bool {
 }
 
 func describeLatency(tag string, result *probe.URLTestResult) *gen.URLTestResp {
+	took := result.Duration
+	if result.Error == nil {
+		took = max(took, time.Millisecond) // 0 stands for no answer, and a server at home can be quicker than that
+	}
 	return &gen.URLTestResp{
 		OutboundTag: &tag,
-		LatencyMs:   inMilliseconds(result.Duration),
+		LatencyMs:   inMilliseconds(took),
 		Error:       new(textOf(result.Error)),
 	}
 }

@@ -5,6 +5,7 @@
 #include "include/subscription/GroupCleanup.h"
 #include "include/subscription/GroupDiff.h"
 #include "include/subscription/Outcome.h"
+#include "include/subscription/ServerTwins.h"
 
 #include <functional>
 #include <memory>
@@ -68,6 +69,7 @@ namespace Subscription {
         RequestIdentity identity;
         Download download;
         QHash<QString, ServerPtr> balanced;
+        ServerTwins twins;
         bool wantsRouting = false;
         bool nameless = false; // the user has not given the group a name
 

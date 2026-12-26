@@ -14,6 +14,7 @@ import (
 
 	"FenOsaCore/gen"
 	"FenOsaCore/internal/boxmain"
+	"FenOsaCore/internal/memory"
 	"FenOsaCore/internal/probe"
 	"FenOsaCore/internal/process"
 	"FenOsaCore/internal/sysdns"
@@ -40,6 +41,7 @@ func (c *core) Start(_ context.Context, in *gen.LoadConfigReq) (*gen.ErrorResp, 
 			log.Println("Start Xray:", in.GetXrayConfig())
 		}
 	}
+	memory.SetLimit(int(in.GetMemoryMib()))
 	return failure(c.bringUp(in)), nil
 }
 
@@ -150,7 +152,7 @@ func (c *core) createBox(in *gen.LoadConfigReq, stack *xray.Stack, tunNeedsDNS b
 		return nil, err
 	}
 	routes.Register(box.Context())
-	return c.newSession(box, cancel, rules), nil
+	return c.newSession(box, cancel, rules, limitsOf(in)), nil
 }
 
 func (c *core) startExtra(in *gen.LoadConfigReq) error {

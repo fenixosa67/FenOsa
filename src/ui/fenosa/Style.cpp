@@ -92,7 +92,8 @@ namespace Fenosa {
                 case Glyph::Sliders: return {"M4 7H13 M17.5 7H20 M4 17H6.5 M11 17H20 M17.4 7A2.2 2.2 0 1 1 13 7A2.2 2.2 0 1 1 17.4 7Z "
                                              "M11 17A2.2 2.2 0 1 1 6.6 17A2.2 2.2 0 1 1 11 17Z", nullptr};
                 case Glyph::Refresh: return {"M19.4 10.2A7.6 7.6 0 0 0 5.6 8 M5.2 4.4V8.3H9.1 M4.6 13.8A7.6 7.6 0 0 0 18.4 16 M18.8 19.6V15.7H14.9", nullptr};
-                case Glyph::Pulse: return {"M3.5 12.5H7.2L9.8 5.5L14 18.5L16.6 12.5H20.5", nullptr};
+                case Glyph::Signal: return {nullptr, "M3.4 16A1.4 1.4 0 0 1 6.2 16V18.2A1.4 1.4 0 0 1 3.4 18.2Z M8.2 12.6A1.4 1.4 0 0 1 11 12.6V18.2A1.4 1.4 0 0 1 8.2 18.2Z "
+                                                      "M13 9.2A1.4 1.4 0 0 1 15.8 9.2V18.2A1.4 1.4 0 0 1 13 18.2Z M17.8 5.8A1.4 1.4 0 0 1 20.6 5.8V18.2A1.4 1.4 0 0 1 17.8 18.2Z"};
                 case Glyph::Gauge: return {"M5.6 18.2A8.5 8.5 0 1 1 18.4 18.2 M12 13.4L15.8 8.6 M13.4 13.6A1.4 1.4 0 1 1 10.6 13.6A1.4 1.4 0 1 1 13.4 13.6Z", nullptr};
                 case Glyph::Plus: return {"M12 5V19 M5 12H19", nullptr};
                 case Glyph::Heart: return {"M12 19.6C7 16 4 13 4 9.4A4.2 4.2 0 0 1 12 7.6A4.2 4.2 0 0 1 20 9.4C20 13 17 16 12 19.6Z", nullptr};
@@ -472,6 +473,17 @@ namespace Fenosa {
 #fenosaDialog QTabBar::tab:hover:!selected { background: %hover; color: %text; }
 
 #fenosa QCheckBox, #fenosaDialog QCheckBox { spacing: 10px; background: transparent; }
+#fenosaDialog QFrame#rule { background: %stroke; border: 0; margin-left: 14px; }
+#fenosaDialog QSlider { background: transparent; min-height: 26px; }
+#fenosaDialog QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: %hover; }
+#fenosaDialog QSlider::sub-page:horizontal { border-radius: 3px; background: %accent; }
+#fenosaDialog QSlider::sub-page:horizontal:disabled { background: %strokeStrong; }
+#fenosaDialog QSlider::handle:horizontal { width: 20px; margin: -7px 0; border-radius: 10px; background: %accent; border: 0; }
+#fenosaDialog QSlider::handle:horizontal:disabled { background: %strokeStrong; }
+#fenosaDialog QSlider::handle:horizontal:focus { border: 3px solid %accentSoft; }
+#fenosaDialog QPushButton#step { padding: 0; min-height: 30px; max-height: 30px; min-width: 34px; max-width: 34px; font-size: 18px; border-radius: 9px; }
+#fenosaDialog QLabel#amount { color: %accentText; font-weight: 600; }
+#fenosaDialog QLabel#amount:disabled { color: %faint; }
 #fenosa QCheckBox::indicator, #fenosaDialog QCheckBox::indicator,
 #fenosa QListView::indicator, #fenosaDialog QListView::indicator {
     width: 18px; height: 18px; border-radius: 6px; border: 1px solid %strokeStrong; background: %field;

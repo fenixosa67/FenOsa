@@ -38,7 +38,7 @@ namespace Fenosa {
     };
 
     enum class Glyph {
-        Power, Plug, Apps, Globe, Shield, Sliders, Refresh, Pulse, Gauge, Plus, Heart, HeartFull, Search, Close,
+        Power, Plug, Apps, Globe, Shield, Sliders, Refresh, Signal, Gauge, Plus, Heart, HeartFull, Search, Close,
         Down, Check, Sun, Moon, Screen, ArrowDown, ArrowUp, Lock, Trash, Clock, Key, Lan, Dice, Block, Bolt,
         Sort, Dots, Folder, Link, Warning, Info, Edit, Device, Back, Drop,
         Update,

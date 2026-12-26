@@ -104,14 +104,20 @@ namespace Subscription {
         // Now, as the document is not kept.
         wantsRouting = group->import_sub_route;
         if (wantsRouting) download.routing = RoutingOf(download);
-        if (wantsRouting && download.routing.isEmpty() && !identity.userAgent.startsWith(QLatin1String("Happ/"), Qt::CaseInsensitive)) {
-            QByteArray alternate;
-            download.routing = AskForRouting(url, identity, &alternate);
-            if (group->url.trimmed() != url || !group->import_sub_route) {
+        const bool lacksRouting = wantsRouting && download.routing.isEmpty();
+        const bool lacksPins = ServerTwins::mayComplete(download.body);
+        QByteArray alternate;
+        if ((lacksRouting || lacksPins) && !identity.userAgent.startsWith(QLatin1String("Happ/"), Qt::CaseInsensitive)) {
+            const auto routing = AskForRouting(url, identity, &alternate, lacksPins);
+            if (lacksRouting) download.routing = routing;
+            if (group->url.trimmed() != url || wantsRouting != group->import_sub_route) {
                 outcome.failure = Failure::Fetch;
                 outcome.error = QObject::tr("The subscription settings changed during the update.");
                 return false;
             }
+            twins.learn(alternate);
+        }
+        if (lacksRouting) {
             // Only unambiguous leastPing entries can replace a single VLESS link.
             // Never bring across unrelated listeners, file logging or API configuration.
             QSet<QString> seen, repeated;
@@ -137,6 +143,7 @@ namespace Subscription {
         options = group->sub_options;
         filter.emplace(options);
         cleanup.emplace(group);
+        if (lacksPins && alternate.isEmpty()) EachServer(cleanup->servers(), [this](const ServerPtr &server) { twins.learn(*server); });
         for (const auto &warning : filter->warnings()) LogForUser(QObject::tr("Filters of %1: %2").arg(group->name, warning));
         if (filter->countries().active()) verdicts = Configs::dataManager->groupsRepo->CountryVerdicts(group->id);
         return true;
@@ -196,6 +203,7 @@ namespace Subscription {
         QSet<QString> seenNames;
         ReadDocument(download.body, {.server = [&](const std::shared_ptr<Configs::Profile> &server) {
                                          ++found;
+                                         twins.complete(*server);
                                          const auto name = server->outbound->name;
                                          if (seenNames.contains(name)) balanced.remove(name);
                                          seenNames.insert(name);
@@ -303,6 +311,7 @@ namespace Subscription {
 
         LogForUser(QStringLiteral(">>>>>>>> ") + QObject::tr("Processing subscription data..."));
         ReadDocument(std::move(download.body), {.server = [&](ServerPtr server) {
+                                                    twins.complete(*server);
                                                     if (server->XrayVLESS()) server = balanced.value(server->outbound->name, server);
                                                     const auto content = byCountry || !saved.isEmpty() ? ContentOf(*server) : QByteArray();
                                                     if (byCountry) contents << content;

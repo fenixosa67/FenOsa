@@ -21,6 +21,13 @@ namespace Fenosa {
         bool favorite = false;
     };
 
+    // One word of the line under a server's name: "VLESS", "WS", "TLS", "JSON".
+    struct ServerTag {
+        enum class Kind { Protocol, Transport, Security, Format };
+        Kind kind = Kind::Protocol;
+        QString text;
+    };
+
     struct UpdateSchedule {
         bool enabled = false;
         int minutes = 5;
@@ -59,7 +66,7 @@ namespace Fenosa {
     struct Status {
         Link link = Link::Off;
         Proof proof = Proof::None;
-        Mode mode = Mode::SystemProxy;
+        Mode mode = Mode::WholePc;
         int serverId = -1;
         QString server;
         QString flag;
@@ -87,7 +94,7 @@ namespace Fenosa {
     struct CheckOptions {
         QString url;
         int timeoutMs = 5000;
-        int parallel = 10;
+        int parallel = 20;
         int speedMs = 5000;
         int updateMinutes = 5;
         bool autoUpdate = true;
@@ -123,7 +130,7 @@ namespace Fenosa {
     enum class Tone { Neutral, Good, Bad };
 
     // Settings that need more room than a switch: each has a dialog of its own.
-    enum class Section { Rules, LocalAccess, Codes, Backups, Diagnostics };
+    enum class Section { Rules, Performance, LocalAccess, Codes, Backups, Diagnostics };
 
     class Backend : public QObject {
         Q_OBJECT
@@ -145,6 +152,8 @@ namespace Fenosa {
         // The shown subscription's servers in its own order, favourites first.
         virtual QList<Server> servers() const = 0;
         virtual QList<Server> serversById(const QList<int> &ids) const = 0;
+        // How this server is reached. Read for the visible rows only: it needs all settings of the server.
+        virtual QList<ServerTag> serverTags(int) const { return {}; }
         virtual void setFavorite(int id, bool on) = 0;
         virtual void showServerConfig(int) {}
 

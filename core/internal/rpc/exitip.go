@@ -11,7 +11,7 @@ import (
 
 // IPTest finds out which address and country the internet sees behind each outbound. It always makes its own box.
 func (c *core) IPTest(_ context.Context, in *gen.IPTestRequest) (*gen.IPTestResp, error) {
-	env, err := c.testBox(in, false)
+	env, err := c.testBox(in, false, false)
 	if err != nil {
 		return nil, err
 	}

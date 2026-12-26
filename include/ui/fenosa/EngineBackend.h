@@ -35,6 +35,7 @@ namespace Fenosa {
 
         QList<Server> servers() const override;
         QList<Server> serversById(const QList<int> &ids) const override;
+        QList<ServerTag> serverTags(int id) const override;
         void setFavorite(int id, bool on) override;
         void showServerConfig(int id) override;
 
@@ -84,6 +85,7 @@ namespace Fenosa {
         void onModes();
         void onTraffic(const Stats::TrafficSample &sample);
         void probe();
+        void forgetResults(int id);
         bool applyMode(Mode mode, bool reconnect);
         void syncProxyPassword(Mode mode);
         void storeMode(Mode mode);
@@ -112,7 +114,7 @@ namespace Fenosa {
         int m_probeTries = 0;
         int m_setupWaits = 0;
 
-        Mode m_mode = Mode::SystemProxy;
+        Mode m_mode = Mode::WholePc;
         bool m_applyingMode = false;
         bool m_seenTun = false;
         bool m_seenProxy = false;

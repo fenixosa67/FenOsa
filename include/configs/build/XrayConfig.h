@@ -10,4 +10,7 @@ namespace Configs::Building {
     // ends with a server that brings a whole Xray configuration, our parts are added to that one.
     // Returns what is wrong, or nothing.
     [[nodiscard]] QString WriteXray(Draft &draft);
+
+    // How long Xray keeps a connection that carries nothing, if the user wants another time than its own.
+    void SetXrayIdleTime(QJsonObject &config);
 } // namespace Configs::Building

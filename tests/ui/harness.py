@@ -13,6 +13,7 @@ class Fixtures:
     def __init__(self):
         self.drip = set()
         self.subscriptions = {}  # name -> (list of links or of Xray configurations, dict of headers)
+        self.for_app = {}  # (name of a subscription, app) -> another list for this app
         self.only_for = {}  # name of a subscription -> the only app that gets it; the others get an error 502 without a word
         self.hits = {}  # path -> times of the requests
         self.user_agents = []
@@ -44,6 +45,7 @@ class Fixtures:
                     code = 502
                 elif path.startswith("/sub/") and path[5:] in fixtures.subscriptions:
                     links, headers = fixtures.subscriptions[path[5:]]
+                    links = fixtures.for_app.get((path[5:], app), links)
                     whole = links and isinstance(links[0], dict)
                     body = (json.dumps(links, ensure_ascii=False) if whole else "\n".join(links)).encode()
                 elif path == "/generate_204":

@@ -10,5 +10,6 @@ namespace Subscription {
     QString RoutingOf(const Download &download);
 
     // The alternate document may also contain complete Xray balancers for placeholder links.
-    QString AskForRouting(const QString &url, RequestIdentity identity, QByteArray *alternate = nullptr);
+    // Asks over HTTPS only; with allowLocal also a provider on this computer.
+    QString AskForRouting(const QString &url, RequestIdentity identity, QByteArray *alternate = nullptr, bool allowLocal = false);
 }

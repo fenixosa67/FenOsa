@@ -27,7 +27,8 @@ type boxRequest interface {
 
 // testBox is a box to test with; the caller has to close it. With live it is the running one, which closing leaves
 // alone, and otherwise one that is made for this test.
-func (c *core) testBox(in boxRequest, live bool) (*testenv.Env[*boxmain.Box], error) {
+// With quiet the observatories of the users' configs sleep until env.Observe.
+func (c *core) testBox(in boxRequest, live, quiet bool) (*testenv.Env[*boxmain.Box], error) {
 	if live {
 		running := c.box.Load()
 		if running == nil {
@@ -42,6 +43,7 @@ func (c *core) testBox(in boxRequest, live bool) (*testenv.Env[*boxmain.Box], er
 		XrayDNSStrategy:    in.GetXrayOutboundDnsStrategy(),
 		Tags:               in.GetOutboundTags(),
 		UseDefaultOutbound: in.GetUseDefaultOutbound(),
+		QuietObservers:     quiet,
 	}
 	return testenv.Prepare(request, c.egress, func(created func(context.Context)) (*boxmain.Box, func(), error) {
 		var routes probe.XrayProbeRoutes

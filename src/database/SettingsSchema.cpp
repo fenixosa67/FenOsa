@@ -84,7 +84,11 @@ namespace Configs::SettingsSchema {
              SETTING(ntp_server_address), SETTING(ntp_server_port), SETTING(ntp_interval), SETTING(ntp_outbound),
              SETTING(core_box_clash_api), SETTING(core_box_clash_listen_addr), SETTING(core_box_clash_api_secret),
              SETTING(core_box_api_secret), {"core_dns_in_port", &SettingsValues::core_dns_in_port, IntRange{1, 65535}},
-             SETTING(core_dns_in_lan), SETTING(xray_log_level), SETTING(inbound_address), SETTING(core_box_api_port)}},
+             SETTING(core_dns_in_lan), SETTING(xray_log_level), SETTING(inbound_address), SETTING(core_box_api_port),
+             {"core_memory_mib", &SettingsValues::core_memory_mib, IntRange{128, 2048}}, SETTING(core_memory_unlimited),
+             {"connection_idle_seconds", &SettingsValues::connection_idle_seconds, IntRange{30, 3600}},
+             {"tcp_connection_limit", &SettingsValues::tcp_connection_limit, IntRange{0, 65535}},
+             {"udp_connection_limit", &SettingsValues::udp_connection_limit, IntRange{0, 65535}}}},
             {Host, UiTray, {
              SETTING(disable_tray)}},
             {Host, RestartProgram, {
@@ -103,7 +107,7 @@ namespace Configs::SettingsSchema {
              {"vpn_mtu", &SettingsValues::vpn_mtu, IntRange{1000, 10000}}, SETTING(disable_private_range_bypass),
              SETTING(vpn_private_ranges), SETTING(vpn_ipv6), SETTING(vpn_tun_ipv4_cidr), SETTING(vpn_tun_ipv6_cidr)}},
             {Host, RestartRouting, {
-             SETTING(core_box_underlying_dns)}},
+             SETTING(core_box_underlying_dns), SETTING(traffic_sniffing)}},
             {Device, NoEffect, {
              SETTING(webdav_server), SETTING(webdav_user), SETTING(webdav_pass), SETTING(webdav_path), SETTING(webdav_use_proxy),
              SETTING(device_id), SETTING(device_name)}},

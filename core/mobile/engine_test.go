@@ -381,7 +381,7 @@ func TestSubscription(t *testing.T) {
 			w.Header().Set("profile-title", "Имя")
 			w.Header().Set("subscription-userinfo", "upload=5; download=5; total=100; expire=0")
 			w.Header().Set("routing", "happ://routing/add/"+pack(object{"DirectSites": []string{"domain:a.ru"}}))
-			_, _ = io.WriteString(w, "trojan://p@a.example.com:443#1\n")
+			_, _ = io.WriteString(w, "socks://a.example.com:1080#1\n")
 		}
 	}))
 	defer server.Close()
@@ -416,7 +416,7 @@ func TestKnownNames(t *testing.T) {
 		asked = append(asked, app)
 		switch {
 		case r.URL.Path == "/open", r.URL.Path == "/incy" && app == "INCY" && r.Header.Get("x-hwid") == "abc", r.URL.Path == "/happ" && app == "Happ":
-			_, _ = io.WriteString(w, "trojan://p@a.example.com:443#1\n")
+			_, _ = io.WriteString(w, "socks://a.example.com:1080#1\n")
 		case r.URL.Path == "/full" && app == "INCY":
 			w.Header().Set("x-hwid-max-devices-reached", "true")
 		case r.URL.Path == "/busy":

@@ -17,6 +17,7 @@ import (
 	"FenOsaCore/internal/elevation"
 	"FenOsaCore/internal/guard"
 	"FenOsaCore/internal/ipc"
+	"FenOsaCore/internal/memory"
 	"FenOsaCore/internal/parentcheck"
 	"FenOsaCore/internal/rpc"
 	"FenOsaCore/internal/sysdns"
@@ -34,7 +35,7 @@ func runCore(attached *elevation.Attached) {
 	}()
 	printVersions()
 	fmt.Println()
-	debug.SetMemoryLimit(memoryLimit)
+	memory.SetLimit(memory.DefaultLimitMiB)
 	go watchMemory()
 	serveWindow(attached)
 }

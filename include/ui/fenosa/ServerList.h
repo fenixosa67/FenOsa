@@ -10,6 +10,8 @@
 #include <QStyledItemDelegate>
 #include <QTimer>
 
+#include <functional>
+
 namespace Fenosa {
     // The shown subscription, searched and sorted. Rows hold ids; the view paints only what is visible.
     class ServerModel final : public QAbstractListModel {
@@ -39,6 +41,8 @@ namespace Fenosa {
         QList<int> shownIds() const;
         const Status &status() const { return m_status; }
         int chosen() const { return m_chosen; }
+        void setTagSource(std::function<QList<ServerTag>(int id)> source) { m_tagSource = std::move(source); }
+        const QList<ServerTag> &tags(int id) const;
 
     signals:
         void pendingChanged();
@@ -47,6 +51,8 @@ namespace Fenosa {
         void arrange();
 
         QSet<int> m_pending;
+        std::function<QList<ServerTag>(int)> m_tagSource;
+        mutable QHash<int, QList<ServerTag>> m_tags; // of the rows that were on screen
 
         QList<Server> m_servers;
         QHash<int, int> m_byId;

@@ -61,6 +61,7 @@ namespace Fenosa {
     void ServerModel::reset(const QList<Server> &servers) {
         beginResetModel();
         m_servers = servers;
+        m_tags.clear();
         m_byId.clear();
         for (int i = 0; i < m_servers.size(); ++i) m_byId.insert(m_servers[i].id, i);
         arrange();
@@ -73,6 +74,7 @@ namespace Fenosa {
             const auto it = m_byId.constFind(server.id);
             if (it == m_byId.cend()) continue;
             m_servers[*it] = server;
+            m_tags.remove(server.id);
         }
         if (servers.size() > 32) {
             if (!m_rows.isEmpty()) emit dataChanged(index(0), index(static_cast<int>(m_rows.size()) - 1));
@@ -118,6 +120,12 @@ namespace Fenosa {
         if (!same && !m_rows.isEmpty()) emit dataChanged(index(0), index(static_cast<int>(m_rows.size()) - 1));
     }
 
+    const QList<ServerTag> &ServerModel::tags(int id) const {
+        auto known = m_tags.find(id);
+        if (known == m_tags.end()) known = m_tags.insert(id, m_tagSource ? m_tagSource(id) : QList<ServerTag>());
+        return *known;
+    }
+
     int ServerModel::rowOf(int id) const {
         return m_rowOf.value(id, -1);
     }
@@ -145,6 +153,7 @@ namespace Fenosa {
                 if (server.favorite) parts << tr("в избранном");
                 if (server.id == m_status.serverId && m_status.link == Link::On && m_status.proof == Proof::Answered) parts << tr("подключён");
                 else if (server.id == m_chosen) parts << tr("выбран");
+                for (const auto &tag : tags(server.id)) parts << tag.text;
                 return parts.join(", ");
             }
             default: return {};
@@ -154,6 +163,38 @@ namespace Fenosa {
     // ---- ServerDelegate ----
 
     QRect ServerDelegate::heartRect(const QRect &row) { return {row.right() - 48, row.center().y() - 17, 36, 36}; }
+
+    // "VLESS · WS · TLS · Подключён". The state keeps its place when the line is too long, the words before it give way.
+    static void drawDetails(QPainter &p, const QRectF &line, const QList<ServerTag> &tags, const QString &note, bool isWarning) {
+        const auto &c = colors();
+        const QFont small = Fenosa::font(12, QFont::Medium);
+        const QFontMetricsF metrics(small);
+        const QString gap = QStringLiteral(" · ");
+        const qreal gapWidth = metrics.horizontalAdvance(gap);
+        const qreal noteWidth = note.isEmpty() ? 0 : metrics.horizontalAdvance(note) + 1;
+        const qreal end = line.right() - (note.isEmpty() ? 0 : noteWidth + gapWidth);
+        p.setFont(small);
+        qreal x = line.x();
+        const auto put = [&](const QString &text, const QColor &ink) {
+            if (x > line.x()) {
+                p.setPen(c.faint);
+                p.drawText(QRectF(x, line.y(), gapWidth + 1, line.height()), Qt::AlignVCenter | Qt::AlignLeft, gap);
+                x += gapWidth;
+            }
+            p.setPen(ink);
+            const QString fitting = metrics.elidedText(text, Qt::ElideRight, line.right() - x);
+            p.drawText(QRectF(x, line.y(), line.right() - x, line.height()), Qt::AlignVCenter | Qt::AlignLeft, fitting);
+            x += metrics.horizontalAdvance(fitting);
+        };
+        for (const auto &tag : tags) {
+            const qreal width = metrics.horizontalAdvance(tag.text) + 1;
+            if (x + (x > line.x() ? gapWidth : 0) + width > end) break;
+            using Kind = ServerTag::Kind;
+            const bool isReality = tag.text == QLatin1String("REALITY");
+            put(tag.text, tag.kind == Kind::Protocol ? c.muted : tag.kind == Kind::Transport ? c.faint : tag.kind == Kind::Format ? c.fair : isReality ? c.good : c.linked);
+        }
+        if (!note.isEmpty()) put(note, isWarning ? c.fair : c.accentText);
+    }
 
     void ServerDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const {
         const auto *view = static_cast<const ServerList *>(option.widget);
@@ -244,16 +285,13 @@ namespace Fenosa {
                              : status.proof == Proof::Checking ? tr("Проверяем ответ…")
                              : status.proof == Proof::Silent   ? (status.mode == Mode::SystemProxy ? tr("Прокси не ответил") : tr("Нет ответа"))
                                                                : tr("Подключён");
+        const auto &tags = model->tags(server.id);
+        const bool twoLines = !note.isEmpty() || !tags.isEmpty();
         p.setFont(name);
         p.setPen(c.text);
-        p.drawText(QRectF(x, row.y() + (note.isEmpty() ? 0 : 8), right - x, note.isEmpty() ? row.height() : 20), Qt::AlignVCenter | Qt::AlignLeft,
+        p.drawText(QRectF(x, row.y() + (twoLines ? 7 : 0), right - x, twoLines ? 20 : row.height()), Qt::AlignVCenter | Qt::AlignLeft,
                    QFontMetricsF(name).elidedText(server.name, Qt::ElideRight, right - x));
-        if (!note.isEmpty()) {
-            p.setFont(Fenosa::font(12, QFont::Medium));
-            p.setPen(status.proof == Proof::Silent && status.link == Link::On ? c.fair : c.accentText);
-            p.drawText(QRectF(x, row.y() + 27, right - x, 16), Qt::AlignVCenter | Qt::AlignLeft,
-                       QFontMetricsF(p.font()).elidedText(note, Qt::ElideRight, right - x));
-        }
+        if (twoLines) drawDetails(p, QRectF(x, row.y() + 27, right - x, 16), tags, note, running && status.link == Link::On && status.proof == Proof::Silent);
         p.restore();
     }
 
@@ -374,7 +412,7 @@ namespace Fenosa {
         menu->addAction(icon(server.favorite ? Glyph::HeartFull : Glyph::Heart), server.favorite ? tr("Убрать из избранного") : tr("В избранное"), this,
                         [this, server] { emit favoriteToggled(server.id, !server.favorite); });
         menu->addSeparator();
-        menu->addAction(icon(Glyph::Pulse), tr("Проверить задержку"), this, [this, id = server.id] { emit latencyWanted(id); });
+        menu->addAction(icon(Glyph::Signal), tr("Проверить задержку"), this, [this, id = server.id] { emit latencyWanted(id); });
         menu->addAction(icon(Glyph::Gauge), tr("Проверить скорость"), this, [this, id = server.id] { emit speedWanted(id); });
         menu->popup(event->reason() == QContextMenuEvent::Mouse ? event->globalPos() : viewport()->mapToGlobal(visualRect(index).center()));
     }

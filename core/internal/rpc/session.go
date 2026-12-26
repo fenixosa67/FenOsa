@@ -31,10 +31,16 @@ type session struct {
 	items         itemCache
 }
 
-func (c *core) newSession(box *boxmain.Box, cancel context.CancelFunc, rules []option.Rule) *session {
+func (c *core) newSession(box *boxmain.Box, cancel context.CancelFunc, rules []option.Rule, allowed limits) *session {
 	s := &session{Box: box, cancel: cancel, rules: rules, closed: newClosedList(&c.lastClosed)}
 	if traffic := s.traffic(); traffic != nil {
-		s.stopFollowing = s.closed.follow(traffic)
+		stopList, stopLimits := s.closed.follow(traffic), allowed.enforce(traffic)
+		s.stopFollowing = func() {
+			stopLimits()
+			if stopList != nil {
+				stopList()
+			}
+		}
 	}
 	return s
 }

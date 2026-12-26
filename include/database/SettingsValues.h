@@ -13,6 +13,10 @@ namespace Configs {
         return {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "224.0.0.0/4", "fc00::/7", "fe80::/10", "ff00::/8"};
     }
 
+    constexpr int defaultTunMtu = 1500;
+    // That of both cores as well.
+    constexpr int defaultConnectionIdleSeconds = 300;
+
     // All settings that are saved, with the values of a new installation. SettingsSchema knows how each is saved. A window may
     // edit a copy and give it back.
     struct SettingsValues {
@@ -69,7 +73,7 @@ namespace Configs {
 
         // --- Tests of servers
 
-        int test_concurrent = 10; // 0: as many as the core can
+        int test_concurrent = 20; // 0: as many as the core can
         QString test_latency_url = "http://cp.cloudflare.com/";
         int url_test_timeout_ms = 5000;
         // Asked for without a proxy. Empty: the system tells whether there is a network.
@@ -157,13 +161,22 @@ namespace Configs {
         bool vpn_strict_route = true;
         bool vpn_auto_redirect = true; // Linux; keeps this computer from being a gateway for others
         bool vpn_l3_bridge = false;    // for UDP and ICMP; TCP has to be looked into, which it does not allow
-        int vpn_mtu = 1500;
+        int vpn_mtu = defaultTunMtu;
         bool vpn_ipv6 = false;
         QString vpn_tun_ipv4_cidr = "172.19.0.1/24";
         QString vpn_tun_ipv6_cidr = "fdfe:dcba:9876::1/96";
         bool disable_private_range_bypass = false;
         QStringList vpn_private_ranges = defaultTunPrivateRanges();
         bool kill_switch = false;
+
+        // --- Performance
+
+        int core_memory_mib = 2048; // a soft limit
+        bool core_memory_unlimited = false;
+        int connection_idle_seconds = defaultConnectionIdleSeconds;
+        int tcp_connection_limit = 0; // at once; 0: as many as there are
+        int udp_connection_limit = 0;
+        bool traffic_sniffing = true;
 
         // --- Routing
 

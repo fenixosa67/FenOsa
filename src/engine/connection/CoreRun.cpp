@@ -5,6 +5,7 @@
 #include "include/base/Json.h"
 #include "include/base/UserLog.h"
 #include "include/configs/ConfigBuild.h"
+#include "include/database/DatabaseManager.h"
 #include "include/database/entities/Profile.h"
 #include "include/engine/EngineText.h"
 #include "include/engine/services/AssetUpdates.h"
@@ -52,6 +53,12 @@ namespace Engine::CoreRun {
                 request.extra_process_conf = extra.config.toStdString();
                 request.extra_no_out = extra.noLog;
             }
+            const auto &allowed = Configs::Settings();
+            request.memory_mib = allowed.core_memory_unlimited ? 0 : allowed.core_memory_mib;
+            request.tcp_connections = allowed.tcp_connection_limit;
+            request.udp_connections = allowed.udp_connection_limit;
+            // Left at the usual time, every protocol keeps to its own.
+            if (allowed.connection_idle_seconds != Configs::defaultConnectionIdleSeconds) request.connection_idle_seconds = allowed.connection_idle_seconds;
             return request;
         }
 

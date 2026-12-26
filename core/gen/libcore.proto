@@ -86,6 +86,13 @@ message LoadConfigReq {
   // The same as xray_idle_seconds, for these.
   optional int32 xray_full_idle_seconds = 17 [default = 0];
 
+  // What the user lets it have. The memory is a soft limit in MiB. 0: no limit, for all of them.
+  optional int32 memory_mib = 18 [default = 2048];
+  optional int32 tcp_connections = 19 [default = 0];
+  optional int32 udp_connections = 20 [default = 0];
+  // Closes connections that carry nothing for so long. Xray has a limit of its own in its configuration.
+  optional int32 connection_idle_seconds = 21 [default = 0];
+
   reserved 7, 12;
 }
 

@@ -11,11 +11,12 @@ import (
 	"runtime/metrics"
 	"runtime/pprof"
 	"time"
+
+	"FenOsaCore/internal/memory"
 )
 
 const (
-	memoryLimit = 2 << 30
-	// memoryTooMuch is below the limit. With so much really in use the garbage collector would run without a break to
+	// memoryTooMuch is below the usual limit. With so much really in use the garbage collector would run without a break to
 	// stay under it.
 	memoryTooMuch = 1536 << 20
 
@@ -54,8 +55,11 @@ func waitForTooMuch(live func() uint64, collect func()) uint64 {
 }
 
 // liveHeap is what the last collection found in use. The size of the heap would be the wrong number: it includes the
-// garbage, and grows up to the limit in a healthy core too.
+// garbage, and grows up to the limit in a healthy core too. Without a limit nothing is too much.
 func liveHeap() uint64 {
+	if memory.Unlimited() {
+		return 0
+	}
 	sample := []metrics.Sample{{Name: "/gc/heap/live:bytes"}}
 	metrics.Read(sample)
 	return sample[0].Value.Uint64()

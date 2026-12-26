@@ -29,6 +29,20 @@ func FullConfigBridge(xrayConfig string) (netip.AddrPort, bool) {
 	return netip.AddrPort{}, false
 }
 
+// FullConfigsBehind lists for every tag the bridges in front of complete configs that it leads to.
+func FullConfigsBehind(box Box, tags []string) map[string][]netip.AddrPort {
+	routes := service.FromContext[XrayProbeRoutes](box.Context())
+	bridges := make(map[string][]netip.AddrPort)
+	for _, tag := range tags {
+		for hop := range chain(box, tag) {
+			if address := routes[hop].fullConfig; address.IsValid() {
+				bridges[tag] = append(bridges[tag], address)
+			}
+		}
+	}
+	return bridges
+}
+
 // MapXrayFailures finds the tags that lead to a bridge whose config did not start. The box must know the routes from
 // CollectXrayProbeRoutes. If no tag leads to one of the bridges, its error is returned: nobody would see it otherwise.
 func MapXrayFailures(box Box, tags []string, failed map[netip.AddrPort]error) (XrayFailures, error) {

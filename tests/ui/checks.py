@@ -143,7 +143,7 @@ def options(t):
     folder = t.data(test_url="http://cp.cloudflare.com/")
     app = t.start(folder)
     shown = options_dialog(app)
-    t.expect(shown == {"url": "http://cp.cloudflare.com/", "timeout": "5000", "parallel": "10", "speed": "5000", "minutes": "5",
+    t.expect(shown == {"url": "http://cp.cloudflare.com/", "timeout": "5000", "parallel": "20", "speed": "5000", "minutes": "5",
                        "auto": True, "respect": False}, f"values of a new database: {shown}")
     t.expect(bool(app.find(cls="QLabel", text="HTTP GET через сервер")), "the method shown is HTTP GET through the server")
     save = dict(cls="QPushButton", text="Сохранить")
@@ -323,6 +323,12 @@ def connection(t):
     connect(t, app)
     hero = app.wait(cls="Fenosa::Hero")["a11y"]
     t.expect("мс" in hero, f"the card: {hero}")
+    app.click(cls="Fenosa::PowerButton")
+    app.wait(20, cls="Fenosa::Hero", has="Отключено")
+    app.click(cls="Fenosa::PowerButton")
+    hero = app.wait(20, cls="Fenosa::Hero", has="Проверяем ответ")["a11y"]
+    t.expect("мс" not in hero, f"connected again, the old latency is gone: {hero}")
+    app.wait(20, cls="Fenosa::Hero", has="Подключено")
     time.sleep(12)
     hero = app.wait(cls="Fenosa::Hero")["a11y"]
     t.expect("Сервер А" in hero, f"after 12 s: {hero}")
@@ -515,6 +521,112 @@ def config(t):
         shot(app, f"config-{row}", cls="QDialog", window="Конфигурация сервера")
         app.click(cls="QPushButton", text="Закрыть")
         app.gone(cls="QDialog", window="Конфигурация сервера")
+
+
+def dumped(t, folder):
+    """The configurations of all servers, (id, with Tun) -> what the cores would get. No core runs for them."""
+    out, copy = tempfile.mkdtemp(prefix="fenosa-dump-"), tempfile.mkdtemp(prefix="fenosa-test-")
+    t.folders += [out, copy]
+    shutil.copytree(folder, copy, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.lock", "*.txt"))  # the program holds its own
+    subprocess.run([t.exe, "-dump-configs", out, "-appdata", copy], check=True, timeout=60, capture_output=True,
+                   env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
+    files = {}
+    for name in sorted(os.listdir(out)):
+        if match := re.fullmatch(r"profile-(\d+)(\.tun)?\.json", name):
+            with open(os.path.join(out, name), encoding="utf-8") as file:
+                files[int(match[1]), bool(match[2])] = json.load(file)
+    return files
+
+
+@check
+def performance(t):
+    """35. "Производительность": a new installation, the steps, saving, what the cores are told, the usual values."""
+    port, title = t.fx.server(), "Производительность"
+    folder = t.data()
+    fresh = sqlite3.connect(next(os.path.join(d, f) for d, _, files in os.walk(Case.template) for f in files if f == "fenosa.db"))
+    t.expect(fresh.execute("SELECT value FROM settings WHERE key = 'fenosa_mode'").fetchone() == ("1",), "a new installation is for all programs")
+    fresh.close()
+    keys = ("core_memory_mib", "core_memory_unlimited", "connection_idle_seconds", "tcp_connection_limit", "udp_connection_limit",
+            "traffic_sniffing", "vpn_mtu")
+    usual = ["2048", "false", "300", "0", "0", "true", "1500"]
+    app = t.start(folder)
+    t.subscribe(app, "one", "Локальная", [XRAY.format(port=port, name="Xhttp")])
+    values = lambda: [app.setting(key) for key in keys]
+    t.expect(values() == usual, f"values of a new database: {values()}")
+    before = dumped(t, folder)
+
+    def opened():
+        app.click(cls="Fenosa::NavButton", text="Настройки")
+        app.click(a11y=title, cls="QAbstractButton")
+        app.wait(cls="QDialog", window=title)
+
+    def save():
+        app.click(cls="QPushButton", name="primary")
+        app.gone(cls="QDialog", window=title)
+
+    opened()
+    shown = lambda what: app.wait(cls="QPushButton", a11y=what)["about"]
+    t.expect((shown("Таймаут простоя: больше"), shown("TCP соединений: больше"), shown("MTU туннеля: больше")) == ("300 с", "Без лимита", "Авто"),
+             "the usual values in words")
+    t.expect(not app.wait(cls="QPushButton", a11y="MTU туннеля: больше")["enabled"], "nothing above the usual MTU")
+    app.send("prop", sel={"cls": "QSlider"}, name="value", value=2)
+    for button, times in (("Таймаут простоя: меньше", 4), ("TCP соединений: больше", 4), ("UDP соединений: больше", 2), ("MTU туннеля: меньше", 2)):
+        for _ in range(times):
+            app.click(cls="QPushButton", a11y=button)
+    app.click(cls="Fenosa::Toggle", a11y="Анализ трафика")
+    t.expect((shown("TCP соединений: больше"), shown("MTU туннеля: меньше")) == ("256", "1380"), "the steps lead to 256 and to 1380")
+    save()
+    t.expect(values() == ["256", "false", "180", "256", "128", "false", "1380"], f"saved: {values()}")
+
+    after = dumped(t, folder)
+    for state, files, seconds, sniffs in (("before", before, None, True), ("after", after, 180, False)):
+        for (_, tun), config in files.items():
+            box, xray = config["singbox"], config["xray"]
+            where = f"{state}, {'Tun' if tun else 'the port'}"
+            t.expect(xray.get("policy", {}).get("levels", {}).get("0", {}).get("connIdle") == seconds, f"{where}: Xray waits {seconds}")
+            t.expect(all(i.get("udp_timeout") == (f"{seconds}s" if seconds else None) for i in box["inbounds"] if i["type"] in ("tun", "mixed")),
+                     f"{where}: UDP waits {seconds}")
+            t.expect(any(r.get("action") == "sniff" for r in box["route"]["rules"]) == sniffs, f"{where}: sniffing {sniffs}")
+            t.expect(any(r.get("action") == "hijack-dns" for r in box["route"]["rules"]), f"{where}: DNS is answered")
+            mtu = [i["mtu"] for i in box["inbounds"] if i["type"] == "tun"]
+            t.expect(mtu == ([1500 if seconds is None else 1380] if tun else []), f"{where}: MTU {mtu}")
+
+    opened()
+    app.click(cls="Fenosa::Toggle", a11y="Режим «Без лимита»")
+    t.expect(not app.wait(cls="QSlider")["enabled"], "without a limit there is nothing to slide")
+    save()
+    t.expect(app.setting("core_memory_unlimited") == "true", "no limit is saved")
+    opened()
+    app.click(cls="QPushButton", text="По умолчанию")
+    save()
+    t.expect(values() == usual, f"the usual values again: {values()}")
+
+
+@check
+def pins(t):
+    """36. A certificate that no authority signed: the links do not tell how to know it, the whole configurations for Happ do."""
+    user, pin = "11111111-2222-3333-4444-555555555555", "0f1e2d3c4b5a69788796a5b4c3d2e1f0" * 2
+    links = [f"vless://{user}@127.0.0.1:4{n}443?type={kind}&security=tls&sni={site}&encryption=none#{name}" for n, kind, site, name in (
+        (1, "xhttp", "own.example", "Свой Xray"), (2, "tcp", "own.example", "Свой sing-box"), (3, "xhttp", "open.example", "Обычный"))]
+
+    def config(port, kind, site, **checked):
+        return {"remarks": f"whole {port}", "outbounds": [{
+            "tag": "proxy", "protocol": "vless",
+            "settings": {"vnext": [{"address": "127.0.0.1", "port": port, "users": [{"id": user, "encryption": "none"}]}]},
+            "streamSettings": {"network": kind, "security": "tls", "tlsSettings": {"serverName": site, **checked}}}]}
+
+    t.fx.for_app["one", "Happ"] = [config(41443, "xhttp", "own.example", pinnedPeerCertSha256=pin),
+                                   config(42443, "tcp", "own.example", pinnedPeerCertSha256=pin), config(43443, "xhttp", "open.example")]
+    folder = t.data()
+    app = t.start(folder)
+    t.subscribe(app, "one", "Локальная", links)
+    asked = [agent.split("/")[0] for agent in t.fx.user_agents if agent and agent.split("/")[0] in ("FenOsa", "INCY", "Happ")]
+    t.expect(asked == ["FenOsa", "Happ"], f"asked as {asked}")
+    t.expect(names(app) == ["Свой Xray", "Свой sing-box", "Обычный"], f"the names are those of the links: {names(app)}")
+    # Xray writes it in hex, sing-box in base64.
+    forms = (pin, base64.b64encode(bytes.fromhex(pin)).decode())
+    found = [any(form in json.dumps(config) for form in forms) for (_, tun), config in sorted(dumped(t, folder).items()) if not tun]
+    t.expect(found == [True, True, False], f"the certificates are known: {found}")
 
 
 def whole(port, name, **rules):
@@ -1244,7 +1356,7 @@ def sections(t):
     """8. Every page and every window of the settings: light and dark, two sizes, saving, a restart."""
     port = t.fx.server()
     links = [link(port, f"{('Германия', 'Нидерланды', 'Финляндия', 'Франция')[i % 4]} {i + 1}") for i in range(8)]
-    windows = {"Правила и DNS": "Правила и DNS", "Одноразовые коды": "Одноразовые коды", "Резервные копии": "Резервные копии",
+    windows = {"Правила и DNS": "Правила и DNS", "Производительность": "Производительность", "Одноразовые коды": "Одноразовые коды", "Резервные копии": "Резервные копии",
                "Диагностика": "Диагностика", "Порты и ключи": "Локальный доступ", OPTIONS: OPTIONS}
     for scheme, look in ((1, "light"), (2, "dark")):
         app = t.start(t.data(fenosa_scheme=scheme, remote_api_port=free_port()))

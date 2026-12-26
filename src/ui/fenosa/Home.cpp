@@ -126,7 +126,7 @@ namespace Fenosa {
         const Status before = m_status;
         m_status = m_backend->status();
         const bool on = m_status.link == Link::On;
-        if (!on || before.serverId != m_status.serverId) {
+        if (!on || before.serverId != m_status.serverId || before.since != m_status.since) {
             m_down.clear();
             m_up.clear();
         }
@@ -585,7 +585,7 @@ namespace Fenosa {
         box->addWidget(m_hero);
 
         m_refresh = new ActionTile(Glyph::Refresh, tr("Обновить подписку"), page);
-        m_latency = new ActionTile(Glyph::Pulse, tr("Проверить задержку"), page);
+        m_latency = new ActionTile(Glyph::Signal, tr("Проверить задержку"), page);
         m_speed = new ActionTile(Glyph::Gauge, tr("Проверить скорость"), page);
         auto *tools = new QHBoxLayout;
         tools->setSpacing(5);
@@ -612,6 +612,7 @@ namespace Fenosa {
         auto *rows = new QVBoxLayout(servers);
         rows->setContentsMargins(5, 5, 5, 5);
         m_list = new ServerList(servers);
+        m_list->servers()->setTagSource([backend](int id) { return backend->serverTags(id); });
         rows->addWidget(m_list);
         box->addWidget(servers, 1);
 

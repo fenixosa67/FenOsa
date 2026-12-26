@@ -7,8 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -22,8 +25,10 @@ import (
 	_ "github.com/xtls/xray-core/app/log"
 	_ "github.com/xtls/xray-core/app/proxyman/inbound"
 	_ "github.com/xtls/xray-core/app/proxyman/outbound"
+	_ "github.com/xtls/xray-core/app/router"
 	_ "github.com/xtls/xray-core/proxy/freedom"
 	_ "github.com/xtls/xray-core/proxy/socks"
+	_ "github.com/xtls/xray-core/transport/internet/tagged/taggedimpl"
 	_ "github.com/xtls/xray-core/transport/internet/tcp"
 )
 
@@ -160,6 +165,64 @@ func TestPrepare(t *testing.T) {
 	env.Close()
 	if !closed {
 		t.Error("the box stays open")
+	}
+}
+
+// observed is a config whose balancer chooses between two servers after its observatory has asked them. It listens on port.
+func observed(port int, question string, servers ...string) string {
+	var outbounds []string
+	for i, protocol := range servers {
+		outbounds = append(outbounds, fmt.Sprintf(`{"tag":"server-%d","protocol":%q}`, i, protocol))
+	}
+	return fmt.Sprintf(`{"log":{"loglevel":"none"},
+	"inbounds":[{"tag":"fenosa-bridge","listen":"127.0.0.1","port":%d,"protocol":"socks"}],
+	"outbounds":[%s],
+	"observatory":{"subjectSelector":["server"],"probeUrl":%q,"probeInterval":"10s","enableConcurrency":true},
+	"routing":{"balancers":[{"tag":"best","selector":["server"],"strategy":{"type":"leastPing"},"fallbackTag":"server-0"}],
+	"rules":[{"type":"field","network":"tcp,udp","balancerTag":"best"}]}}`, port, strings.Join(outbounds, ","), question)
+}
+
+func TestObserve(t *testing.T) {
+	var asked atomic.Int32
+	site := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { asked.Add(1) }))
+	defer site.Close()
+	good, bad, plain := freePort(t), freePort(t), freePort(t)
+	request := Request{
+		XrayFullConfigs: []string{observed(good, site.URL, "blackhole", "freedom"), observed(bad, "http://127.0.0.1:1/", "freedom"), bridge(plain)},
+		Tags:            []string{"good", "bad", "plain", "other"},
+		QuietObservers:  true,
+	}
+	env, err := Prepare(request, nil, func(publish func(context.Context)) (fakeBox, func(), error) {
+		box := newBox(outbound{tag: "good"}, outbound{tag: "bad"}, outbound{tag: "plain"}, outbound{tag: "other"})
+		options := new(option.Options)
+		for tag, port := range map[string]int{"good": good, "bad": bad, "plain": plain} {
+			options.Outbounds = append(options.Outbounds, option.Outbound{Type: C.TypeSOCKS, Tag: tag, Options: &option.SOCKSOutboundOptions{
+				ServerOptions: option.ServerOptions{Server: "127.0.0.1", ServerPort: uint16(port)},
+			}})
+		}
+		probe.CollectXrayProbeRoutes(options, "", request.XrayFullConfigs).Register(box.ctx)
+		publish(box.ctx)
+		return box, func() {}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer env.Close()
+	time.Sleep(300 * time.Millisecond)
+	if !answers(good) || !answers(bad) || asked.Load() != 0 {
+		t.Error("asked before it was needed: ", asked.Load())
+	}
+	if found := env.Observe(t.Context(), []string{"other", "plain"}); len(found) != 0 || asked.Load() != 0 {
+		t.Error(found, asked.Load())
+	}
+	if found := env.Observe(t.Context(), request.Tags); !slices.Equal(found, []string{"good", "bad"}) || asked.Load() == 0 {
+		t.Error(found, asked.Load())
+	}
+	if !answers(good) || !answers(bad) || !answers(plain) {
+		t.Error("an instance is gone")
+	}
+	if found := env.Observe(t.Context(), request.Tags); len(found) != 0 {
+		t.Error("woken twice: ", found)
 	}
 }
 

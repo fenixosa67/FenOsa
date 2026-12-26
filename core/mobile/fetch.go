@@ -107,7 +107,7 @@ func isLoopback(host string) bool {
 
 // FetchSubscription asks the provider. headers is a JSON object; what is in it goes only to the host of the address.
 func (e *Engine) FetchSubscription(address string, headers string, mozilla bool) string {
-	result, err := anyWay(e, func(dial dialFunc) (*answer, error) { return fetchByKnownName(address, headers, mozilla, dial) })
+	result, err := anyWay(e, func(dial dialFunc) (*answer, error) { return fetchWithPins(address, headers, mozilla, dial) })
 	if err != nil {
 		// The address is a secret, and errors of Go repeat it.
 		var failed *url.Error
@@ -147,7 +147,23 @@ func (s badStatus) mayBeAboutTheApp() bool {
 	return s == 403 || s == 404 || s == 406 || s == 451 || s >= 500
 }
 
-var knownNames = []string{"INCY/2.1.0", "Happ/2.0"}
+var knownNames = []string{"INCY/2.1.0", nameWithConfigs}
+
+// fetchWithPins asks a second time when the first answer leaves open how to tell a server from an impostor. Without a second answer the first
+// one is good enough.
+func fetchWithPins(address, headers string, mozilla bool, dial dialFunc) (*answer, error) {
+	result, err := fetchByKnownName(address, headers, mozilla, dial)
+	if err != nil || !lacksPins(result.Servers) {
+		return result, err
+	}
+	extra := map[string]string{}
+	_ = json.Unmarshal([]byte(headers), &extra)
+	extra["User-Agent"] = nameWithConfigs
+	if other, problem := fetchSubscription(address, string(mustJSON(extra)), mozilla, dial); problem == nil {
+		completeByTwins(result.Servers, other.Servers)
+	}
+	return result, nil
+}
 
 // fetchByKnownName asks under the name of Feno. Some providers serve only the apps they know by name, and the others get an error that looks like
 // a breakdown. Such a provider is asked again under names that providers know.

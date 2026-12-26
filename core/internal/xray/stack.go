@@ -84,25 +84,10 @@ func (s *Stack) adopt(r *resident, gates ...*Gate) {
 // newGates returns the gates that it could open, and the first error in the order of the configs.
 func newGates(configs []string, idle time.Duration, prepare Prepare) ([]*Gate, error) {
 	gates, errs := make([]*Gate, len(configs)), make([]error, len(configs))
-	open := func(i int) { gates[i], errs[i] = newGate(configs[i], idle, prepare) }
-
-	var wait sync.WaitGroup
-	slots := make(chan struct{}, runtime.NumCPU())
-	for i := range configs {
-		if i == 0 {
-			// Alone: it loads the geo tables, which the others then find in memory.
-			if open(0); errs[0] != nil {
-				return nil, errs[0]
-			}
-			continue
-		}
-		slots <- struct{}{}
-		wait.Go(func() {
-			defer func() { <-slots }()
-			open(i)
-		})
-	}
-	wait.Wait()
+	startAll(len(configs), func(i int) bool {
+		gates[i], errs[i] = newGate(configs[i], idle, prepare)
+		return i > 0 || errs[i] == nil
+	})
 
 	var opened []*Gate
 	for _, gate := range gates {
@@ -111,6 +96,24 @@ func newGates(configs []string, idle time.Duration, prepare Prepare) ([]*Gate, e
 		}
 	}
 	return opened, firstError(errs)
+}
+
+// startAll starts many instances: the first one alone, because it loads the geo tables, which the others then find in memory. If start returns
+// false for that one, it is the only one.
+func startAll(count int, start func(i int) bool) {
+	if count == 0 || !start(0) {
+		return
+	}
+	var wait sync.WaitGroup
+	slots := make(chan struct{}, runtime.NumCPU())
+	for i := 1; i < count; i++ {
+		slots <- struct{}{}
+		wait.Go(func() {
+			defer func() { <-slots }()
+			start(i)
+		})
+	}
+	wait.Wait()
 }
 
 func firstError(errs []error) error {

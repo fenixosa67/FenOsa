@@ -14,7 +14,7 @@ func (c *core) SpeedTest(_ context.Context, in *gen.SpeedTestRequest) (*gen.Spee
 	if !in.GetTestDownload() && !in.GetTestUpload() && !in.GetSimpleDownload() {
 		return nil, errors.New("cannot run empty test")
 	}
-	env, err := c.testBox(in, in.GetTestCurrent())
+	env, err := c.testBox(in, in.GetTestCurrent(), false)
 	if errors.Is(err, errNotRunning) {
 		return &gen.SpeedTestResponse{Results: []*gen.SpeedTestResult{{
 			OutboundTag: new(defaultTag),

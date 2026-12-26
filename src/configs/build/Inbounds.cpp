@@ -45,6 +45,12 @@ namespace Configs::Building {
             return left;
         }
 
+        // UDP has no end of its own. The usual time is that of the core as well.
+        void setUdpIdleTime(QJsonObject &inbound) {
+            const int seconds = Settings().connection_idle_seconds;
+            if (seconds != defaultConnectionIdleSeconds) inbound.insert("udp_timeout"_L1, QString::number(seconds) + u's');
+        }
+
         QJsonObject localProxy() {
             const auto &set = Settings();
             QJsonObject inbound{{"type"_L1, u"mixed"_s},
@@ -54,6 +60,7 @@ namespace Configs::Building {
             if (set.inbound_auth) {
                 inbound.insert("users"_L1, QJsonArray{QJsonObject{{"username"_L1, set.inbound_user}, {"password"_L1, set.inbound_pass}}});
             }
+            setUdpIdleTime(inbound);
             return inbound;
         }
 
@@ -106,6 +113,7 @@ namespace Configs::Building {
                                 {"route_exclude_address"_L1, QJsonArray::fromStringList(always + ranges)}};
             if (draft.os == Linux && set.vpn_auto_redirect) inbound.insert("auto_redirect"_L1, true);
             if (!sets.isEmpty()) inbound.insert("route_exclude_address_set"_L1, sets);
+            setUdpIdleTime(inbound);
             return inbound;
         }
     } // namespace

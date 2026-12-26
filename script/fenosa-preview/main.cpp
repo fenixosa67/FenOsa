@@ -91,6 +91,16 @@ public:
             if (ids.contains(s.id)) found.append(s);
         return found;
     }
+    QList<ServerTag> serverTags(int id) const override {
+        using Kind = ServerTag::Kind;
+        static const QList<QList<ServerTag>> kinds{
+            {{Kind::Protocol, "VLESS"}, {Kind::Transport, "TCP"}, {Kind::Security, "REALITY"}},
+            {{Kind::Protocol, "VLESS"}, {Kind::Transport, "WS"}, {Kind::Security, "TLS"}, {Kind::Format, "JSON"}},
+            {{Kind::Protocol, "Hysteria2"}, {Kind::Security, "TLS"}},
+            {{Kind::Protocol, "Shadowsocks"}},
+        };
+        return kinds.at((id - 1) % kinds.size());
+    }
     void setFavorite(int id, bool on) override {
         for (auto &server : list)
             if (server.id == id) server.favorite = on;
@@ -348,7 +358,7 @@ int main(int argc, char **argv) {
             else if (check->text() == QString::fromUtf8("Учитывать интервал, который сообщает провайдер")) respect = check;
         }
         if (!url || !timeout || !parallel || !speed || !minutes || !autoUpdate || !respect) qFatal("Check settings fields are missing");
-        if (url->text() != fake.checks.url || timeout->text() != "5000" || parallel->text() != "10" || speed->text() != "5000"
+        if (url->text() != fake.checks.url || timeout->text() != "5000" || parallel->text() != "20" || speed->text() != "5000"
             || minutes->text() != "5" || !autoUpdate->isChecked() || respect->isChecked())
             qFatal("Check settings defaults are wrong");
         dialog->grab().save(out + "/checks.png");

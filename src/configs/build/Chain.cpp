@@ -11,6 +11,7 @@
 #include "include/configs/build/Lookup.h"
 #include "include/configs/build/Tags.h"
 #include "include/configs/build/WarpExit.h"
+#include "include/configs/build/XrayConfig.h"
 #include "include/configs/common/Protocols.h"
 #include "include/configs/common/utils.h"
 #include "include/configs/common/xrayStreamSetting.h"
@@ -230,7 +231,7 @@ namespace Configs::Building {
                 intoWholeXray_ = bridge;
 
                 auto listener = bridge.xrayInbound(Tag::XrayFullConfigIn);
-                listener.insert("sniffing"_L1, QJsonObject{{"enabled"_L1, true},
+                listener.insert("sniffing"_L1, QJsonObject{{"enabled"_L1, Settings().traffic_sniffing},
                                                            {"destOverride"_L1, QJsonArray{u"http"_s, u"tls"_s, u"quic"_s}},
                                                            {"routeOnly"_L1, false}});
                 // Our listener stands in for the one that programs would use, so that the rules of the
@@ -251,6 +252,7 @@ namespace Configs::Building {
                 if (request_.isXrayBesideOthers || !draft_.isRun()) inbounds = {};
                 inbounds.prepend(listener);
                 config.insert("inbounds"_L1, inbounds);
+                SetXrayIdleTime(config);
 
                 if (Settings().xray_use_system_ca) {
                     auto outbounds = config.value("outbounds"_L1).toArray();

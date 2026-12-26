@@ -7,6 +7,8 @@ package testenv
 import (
 	"context"
 	"net/netip"
+	"slices"
+	"sync"
 
 	"FenOsaCore/internal/probe"
 	"FenOsaCore/internal/xray"
@@ -53,6 +55,7 @@ type Request struct {
 	XrayDNSStrategy    string
 	Tags               []string
 	UseDefaultOutbound bool // test the default outbound instead of Tags
+	QuietObservers     bool // leave the observatories in XrayFullConfigs asleep until Observe
 }
 
 // Prepare starts the Xray instances and then the box. The instances look names up through the box, so build has to
@@ -91,10 +94,57 @@ func Prepare[B probe.Box](request Request, egress func() (string, uint32),
 	return env, nil
 }
 
+// observersAtOnce is how many configs Observe wakes together. One may have dozens of servers and asks all of them.
+const observersAtOnce = 5
+
+// Observe wakes the observatories behind these tags and returns the tags that are worth another test now: those with a
+// balancer that knows by now which of its servers work. Asleep, a balancer takes its fallback, and that alone may be dead.
+func (e *Env[B]) Observe(ctx context.Context, tags []string) []string {
+	bridges := probe.FullConfigsBehind(e.Box, tags)
+	wanted := make(map[netip.AddrPort]bool)
+	for _, behind := range bridges {
+		for _, bridge := range behind {
+			wanted[bridge] = true
+		}
+	}
+	found := e.xray.observe(ctx, wanted)
+	return slices.DeleteFunc(slices.Clone(tags), func(tag string) bool {
+		return !slices.ContainsFunc(bridges[tag], func(bridge netip.AddrPort) bool { return found[bridge] })
+	})
+}
+
 // instances are the Xray instances of one environment.
 type instances struct {
 	generated *core.Instance
-	complete  []*core.Instance
+	complete  *xray.Probes
+}
+
+// observe tells behind which of the bridges an observatory has looked around.
+func (i *instances) observe(ctx context.Context, bridges map[netip.AddrPort]bool) map[netip.AddrPort]bool {
+	found := make(map[netip.AddrPort]bool)
+	if i.complete == nil || len(bridges) == 0 {
+		return found
+	}
+	var mu sync.Mutex
+	var wait sync.WaitGroup
+	slots := make(chan struct{}, observersAtOnce)
+	for n, config := range i.complete.Asleep() {
+		bridge, ok := probe.FullConfigBridge(config)
+		if !ok || !bridges[bridge] {
+			continue
+		}
+		slots <- struct{}{}
+		wait.Go(func() {
+			defer func() { <-slots }()
+			if i.complete.Wake(ctx, n) {
+				mu.Lock()
+				defer mu.Unlock()
+				found[bridge] = true
+			}
+		})
+	}
+	wait.Wait()
+	return found
 }
 
 // start returns the bridges in front of the complete configs that did not start, with the reasons. The caller closes
@@ -106,7 +156,7 @@ func (i *instances) start(request Request, prepare xray.Prepare) (failed map[net
 		}
 	}
 	var reasons []error
-	i.complete, reasons = xray.StartProbes(request.XrayFullConfigs, prepare)
+	i.complete, reasons = xray.StartProbes(request.XrayFullConfigs, prepare, request.QuietObservers)
 	failed = make(map[netip.AddrPort]error)
 	for n, reason := range reasons {
 		if reason == nil {
@@ -122,7 +172,9 @@ func (i *instances) start(request Request, prepare xray.Prepare) (failed map[net
 }
 
 func (i *instances) close() {
-	xray.CloseInstances(i.complete)
+	if i.complete != nil {
+		i.complete.Close()
+	}
 	if i.generated != nil {
 		_ = i.generated.Close()
 	}

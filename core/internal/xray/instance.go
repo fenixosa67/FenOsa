@@ -48,6 +48,10 @@ func StartProbe(config string, prepare func(*core.Instance) error) (*core.Instan
 	if err != nil {
 		return nil, err
 	}
+	return startProbe(parsed, prepare)
+}
+
+func startProbe(parsed *core.Config, prepare Prepare) (*core.Instance, error) {
 	ctx, end := context.WithCancel(context.Background())
 	instance, err := core.NewProbe(ctx, parsed)
 	if err != nil {
@@ -63,25 +67,6 @@ func StartProbe(config string, prepare func(*core.Instance) error) (*core.Instan
 		return nil, err
 	}
 	return started(instance)
-}
-
-// StartProbes starts one probe per config. errs has the reason for every config that did not start; the caller closes
-// the instances that did.
-func StartProbes(configs []string, prepare func(*core.Instance) error) (instances []*core.Instance, errs []error) {
-	instances, errs = make([]*core.Instance, 0, len(configs)), make([]error, len(configs))
-	for i, config := range configs {
-		var instance *core.Instance
-		if instance, errs[i] = StartProbe(config, prepare); errs[i] == nil {
-			instances = append(instances, instance)
-		}
-	}
-	return instances, errs
-}
-
-func CloseInstances(instances []*core.Instance) {
-	for _, instance := range instances {
-		_ = instance.Close()
-	}
 }
 
 // prepared and started close an instance that fails them.

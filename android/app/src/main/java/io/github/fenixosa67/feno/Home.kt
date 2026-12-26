@@ -55,7 +55,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private val arrow = kit.image(Glyph.Down, c.muted)
     private val group = kit.row(arrow, count.at(0, WRAP, 1f, start = 10))
     private val reload = kit.iconButton(Glyph.Refresh, "Обновить подписку", framed = true) { update() }
-    private val pulse = kit.iconButton(Glyph.Pulse, "Проверить задержку", framed = true) { measure(Measure.Kind.Latency) }
+    private val pulse = kit.iconButton(Glyph.Signal, "Проверить задержку", framed = true) { measure(Measure.Kind.Latency) }
     private val gauge = kit.iconButton(Glyph.Gauge, "Проверить скорость", framed = true) { measure(Measure.Kind.Speed) }
     private val tools = kit.row()
     private val search = kit.input("Найти сервер")
@@ -291,7 +291,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
 
     private fun chooseSort() = Sheet(activity, "Сортировка серверов").apply {
         for ((key, glyph, label) in listOf(
-            Triple("none", Glyph.Sort, "Как у провайдера"), Triple("ms", Glyph.Pulse, "Сначала быстрый ответ"),
+            Triple("none", Glyph.Sort, "Как у провайдера"), Triple("ms", Glyph.Signal, "Сначала быстрый ответ"),
             Triple("speed", Glyph.Gauge, "Сначала высокая скорость"), Triple("name", Glyph.Edit, "По названию"),
         )) choice(glyph, label, isChosen = Store.sort == key) {
             Store.sort = key
@@ -393,7 +393,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
         group.contentDescription = "${count.text}, ${if (isFolded) "показать" else "скрыть"} список"
         val isLoading = item != null && Refresh.isBusy(item)
         reload.alpha = if (isLoading) 0.4f else 1f
-        pulse.setImageDrawable(kit.icon(if (Measure.kind == Measure.Kind.Latency) Glyph.Close else Glyph.Pulse))
+        pulse.setImageDrawable(kit.icon(if (Measure.kind == Measure.Kind.Latency) Glyph.Close else Glyph.Signal))
         pulse.contentDescription = if (Measure.kind == Measure.Kind.Latency) "Остановить проверку" else "Проверить задержку"
         gauge.setImageDrawable(kit.icon(if (Measure.kind == Measure.Kind.Speed) Glyph.Close else Glyph.Gauge))
         gauge.contentDescription = if (Measure.kind == Measure.Kind.Speed) "Остановить проверку" else "Проверить скорость"
@@ -437,7 +437,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
             }
             val isLiked = server.key in item.favourites
             choice(if (isLiked) Glyph.HeartFull else Glyph.Heart, if (isLiked) "Убрать из избранного" else "В избранное") { like(server) }
-            choice(Glyph.Pulse, "Проверить задержку") { Measure.run(Measure.Kind.Latency, listOf(server)) }
+            choice(Glyph.Signal, "Проверить задержку") { Measure.run(Measure.Kind.Latency, listOf(server)) }
             choice(Glyph.Gauge, "Проверить скорость") { Measure.run(Measure.Kind.Speed, listOf(server)) }
             if (item.url.isEmpty()) choice(Glyph.Trash, "Удалить сервер", color = c.bad) {
                 Store.replaceServers(item, item.servers - server)

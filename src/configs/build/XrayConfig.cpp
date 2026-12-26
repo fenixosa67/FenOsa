@@ -120,6 +120,18 @@ namespace Configs::Building {
         }
     } // namespace
 
+    void SetXrayIdleTime(QJsonObject &config) {
+        const int seconds = Settings().connection_idle_seconds;
+        if (seconds == defaultConnectionIdleSeconds) return;
+        auto policy = config.value("policy"_L1).toObject();
+        auto levels = policy.value("levels"_L1).toObject();
+        auto level = levels.value("0"_L1).toObject();
+        level.insert("connIdle"_L1, seconds);
+        levels.insert("0"_L1, level);
+        policy.insert("levels"_L1, levels);
+        config.insert("policy"_L1, policy);
+    }
+
     QString WriteXray(Draft &draft) {
         if (draft.isRun() && !draft.result->xrayConfig.isEmpty()) letWantedThrough(draft.result->xrayConfig, draft.routeGround);
         if (draft.xrayOutbounds.isEmpty()) return {};
@@ -137,6 +149,7 @@ namespace Configs::Building {
             {"outbounds"_L1, draft.xrayOutbounds},
             {"routing"_L1, QJsonObject{{"domainStrategy"_L1, u"AsIs"_s}, {"rules"_L1, rules}}},
         };
+        SetXrayIdleTime(result.xrayConfig);
         return {};
     }
 } // namespace Configs::Building

@@ -390,14 +390,18 @@ func TestResidentComesBack(t *testing.T) {
 func TestProbes(t *testing.T) {
 	server, first, second := answerer(t), freePort(t), freePort(t)
 	prepared := 0
-	instances, errs := StartProbes([]string{forwarding(server, first), `{"inbounds":3}`, forwarding(server, second)}, func(*core.Instance) error {
+	probes, errs := StartProbes([]string{forwarding(server, first), `{"inbounds":3}`, forwarding(server, second)}, func(*core.Instance) error {
 		if prepared++; prepared == 2 {
 			return errors.New("not this one")
 		}
 		return nil
-	})
-	if len(instances) != 1 || len(errs) != 3 || errs[0] != nil || errs[1] == nil || errs[2] == nil || errs[2].Error() != "not this one" {
-		t.Fatal(len(instances), errs)
+	}, false)
+	instances := probes.instances
+	if len(instances) != 3 || instances[0] == nil || instances[1] != nil || instances[2] != nil {
+		t.Fatal(instances)
+	}
+	if len(errs) != 3 || errs[0] != nil || errs[1] == nil || errs[2] == nil || errs[2].Error() != "not this one" {
+		t.Fatal(errs)
 	}
 	if got := ask(t, first); got != "HELLO" {
 		t.Errorf("%q", got)
@@ -406,7 +410,7 @@ func TestProbes(t *testing.T) {
 	life := instances[0].GetFeature((*lifetime)(nil)).(*lifetime)
 	end := life.end
 	life.end = func() { ended = true; end() }
-	if CloseInstances(instances); !ended {
+	if probes.Close(); !ended {
 		t.Error("the probe's context outlives it")
 	}
 }

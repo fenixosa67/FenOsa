@@ -192,12 +192,15 @@ namespace Configs::Building {
                     list_.add(QJsonObject{{"inbound"_L1, Tag::DnsSystem}, {"action"_L1, u"hijack-dns"_s}}, Kind::SystemDns);
                 }
                 if (!route_.isRaw) {
-                    list_.add(action("sniff"_L1), Kind::Sniff);
+                    const bool isSniffing = Settings().traffic_sniffing;
+                    if (isSniffing) list_.add(action("sniff"_L1), Kind::Sniff);
                     if (const auto &strategy = Settings().resolve_domain_strategy; !strategy.isEmpty()) {
                         list_.add(QJsonObject{{"inbound"_L1, QJsonArray{Tag::MixedIn, Tag::TunIn}}, {"action"_L1, u"resolve"_s}, {"strategy"_L1, strategy}},
                                   Kind::Resolve);
                     }
-                    list_.add(QJsonObject{{"protocol"_L1, u"dns"_s}, {"action"_L1, u"hijack-dns"_s}}, Kind::DnsHijack);
+                    // Without a look inside, a question for DNS is known by its port alone.
+                    list_.add(isSniffing ? QJsonObject{{"protocol"_L1, u"dns"_s}, {"action"_L1, u"hijack-dns"_s}}
+                                         : QJsonObject{{"port"_L1, 53}, {"action"_L1, u"hijack-dns"_s}}, Kind::DnsHijack);
                 }
                 list_.add(QJsonObject{{"inbound"_L1, Tag::DnsIn}, {"action"_L1, u"reject"_s}}, Kind::DnsInboundReject);
             }

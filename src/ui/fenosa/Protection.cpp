@@ -127,7 +127,7 @@ namespace Fenosa {
         box->setSpacing(8);
         auto *header = new QHBoxLayout;
         header->addWidget(makeLabel(tr("Настройки"), "title", page), 1);
-        auto *probes = new PillButton(Glyph::Pulse, tr("Проверки и обновления"), false, page);
+        auto *probes = new PillButton(Glyph::Signal, tr("Проверки и обновления"), false, page);
         probes->setObjectName("probeOptions");
         header->addWidget(probes);
         box->addLayout(header);
@@ -195,6 +195,8 @@ namespace Fenosa {
             tr("Интернет отключится и при обрыве связи, и при ручном отключении VPN."));
         section(Section::Rules, Glyph::Globe, tr("Правила и DNS"),
                 tr("Набор правил, что идёт через VPN, а что напрямую, и серверы DNS."));
+        section(Section::Performance, Glyph::Gauge, tr("Производительность"),
+                tr("Память и соединения ядра Xray, анализ трафика и MTU."));
 
         begin(tr("Запуск"));
         row(ShieldItem::StartWithSystem, Glyph::Power, tr("Запускать при входе в систему"),
@@ -392,7 +394,7 @@ namespace Fenosa {
         connect(reset, &QPushButton::clicked, dialog, [=] {
             url->setText(QStringLiteral("http://cp.cloudflare.com/"));
             timeout->setText(QStringLiteral("5000"));
-            parallel->setText(QStringLiteral("10"));
+            parallel->setText(QStringLiteral("20"));
             speed->setText(QStringLiteral("5000"));
             autoUpdate->setChecked(true);
             minutes->setText(QStringLiteral("5"));

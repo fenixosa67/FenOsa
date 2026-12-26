@@ -36,6 +36,7 @@
 #include "include/ui/fenosa/Refusal.h"
 #include "include/ui/fenosa/Routes.h"
 #include "include/ui/fenosa/ProgramPicker.h"
+#include "include/ui/fenosa/ServerTags.h"
 #include "include/ui/fenosa/Settings.h"
 #include "include/ui/fenosa/Style.h"
 #include "include/ui/fenosa/Subscriptions.h"
@@ -380,6 +381,11 @@ namespace Fenosa {
         return list;
     }
 
+    QList<ServerTag> EngineBackend::serverTags(int id) const {
+        const auto profile = profiles().GetProfile(id);
+        return profile == nullptr ? QList<ServerTag>() : Fenosa::serverTags(*profile);
+    }
+
     void EngineBackend::showServerConfig(int id) {
         const auto profile = profiles().GetProfile(id);
         if (!profile) return emit notice(tr("Этого сервера уже нет в списке."), Tone::Bad);
@@ -422,22 +428,21 @@ namespace Fenosa {
         const auto running = link->runningSnapshot();
         // A click that waits for the engine already shows as the new server.
         if (m_wanted >= 0) s.link = Link::Connecting;
-        int id = chosen(), measured = 0;
+        int id = chosen();
         if (s.link == Link::Connecting) id = m_wanted >= 0 ? m_wanted : m_target >= 0 ? m_target : id;
         else if (running != nullptr) id = running->id;
         if (const auto found = serversById({id}); !found.isEmpty()) {
             s.serverId = id;
             s.server = found.first().name;
             s.flag = found.first().flag;
-            measured = found.first().latency;
         }
         if (const auto profile = profiles().GetProfile(id)) {
             if (const auto group = groups().GetGroup(profile->gid)) s.subscription = subscriptionLabel(*group);
         }
         if (s.link == Link::On) {
             s.proof = m_proof;
-            // The list's figure when there is one: the first request also pays for opening the connection.
-            s.latency = measured > 0 ? measured : m_latency;
+            // Only what this connection has answered: a figure in the list may be from another day.
+            s.latency = m_latency;
             s.since = m_since;
             s.restartNeeded = link->restartPending();
             // What runs, not what the lists say by now: a change waits for a reconnect.
@@ -568,6 +573,7 @@ namespace Fenosa {
             m_probeTries = 0;
             m_setupWaits = 0;
             m_error.clear();
+            forgetResults(m_onId);
             // The mixed port and the first handshake settle a moment after the start returns.
             QTimer::singleShot(250, this, [this, token = ++m_probe] {
                 if (token == m_probe) probe();
@@ -583,6 +589,18 @@ namespace Fenosa {
         }
         emit statusChanged();
         if (m_wanted >= 0) QTimer::singleShot(0, this, [this] { pump(); });
+    }
+
+    // What was measured before this connection says nothing about it. The probe brings a new latency in a moment, the speed waits for a test.
+    void EngineBackend::forgetResults(int id) {
+        const auto profile = profiles().GetProfile(id);
+        if (profile == nullptr) return;
+        profile->SetLatency(0);
+        profile->dl_speed.clear();
+        profile->ul_speed.clear();
+        using Column = Configs::ProfileColumn;
+        profiles().SaveColumns({profile}, Configs::ProfileColumns(Column::Latency) | Column::Speed);
+        emit serversChanged({id});
     }
 
     // One small request through the running server: only its answer proves that the connection works.
@@ -630,6 +648,11 @@ namespace Fenosa {
                     m_proof = Proof::Answered;
                     m_latency = ms;
                     m_probeTries = 0;
+                    if (const auto profile = profiles().GetProfile(m_onId)) {
+                        profile->SetLatency(ms);
+                        profiles().SaveColumns({profile}, Configs::ProfileColumn::Latency);
+                        emit serversChanged({m_onId});
+                    }
                     if (proxy) next = 90000;
                 } else {
                     // Ignore a single transient failure. Never claim a successful initial connection.
@@ -1071,6 +1094,7 @@ namespace Fenosa {
     void EngineBackend::openSection(Section section) {
         switch (section) {
             case Section::Rules: return openRulesAndDns(m_window);
+            case Section::Performance: return openPerformance(m_window);
             case Section::LocalAccess: return openLocalAccess(m_window);
             case Section::Codes: return openCodes(m_window);
             case Section::Backups: return openBackups(m_window);

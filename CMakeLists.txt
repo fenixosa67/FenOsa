@@ -286,6 +286,8 @@ set(PROJECT_SOURCES
         src/subscription/ServerIntake.cpp
         include/subscription/ServerNotes.h
         src/subscription/ServerNotes.cpp
+        include/subscription/ServerTwins.h
+        src/subscription/ServerTwins.cpp
         include/subscription/reading/AmneziaExport.h
         include/subscription/reading/Collector.h
         include/subscription/reading/Formats.h
@@ -403,6 +405,7 @@ set(PROJECT_SOURCES
         src/ui/fenosa/Quit.cpp
         src/ui/fenosa/Routes.cpp
         src/ui/fenosa/ServerList.cpp
+        src/ui/fenosa/ServerTags.cpp
         src/ui/fenosa/Shell.cpp
         src/ui/fenosa/Style.cpp
         src/ui/fenosa/Subscriptions.cpp
@@ -414,6 +417,7 @@ set(PROJECT_SOURCES
         src/ui/fenosa/Diagnostics.cpp
         include/ui/fenosa/Settings.h
         src/ui/fenosa/SettingsAccess.cpp
+        src/ui/fenosa/SettingsPerformance.cpp
         src/ui/fenosa/SettingsRules.cpp
         include/ui/fenosa/Sheet.h
         src/ui/fenosa/Sheet.cpp

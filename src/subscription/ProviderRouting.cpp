@@ -5,6 +5,7 @@
 #include "include/routing/EmbeddedRouting.h"
 #include "include/subscription/DocumentReader.h"
 
+#include <QHostAddress>
 #include <QUrl>
 
 namespace Subscription {
@@ -15,8 +16,9 @@ namespace Subscription {
         return off ? download.routing : Routing::EmbeddedRouting(download.body);
     }
 
-    QString AskForRouting(const QString &url, RequestIdentity identity, QByteArray *alternate) {
-        if (QUrl(url).scheme() != QLatin1String("https")) return {};
+    QString AskForRouting(const QString &url, RequestIdentity identity, QByteArray *alternate, bool allowLocal) {
+        const QUrl address(url);
+        if (address.scheme() != QLatin1String("https") && !(allowLocal && QHostAddress(address.host()).isLoopback())) return {};
         identity.userAgent = QStringLiteral("Happ/2.0");
         const auto download = Fetch(url, {}, identity);
         if (const auto &device = download.device; device.refused()) {
