@@ -462,14 +462,14 @@ class Checks:
         p.open()
         p.wait("Добавьте подписку")
         p.shot("empty")
-        p.tap("Добавить подписку")
+        p.tap("Добавить подписку" if p.find("Добавить подписку") else "Список подписок")
         p.tap("Ссылка или ключ от провайдера")
         p.type("not-a-link")
         p.tap("Добавить")
         p.wait(re.compile("не похоже на ссылку"))
         p.shot("wrong-link")
         p.close("Новая подписка")
-        p.tap("Добавить подписку")
+        p.tap("Добавить подписку" if p.find("Добавить подписку") else "Список подписок")
         p.tap("Ссылка или ключ от провайдера")
         p.type("http://127.0.0.1:8000/sub")
         p.tap("Добавить")
@@ -537,8 +537,8 @@ class Checks:
     def button(self, label, wanted):
         """The round button tells by its colour whether there is a connection."""
         time.sleep(1)
-        red, green, blue = found = self.phone.colour(self.phone.wait(label)["place"], 0.2, 0.5) # left of the sign on it
-        name = "red" if red > max(green, blue) + 60 else "green" if green > red + 40 and green > blue + 25 else "neither"
+        red, green, blue = found = self.phone.colour(self.phone.wait(label)["place"], 17 / 156, 0.5) # centre of the coloured ring
+        name = "red" if red > max(green, blue) + 60 else "blue" if blue > red + 40 and blue > green + 20 else "neither"
         print(f"    the button «{label}» is {name} {found}", flush=True)
         if name != wanted:
             raise Failed(f"the button must be {wanted}")
@@ -548,6 +548,11 @@ class Checks:
         p = self.phone
         p.shell(f"am force-stop {APP}")
         p.open()
+        self.page("Через VPN")
+        p.tap("Вернуть весь трафик")  # fresh installations use the lists
+        p.tap("Только по списку")  # no confirmation even when the list is empty
+        p.tap("Вернуть весь трафик")
+        self.page("Подключение")
         self.pick("Простой сервер")
         p.swipe_down() # to the top of the list, where the button is
         self.button("Подключиться", "red")
@@ -556,7 +561,7 @@ class Checks:
         p.wait(re.compile("^Подключено"), 40)
         time.sleep(1.5)
         p.shot("connected")
-        self.button("Отключиться", "green")
+        self.button("Отключиться", "blue")
         self.goes("one", "example.com", "vpn")
         self.goes("two", "example.org", "vpn")
         self.secure("one")
@@ -702,23 +707,27 @@ class Checks:
         self.add_app("Через VPN", "probe.one", f"Probe {PROBE}.one")
         self.phone.wait(re.compile("^Идёт без VPN"))
         self.phone.shot("both-lists")
+        self.phone.wait("Вернуть весь трафик")
         self.applied()
         self.goes("one", "example.com", "direct")
-        self.goes("two", "example.com", "vpn")
+        self.goes("two", "example.com", "direct")
 
     def only_selected(self):
         """«Только выбранное»: what is on no list goes directly."""
         p = self.phone
         self.remove("Без VPN", "Приложения")
         self.page("Через VPN")
-        p.tap("Только по списку")
+        p.wait("Вернуть весь трафик")
         time.sleep(0.5)
         p.shot("only-selected")
         self.applied()
         p.shot("only-selected-connected")
         self.goes("one", "example.com", "vpn")
         self.goes("two", "example.com", "direct")
+        self.page("Через VPN")
+        p.tap("Вернуть весь трафик")
         self.add_site("Через VPN", "example.org")
+        p.wait("Вернуть весь трафик")
         self.applied()
         self.goes("two", "example.org", "vpn")
         self.goes("two", "example.com", "direct")
@@ -731,6 +740,14 @@ class Checks:
         self.applied()
         self.goes("one", "example.org", "direct")
         self.goes("one", "example.com", "vpn")
+        self.page("Через VPN")
+        p.tap("Сайты")
+        p.tap("Вернуть весь трафик")
+        p.tap("Выключить все")
+        p.wait("включено 0 из 1")
+        p.wait("Вернуть весь трафик")
+        p.tap("Приложения")
+        p.wait("включено 1 из 1")
         self.remove("Через VPN", "Сайты")
         p.tap("Приложения")
         p.tap("Убрать из списка")
@@ -738,9 +755,14 @@ class Checks:
         self.applied()
         self.goes("two", "example.org", "direct")
         self.goes("two", "example.com", "vpn")
-        self.remove("Без VPN", "Сайты")
+        self.page("Без VPN")
+        p.tap("Сайты")
+        p.tap("Выключить все")
+        p.wait("включено 0 из 1")
         self.applied()
         self.goes("two", "example.org", "vpn")
+        self.remove("Без VPN", "Сайты")
+        self.applied()
 
     def with_provider(self):
         """The rules of the provider work together with the own lists."""
@@ -753,6 +775,7 @@ class Checks:
         self.goes("one", "example.net", "direct")
         self.goes("one", "example.com", "vpn")
         self.add_site("Через VPN", "example.net")
+        p.tap("Вернуть весь трафик")  # exercise provider rules in full-traffic mode
         p.shot("provider")
         p.tap("Правила провайдера")
         p.wait("example.org")
@@ -834,6 +857,7 @@ class Checks:
         p.shell("settings put secure show_ime_with_hard_keyboard 1")
         p.open()
         self.page("Подключение")
+        p.tap("Список подписок")
         p.tap("Добавить подписку")
         p.tap("Ссылка или ключ от провайдера", wait=2.5)
         p.shot("keyboard")
@@ -955,7 +979,7 @@ class Checks:
         self.provider.links = [f"socks5://{self.options.host}:1080#{name}" for name in (
             "🇳🇱 Нидерланды", "🇩🇪 Германия", "🇫🇮 Финляндия", "🇸🇪 Швеция", "🇵🇱 Польша", "🇫🇷 Франция", "🇺🇸 США", "🇯🇵 Япония")]
         p.open()
-        p.tap("Добавить подписку")
+        p.tap("Добавить подписку" if p.find("Добавить подписку") else "Список подписок")
         p.tap("Ссылка или ключ от провайдера")
         p.type("http://127.0.0.1:8000/sub")
         time.sleep(3)

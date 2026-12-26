@@ -78,6 +78,8 @@ namespace Configs {
     std::shared_ptr<RouteProfile> RouteProfile::GetDefaultChain() {
         auto profile = std::make_shared<RouteProfile>();
         profile->name = u"Default"_s;
+        // Only the initial user profile starts in list-only mode. Imports and custom routes keep their own defaults.
+        profile->defaultOutboundID = directID;
         return profile;
     }
 

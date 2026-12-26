@@ -749,6 +749,36 @@ def app_services(t):
 
 
 @check
+def list_default(t):
+    """New profiles use the lists. Bulk disable preserves the other tab and stored entries."""
+    folder = t.data(sub_auto_update="-5")
+    app = t.start(folder)
+    t.subscribe(app, "one", "Local", [link(t.fx.server(), "Sample")])
+    app.click(cls="Fenosa::NavButton", text="Через VPN")
+    t.expect(app.wait(name="changeScope")["checked"], "only selected by default")
+    app.click(name="changeScope")
+    t.expect(not app.wait(name="changeScope")["checked"], "full mode without a prompt")
+    app.type("sample.exe", a11y="Имя программы или полный путь")
+    app.click(cls="QPushButton", text="Добавить")
+    app.wait(30, cls="QListWidget", a11y="Приложения, которые идут через сервер")
+    t.expect(app.wait(name="changeScope")["checked"], "adding switches to list mode")
+    open_sites(app, "Через VPN")
+    app.type("one.test\ntwo.test", a11y="Адреса сайтов, по одному на строку")
+    app.click(cls="QPushButton", text="Добавить")
+    app.wait(cls="QListWidget", a11y="Сайты, которые идут через сервер")
+    app.click(name="disableAll")
+    app.until(lambda: not app.wait(name="disableAll")["enabled"], what="disabled all sites")
+    app.kill()
+    app = t.start(folder)
+    app.until(lambda: len(names(app)) == 1, what="profile restored")
+    config = json.dumps(shown_config(app, 0)["route"])
+    t.expect("sample.exe" in config and "one.test" not in config and "two.test" not in config, "only app stays routed")
+    open_sites(app, "Через VPN")
+    app.wait(cls="QListWidget", a11y="Сайты, которые идут через сервер")
+    t.expect(not app.wait(name="disableAll")["enabled"], "disabled sites retained after restart")
+
+
+@check
 def route_lists(t):
     """Both destinations retain separate sites and apps across an update and restart."""
     a, b = t.fx.server(), t.fx.server()
@@ -816,6 +846,10 @@ def bypass_first(t):
     app = t.start(t.data(sub_auto_update="-5"))
     provider = ["messenger.test", "site.test", "both.test"]
     t.subscribe(app, "json", "Локальная", [whole(port, "Сервер А", proxy=provider, block=["blocked.test"])])
+    app.click(cls="Fenosa::NavButton", text="Через VPN")
+    if app.wait(name="changeScope")["checked"]:
+        app.click(name="changeScope")
+    app.click(cls="Fenosa::NavButton", text="Подключение")
     connect(t, app)
     hosts = provider + ["other.test"]
     got = paths(t, app, port, hosts)
@@ -870,6 +904,9 @@ def with_provider(t):
         app.type(sites, a11y="Адреса сайтов, по одному на строку")
         app.click(cls="QPushButton", text="Добавить")
         app.wait(cls="QListWidget", a11y=title)
+    app.click(cls="Fenosa::NavButton", text="Через VPN")
+    if app.wait(name="changeScope")["checked"]:
+        app.click(name="changeScope")
     app.click(cls="Fenosa::NavButton", text="Подключение")
     connect(t, app)
     local = int(app.setting("inbound_socks_port"))
@@ -925,7 +962,7 @@ def with_provider(t):
     open_sites(app, "Через VPN")
     shot(app, "provider-sites")
     app.click(name="changeScope")
-    app.click(**YES) if app.find(**YES) else app.click(cls="QPushButton", text="Только выбранное")
+    t.expect(app.wait(name="changeScope")["checked"], "list mode without a confirmation")
     goes(["own-vpn.test", "wanted.test", "vpn.test"], "only what is chosen, by the user or the provider")
     # The connections of these checks come from this very program.
     app.key("Left", cls="Fenosa::Segments", a11y="Тип правила")

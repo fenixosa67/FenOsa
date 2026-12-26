@@ -104,7 +104,7 @@ object Store {
 
     val direct = Lists() // «Без VPN»
     val proxy = Lists() // «Через VPN»
-    var onlySelected: Boolean? = null // null: as the provider says
+    var onlySelected: Boolean? = true // Existing profiles without a saved mode still inherit provider policy in fill().
 
     var theme = "system"
     var sort = "none"

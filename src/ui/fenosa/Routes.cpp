@@ -273,7 +273,6 @@ namespace FenosaRouting {
     class Page final : public QWidget {
         Q_DECLARE_TR_FUNCTIONS(FenosaRoutes)
 
-        QLabel *modeTitle = nullptr;
         const bool apps;
         const bool direct;
         int shownId = -1;
@@ -293,7 +292,8 @@ namespace FenosaRouting {
         QSettings removedServices{QDir::current().filePath("removed-services.ini"), QSettings::IniFormat};
         QLabel *hint, *message, *emptyTitle, *count;
         QWidget *empty;
-        QPushButton *scope = nullptr;
+        Fenosa::Toggle *scope = nullptr;
+        QPushButton *disableAll;
         QPushButton *provider = nullptr;
         QCheckBox *exact = nullptr;
         QLineEdit *process = nullptr;
@@ -462,9 +462,8 @@ namespace FenosaRouting {
             const bool enabled = problem.isEmpty();
             const bool split = enabled && profile->defaultOutboundID == Configs::directID;
             if (scope) {
-                modeTitle->setText(split ? tr("Только по списку") : tr("Весь трафик"));
-                scope->setText(split ? tr("Вернуть весь трафик") : tr("Только по списку"));
-                scope->setEnabled(enabled);
+                scope->settle(split);
+                scope->setEnabled(enabled && !adding);
             }
             editor->setEnabled(enabled && !adding);
             list->setEnabled(enabled && !adding);
@@ -515,6 +514,7 @@ namespace FenosaRouting {
                 list->verticalScrollBar()->setValue(pos);
             }
             const auto on = std::count_if(rows.cbegin(), rows.cend(), [](const Entry &e) { return e.enabled; });
+            disableAll->setEnabled(enabled && !adding && (on > 0 || (!direct && !split)));
             if (apps && !rows.isEmpty()) {
                 qsizetype services = 0;
                 for (const auto &children : std::as_const(groups)) services += children.size();
@@ -574,22 +574,28 @@ namespace FenosaRouting {
         }
 
         void setScope(bool split) {
-            const auto store = [this, split] {
-                change([split](RouteProfile &profile) {
-                    profile.defaultOutboundID = split ? Configs::directID : Configs::proxyID;
+            change([split](RouteProfile &profile) {
+                profile.defaultOutboundID = split ? Configs::directID : Configs::proxyID;
+                return true;
+            });
+        }
+
+        void disableCurrentList() {
+            change([this](RouteProfile &profile) {
+                // Move whole personal rules, including hidden services, into the
+                // corresponding disabled groups in a single save.
+                QList<Entry> disabled;
+                profile.Rules.removeIf([&](const auto &rule) {
+                    if (rule->disabled || (rule->outboundID == Configs::directID) != direct) return false;
+                    const auto field = ownedField(*rule);
+                    if (field.isEmpty() || field.startsWith("process_") != apps) return false;
+                    for (const auto &value : rule->get_current_value_string(field))
+                        disabled.append({field, value, false});
                     return true;
                 });
-            };
-            const auto profile = current();
-            if (!profile || (profile->defaultOutboundID == Configs::directID) == split) return refresh();
-            if (!split) return store();
-            // Everything outside the lists loses the server, so this one asks first.
-            const bool nothing = profile->source_gid < 0 && entries(*profile, true).isEmpty() && entries(*profile, false).isEmpty();
-            Fenosa::ask(window(), tr("Пускать через сервер только выбранное?"),
-                        nothing ? tr("Списки приложений и сайтов пока пустые, поэтому через сервер не пойдёт ничего, пока вы их не заполните.")
-                                : profile->source_gid >= 0 ? tr("Правила провайдера продолжат действовать. Остальной трафик вне ваших списков пойдёт напрямую.")
-                                : tr("Через сервер пойдут только приложения и сайты из списков. Остальной трафик пойдёт напрямую, с вашим обычным адресом."),
-                        tr("Только выбранное"), false, store, [this] { refresh(); });
+                if (!direct) profile.defaultOutboundID = Configs::directID;
+                return append(profile, disabled, direct);
+            });
         }
 
         QString removedKey(int id) const {
@@ -611,6 +617,7 @@ namespace FenosaRouting {
                     e.enabled = enable;
                     changed.append(e);
                 }
+                if (!erase && enable && !direct) profile.defaultOutboundID = Configs::directID;
                 return erase || append(profile, changed, direct);
             })) {
                 if (erase) opened.remove(entry.key());
@@ -636,6 +643,8 @@ namespace FenosaRouting {
             const auto existing = rows;
             if (mode != Scan::Display) {
                 adding = true;
+                disableAll->setEnabled(false);
+                if (scope) scope->setEnabled(false);
                 feedback(tr("Ищем службы приложений…"));
                 editor->setEnabled(false);
                 list->setEnabled(false);
@@ -706,7 +715,10 @@ namespace FenosaRouting {
                 feedback(input.isEmpty() ? tr("Сначала впишите, что добавить.") : tr("Это уже есть в списке."), true);
                 return false;
             }
-            return change([&](RouteProfile &profile) { return append(profile, items, direct); });
+            return change([&](RouteProfile &profile) {
+                if (!direct) profile.defaultOutboundID = Configs::directID;
+                return append(profile, items, direct);
+            });
         }
 
         void addTyped() {
@@ -935,20 +947,19 @@ namespace FenosaRouting {
             row->addWidget(new RouteEmblem(direct));
             auto *info = new QVBoxLayout;
             info->setSpacing(4);
-            modeTitle = makeLabel(direct ? tr("Исключения") : tr("Весь трафик"), "strong");
-            info->addWidget(modeTitle);
+            info->addWidget(makeLabel(direct ? tr("Исключения") : tr("Режим VPN"), "strong"));
             hint = label({});
             info->addWidget(hint);
             row->addLayout(info, 1);
             auto *actions = new QVBoxLayout;
             if (!direct) {
-                scope = new QPushButton(tr("Только по списку"));
+                scope = new Toggle(tr("Только по списку"));
                 scope->setObjectName("changeScope");
-                actions->addWidget(scope);
-                connect(scope, &QPushButton::clicked, this, [this] {
-                    const auto profile = current();
-                    if (profile) setScope(profile->defaultOutboundID != Configs::directID);
-                });
+                auto *mode = new QHBoxLayout;
+                mode->addWidget(makeLabel(tr("Только по списку"), "strong"));
+                mode->addWidget(scope);
+                actions->addLayout(mode);
+                connect(scope, &Toggle::clicked, this, &Page::setScope);
             }
             provider = new QPushButton(tr("Правила провайдера"));
             connect(provider, &QPushButton::clicked, this, &Page::showProvider);
@@ -1016,6 +1027,11 @@ namespace FenosaRouting {
             count = makeLabel({}, "muted");
             bar->addWidget(count);
             bar->addStretch();
+            disableAll = new QPushButton(tr("Выключить все"));
+            disableAll->setObjectName("disableAll");
+            disableAll->setToolTip(apps ? tr("Выключить все приложения и их службы в этом списке") : tr("Выключить все сайты в этом списке"));
+            connect(disableAll, &QPushButton::clicked, this, &Page::disableCurrentList);
+            bar->addWidget(disableAll);
             layout->addLayout(bar);
             list = new QListWidget;
             list->setAccessibleName(direct
