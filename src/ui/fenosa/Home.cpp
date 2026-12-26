@@ -73,7 +73,7 @@ namespace Fenosa {
         : QWidget(parent), m_backend(backend), m_power(new PowerButton(this)),
           m_modes(new QWidget(this)),
           m_fix(new PillButton(Glyph::Refresh, tr("Применить"), false, this)),
-          m_fastest(new PillButton(Glyph::Bolt, tr("Самый быстрый"), false, this)) {
+          m_fastest(new PillButton(Glyph::Bolt, tr("Самый быстрый"), true, this)) {
         m_fastest->setToolTip(tr("Проверить все серверы подписки и подключиться к серверу с минимальным пингом"));
         m_fastest->setAccessibleDescription(m_fastest->toolTip());
         connect(m_fastest, &QAbstractButton::clicked, this, [this] {
@@ -83,7 +83,7 @@ namespace Fenosa {
         });
         connect(m_backend, &Backend::testChanged, this, &Hero::sync);
         connect(m_backend, &Backend::serversReset, this, &Hero::sync);
-        auto *modes = new QHBoxLayout(m_modes);
+        auto *modes = new QVBoxLayout(m_modes);
         modes->setContentsMargins(0, 0, 0, 0);
         modes->setSpacing(6);
         const auto addMode = [&](const QString &name, const QString &tip) {
@@ -92,18 +92,20 @@ namespace Fenosa {
             toggle->setAccessibleDescription(tip);
             auto *label = new ModeLabel(name, toggle, m_modes);
             label->setToolTip(tip);
-            modes->addWidget(toggle);
-            modes->addWidget(label);
+            auto *row = new QHBoxLayout;
+            row->setSpacing(10);
+            row->addWidget(toggle);
+            row->addWidget(label, 1);
+            modes->addLayout(row);
             connect(toggle, &QAbstractButton::clicked, this, [this] {
                 m_backend->setMode(connectionMode(m_tun->isChecked(), m_proxy->isChecked()));
             });
             return toggle;
         };
-        m_proxy = addMode(tr("Системный прокси"), tr("Для программ, которые используют системные настройки прокси."));
-        modes->addSpacing(14);
         m_tun = addMode(tr("Все приложения"), tr("VPN через TUN с учётом правил маршрутизации. Могут потребоваться права администратора."));
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFixedHeight(sizeHint().height());
+        m_proxy = addMode(tr("Системный прокси"), tr("Для программ, которые используют системные настройки прокси."));
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        setMinimumSize(250, 410);
         connect(m_power, &QAbstractButton::clicked, this, &Hero::press);
         connect(m_fix, &QAbstractButton::clicked, this, [this] { m_backend->applyRestart(); });
         connect(m_backend, &Backend::statusChanged, this, &Hero::sync);
@@ -142,11 +144,7 @@ namespace Fenosa {
         if (m_tun->isChecked() != usesTun(m_status.mode)) m_tun->settle(usesTun(m_status.mode));
         m_fix->setVisible(m_status.restartNeeded && on);
         const Words w = words();
-        const bool details = !w.meta.isEmpty();
-        if (details != m_showDetails) {
-            m_showDetails = details;
-            setFixedHeight(sizeHint().height());
-        }
+        m_showDetails = !w.meta.isEmpty();
         if (m_status.restartNeeded != before.restartNeeded || m_status.link != before.link ||
             m_status.proof != before.proof || m_status.mode != before.mode) layoutControls();
         setAccessibleName(QStringLiteral("%1. %2. %3").arg(w.state, w.title, w.meta));
@@ -213,30 +211,25 @@ namespace Fenosa {
     }
 
     QRectF Hero::trafficRect() const {
-        const qreal right = m_fastest->x() - 12;
-        const qreal w = std::min(210.0, width() * 0.25);
-        return {right - w, 16, w, 68};
+        const qreal top = m_fastest->geometry().bottom() + 114;
+        return {20, top, width() - 40.0, std::min(80.0, m_modes->y() - top - 12)};
     }
 
     void Hero::resizeEvent(QResizeEvent *) { layoutControls(); }
 
     void Hero::layoutControls() {
-        m_modes->adjustSize();
-        m_modes->move(15, height() - 10 - m_modes->height());
+        const int center = width() / 2;
         m_fix->adjustSize();
-        // Keep a dedicated right column for the power button and a pending restart.
-        const bool restart = !m_fix->isHidden();
-        const int rightColumn = restart ? std::max(126, m_fix->width() + 16) : 114;
-        const int powerSize = restart ? 82 : 94;
-        const int center = width() - rightColumn / 2;
-        m_power->setFixedSize(powerSize, powerSize);
-        const int powerRoom = height() - (restart ? m_fix->height() + 8 : 0);
-        m_power->move(center - powerSize / 2, (powerRoom - powerSize) / 2);
+        const int bottom = height() - 16 - (m_fix->isHidden() ? 0 : m_fix->height() + 8);
+        if (!m_fix->isHidden()) m_fix->move(center - m_fix->width() / 2, bottom + 8);
+        const int modeHeight = m_modes->sizeHint().height();
+        m_modes->setGeometry(18, bottom - modeHeight, width() - 36, modeHeight);
         m_fastest->adjustSize();
-        const int left = width() - rightColumn - m_fastest->width() - 4;
-        const int y = left > m_modes->geometry().right() + 8 ? (height() - m_fastest->height()) / 2 : 19;
-        m_fastest->move(left, y);
-        if (restart) m_fix->move(center - m_fix->width() / 2, height() - 8 - m_fix->height());
+        const int powerSize = std::clamp(std::min(width() / 2, bottom - modeHeight - 230), 86, 220);
+        const int margin = std::max(4, (bottom - modeHeight - powerSize - 240) / 2);
+        m_power->setFixedSize(powerSize, powerSize);
+        m_power->move(center - powerSize / 2, margin);
+        m_fastest->move(center - m_fastest->width() / 2, margin + powerSize + 4);
     }
 
     void Hero::paintEvent(QPaintEvent *) {
@@ -248,21 +241,39 @@ namespace Fenosa {
         card.addRoundedRect(body, 14, 14);
         p.fillPath(card, c.surface);
         p.setPen(QPen(c.stroke, 1));
-
-        p.setBrush(Qt::NoBrush);
         p.drawPath(card);
 
+        // A family of contour lines fades before the status label.
+        p.save();
+        p.setClipPath(card);
+        const qreal horizon = m_fastest->y() + 20;
+        QLinearGradient ink(0, 0, 0, horizon);
+        ink.setColorAt(0, alpha(c.accentText, c.dark ? 0.32 : 0.25));
+        ink.setColorAt(1, alpha(c.accentText, 0));
+        p.setPen(QPen(ink, 0.9));
+        for (int y = -40; y < horizon + 40; y += 10) {
+            QPainterPath contour;
+            for (int x = 0; x <= width() + 4; x += 4) {
+                const double wave = 22 * std::sin(x * 0.025 + y * 0.012) + 10 * std::cos(x * 0.048 - y * 0.018)
+                                    + 4 * std::sin(x * 0.092 + y * 0.025);
+                if (x == 0) contour.moveTo(x, y + wave);
+                else contour.lineTo(x, y + wave);
+            }
+            p.drawPath(contour);
+        }
+        p.restore();
+        p.drawLine(18, m_modes->y() - 6, width() - 18, m_modes->y() - 6);
         const Words w = words();
-        const bool traffic = m_status.link == Link::On && !m_down.isEmpty() && width() >= 820;
-        const qreal x = 18;
-        const qreal textRight = (traffic ? trafficRect().left() : m_fastest->x()) - 10;
-        const qreal room = textRight - x;
+        const bool traffic = m_status.link == Link::On && !m_down.isEmpty() && trafficRect().height() >= 18;
+        const qreal x = 14;
+        const qreal room = width() - 2 * x;
+        const qreal y = m_fastest->geometry().bottom() + 10;
 
         // State.
         const QFont state = Fenosa::font(12, QFont::DemiBold);
         const QFontMetricsF stateMetrics(state);
         const qreal stateWidth = std::min(room, stateMetrics.horizontalAdvance(w.state) + 36);
-        const QRectF pill(x, 10, stateWidth, 22);
+        const QRectF pill((width() - stateWidth) / 2, y, stateWidth, 22);
         p.setPen(Qt::NoPen);
         p.setBrush(alpha(w.ink, c.dark ? 0.13 : 0.12));
         p.drawRoundedRect(pill, 11, 11);
@@ -272,23 +283,23 @@ namespace Fenosa {
         p.drawText(pill.adjusted(25, 0, -7, 0), Qt::AlignVCenter | Qt::AlignLeft, stateMetrics.elidedText(w.state, Qt::ElideRight, stateWidth - 32));
 
         // Server.
-        qreal titleX = x;
-        if (!m_status.server.isEmpty()) {
-            drawFlag(p, m_status.flag, QRectF(x, 40, 30, 20));
-            titleX += 39;
-        }
+        const int flagWidth = m_status.server.isEmpty() ? 0 : 39;
         QFont title = Fenosa::font(22, QFont::DemiBold);
-        if (QFontMetricsF(title).horizontalAdvance(w.title) > textRight - titleX) title = Fenosa::font(19, QFont::DemiBold);
+        if (QFontMetricsF(title).horizontalAdvance(w.title) > room - flagWidth) title = Fenosa::font(18, QFont::DemiBold);
+        const QFontMetricsF titleMetrics(title);
+        const QString name = titleMetrics.elidedText(w.title, Qt::ElideRight, room - flagWidth);
+        const qreal start = (width() - titleMetrics.horizontalAdvance(name) - flagWidth) / 2;
+        if (flagWidth) drawFlag(p, m_status.flag, QRectF(start, y + 34, 30, 20));
         p.setFont(title);
         p.setPen(c.text);
-        p.drawText(QRectF(titleX, 35, textRight - titleX, 30), Qt::AlignVCenter | Qt::AlignLeft,
-                   QFontMetricsF(title).elidedText(w.title, Qt::ElideRight, textRight - titleX));
+        p.drawText(QRectF(start + flagWidth, y + 29, room - flagWidth, 30), Qt::AlignVCenter | Qt::AlignLeft, name);
 
-        // Details: two lines at most, the whole text on hover.
+        // With no traffic graph, use the spare height for connection errors.
         const QFont meta = Fenosa::font(13, QFont::Normal, true);
         p.setFont(meta);
         p.setPen(c.muted);
-        m_metaRect = m_showDetails ? QRectF(x, 66, room, 36) : QRectF();
+        const qreal detailHeight = traffic ? 36 : std::max(36.0, m_modes->y() - y - 78);
+        m_metaRect = m_showDetails ? QRectF(x, y + 62, room, detailHeight) : QRectF();
         m_metaFull = w.meta;
         const QFontMetricsF metaMetrics(meta);
         QString shown = w.meta.trimmed();
@@ -297,7 +308,7 @@ namespace Fenosa {
             while (shown.size() > 8 && !fits(shown + QStringLiteral("…"))) shown.chop(4);
             shown = shown.trimmed() + QStringLiteral("…");
         }
-        p.drawText(m_metaRect, Qt::AlignTop | Qt::AlignLeft | Qt::TextWordWrap, shown);
+        p.drawText(m_metaRect, Qt::AlignTop | Qt::AlignHCenter | Qt::TextWordWrap, shown);
 
         if (!traffic) return;
 
@@ -312,6 +323,7 @@ namespace Fenosa {
         };
         rate(t.x(), Glyph::ArrowDown, m_down.last(), c.accentText);
         rate(t.x() + t.width() / 2 + 4, Glyph::ArrowUp, m_up.last(), c.muted);
+        if (t.height() < 40) return;
         const QRectF plot = t.adjusted(0, 30, 0, 0);
         const double top = std::max({1024.0 * 64, *std::ranges::max_element(m_down), *std::ranges::max_element(m_up)});
         const auto line = [&](const QList<double> &values) {
@@ -564,25 +576,24 @@ namespace Fenosa {
         auto *page = new QWidget(this);
         m_stack->addWidget(page);
 
-        auto *box = new QVBoxLayout(page);
-        box->setContentsMargins(24, 8, 24, 10);
+        auto *columns = new QHBoxLayout(page);
+        columns->setSpacing(16);
+        auto *box = new QVBoxLayout;
         box->setSpacing(8);
+        columns->addLayout(box, 3);
 
-        auto *top = new QHBoxLayout;
-        top->setSpacing(6);
-        m_subscription = new SubscriptionButton(page);
-        m_more = new GlyphButton(Glyph::Dots, tr("Действия с подпиской"), page);
-        auto *add = new PillButton(Glyph::Plus, tr("Добавить"), false, page);
-        add->setToolTip(tr("Добавить подписку"));
+        m_controls = new QWidget(this);
+        auto *top = new QHBoxLayout(m_controls);
+        top->setSpacing(4);
+        top->setContentsMargins(0, 0, 0, 0);
+        m_subscription = new SubscriptionButton(m_controls);
+        m_subscription->setMaximumWidth(260);
+        m_more = new GlyphButton(Glyph::Dots, tr("Действия с подпиской"), m_controls);
         top->addWidget(m_subscription);
         top->addWidget(m_more);
-        top->addStretch(1);
-        top->addWidget(add);
-        top->setContentsMargins(0, 0, 0, 0);
-        box->addLayout(top);
 
         m_hero = new Hero(backend, page);
-        box->addWidget(m_hero);
+        columns->addWidget(m_hero, 2);
 
         m_refresh = new ActionTile(Glyph::Refresh, tr("Обновить подписку"), page);
         m_latency = new ActionTile(Glyph::Signal, tr("Проверить задержку"), page);
@@ -604,8 +615,16 @@ namespace Fenosa {
         for (auto *tile : {m_refresh, m_latency, m_speed}) tools->addWidget(tile);
         tools->addStretch(1);
         tools->addWidget(m_sort);
-        tools->addWidget(m_search, 1);
         box->addLayout(tools);
+        box->addWidget(m_search);
+        m_search->hide();
+        auto *dismiss = new QShortcut(QKeySequence(Qt::Key_Escape), m_search);
+        dismiss->setContext(Qt::WidgetShortcut);
+        connect(dismiss, &QShortcut::activated, this, [this] {
+            m_search->clear();
+            m_search->hide();
+            m_list->setFocus();
+        });
 
         auto *servers = new QFrame(page);
         servers->setObjectName("card");
@@ -618,7 +637,6 @@ namespace Fenosa {
 
         connect(m_subscription, &QAbstractButton::clicked, this, &Home::openSwitcher);
         connect(m_more, &QAbstractButton::clicked, this, &Home::openSubscriptionMenu);
-        connect(add, &QAbstractButton::clicked, this, [this] { m_backend->addSubscription(); });
         connect(m_refresh, &QAbstractButton::clicked, this, [this] { m_backend->refreshSubscription(m_backend->subscription()); });
         connect(m_latency, &QAbstractButton::clicked, this, [this] {
             if (m_latency->running()) m_backend->stopTest();
@@ -675,11 +693,15 @@ namespace Fenosa {
     void Home::resizeEvent(QResizeEvent *event) {
         QWidget::resizeEvent(event);
         // Rows wider than this make the eye travel from the name to the latency.
-        const int side = std::max(24, (width() - 1180) / 2);
+        const bool wide = width() >= 810;
+        m_latency->setFixedWidth(wide ? 88 : 36);
+        m_speed->setFixedWidth(wide ? 114 : 36);
+        const int side = std::max(12, (width() - 1480) / 2);
         m_stack->widget(1)->layout()->setContentsMargins(side, 8, side, 10);
     }
 
     void Home::focusSearch() {
+        m_search->show();
         m_search->setFocus(Qt::ShortcutFocusReason);
         m_search->selectAll();
     }
@@ -688,6 +710,7 @@ namespace Fenosa {
         const auto list = m_backend->subscriptions();
         const bool empty = list.isEmpty() || (list.size() == 1 && list.first().servers == 0 && !list.first().remote);
         m_stack->setCurrentIndex(empty ? 0 : 1);
+        m_controls->setVisible(!empty);
         const int current = m_backend->subscription();
         if (current != m_shownSubscription) {
             m_shownSubscription = current;

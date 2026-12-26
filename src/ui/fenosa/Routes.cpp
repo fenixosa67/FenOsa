@@ -256,6 +256,15 @@ namespace FenosaRouting {
     class Page final : public QWidget {
         Q_DECLARE_TR_FUNCTIONS(FenosaRoutes)
 
+        QBoxLayout *columns = nullptr;
+        QBoxLayout *policy = nullptr;
+        void resizeEvent(QResizeEvent *event) override {
+            QWidget::resizeEvent(event);
+            const bool wide = width() >= 1040;
+            columns->setDirection(wide ? QBoxLayout::LeftToRight : QBoxLayout::BottomToTop);
+            policy->setDirection(wide ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+        }
+
         const bool apps;
         const bool direct;
         int shownId = -1;
@@ -905,7 +914,11 @@ namespace FenosaRouting {
     public:
         Page(bool isApps, bool bypass, QWidget *parent) : QWidget(parent), apps(isApps), direct(bypass) {
             using namespace Fenosa;
-            auto *layout = new QVBoxLayout(this);
+            columns = new QBoxLayout(QBoxLayout::BottomToTop, this);
+            columns->setContentsMargins(0, 0, 0, 0);
+            columns->setSpacing(16);
+            auto *layout = new QVBoxLayout;
+            columns->addLayout(layout, 2);
             layout->setContentsMargins(0, 0, 0, 0);
             layout->setSpacing(12);
             auto *card = new QFrame;
@@ -913,7 +926,7 @@ namespace FenosaRouting {
             auto *info = new QVBoxLayout(card);
             info->setContentsMargins(18, 14, 18, 14);
             info->setSpacing(8);
-            auto *policy = new QHBoxLayout;
+            policy = new QHBoxLayout;
             if (!direct) {
                 scope = new Segments({{Glyph::Globe, tr("Всё"), {}}, {Glyph::Check, tr("Только выбранное"), {}}}, tr("Что пускать через сервер"));
                 policy->addWidget(scope);
@@ -928,7 +941,7 @@ namespace FenosaRouting {
             info->addLayout(policy);
             hint = label({});
             info->addWidget(hint);
-            layout->addWidget(card);
+            columns->addWidget(card, 1, Qt::AlignTop);
 
             editor = new QFrame;
             editor->setObjectName("card");

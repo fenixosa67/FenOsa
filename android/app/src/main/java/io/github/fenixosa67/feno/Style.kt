@@ -42,16 +42,16 @@ class Palette(
     val slow = Color.parseColor(slow)
     val bad = Color.parseColor(bad)
     val heart = Color.parseColor(heart)
-    val linked = Color.parseColor(linked) // «Подключено», beside the green button
+    val linked = Color.parseColor(linked)
 
     companion object {
         private val night = Palette(
-            true, "#101320", "#0e1120", "#191d2d", "#23293e", "#2e354e", "#2b3249", "#424e6b", "#f3f5ff", "#afbad1", "#919fbc",
-            "#aca6ff", "#c5bfff", "#17153a", "#302d58", "#81ceff", "#f4c56d", "#ffaa78", "#ff929d", "#ff91b5", "#62d99c",
+            true, "#090e15", "#0c131d", "#101925", "#162332", "#1a304a", "#243449", "#415976", "#f4f8ff", "#b3c2d6", "#90a3be",
+            "#1564dc", "#78caff", "#ffffff", "#10335f", "#63ceff", "#f4c56d", "#ffaa78", "#ff929d", "#43adff", "#76d5ff",
         )
         private val day = Palette(
-            false, "#f5f7fd", "#eff2fc", "#ffffff", "#f0f3fb", "#e6eafa", "#dee4f2", "#bac5dd", "#182039", "#52607b", "#66728c",
-            "#5146df", "#4539c9", "#ffffff", "#e5e6ff", "#2062af", "#905d09", "#b14a13", "#c12f49", "#c53567", "#14794a",
+            false, "#f5f8ff", "#edf3ff", "#ffffff", "#edf3ff", "#dce9ff", "#d2def2", "#acbede", "#0c1839", "#445678", "#586c8b",
+            "#114fda", "#104aca", "#ffffff", "#dbeaff", "#1359bf", "#905d09", "#b14a13", "#c12f49", "#125ae1", "#104aca",
         )
 
         fun of(context: Context): Palette = when (Store.theme) {

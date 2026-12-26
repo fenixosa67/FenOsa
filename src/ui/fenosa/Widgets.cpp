@@ -382,7 +382,14 @@ namespace Fenosa {
         p.drawRoundedRect(body, 11, 11);
 
         const QColor mark = m_running || hot ? c.accentText : isEnabled() ? c.muted : c.faint;
-        drawGlyph(p, m_running && isEnabled() ? Glyph::Close : m_glyph, body.adjusted(8, 8, -8, -8), mark);
+        const bool labelled = width() > 50 && (m_glyph == Glyph::Signal || m_glyph == Glyph::Gauge);
+        const QRectF icon = labelled ? QRectF(10, body.center().y() - 10, 20, 20) : body.adjusted(8, 8, -8, -8);
+        drawGlyph(p, m_running && isEnabled() ? Glyph::Close : m_glyph, icon, mark);
+        if (labelled) {
+            p.setFont(Fenosa::font(13, QFont::Medium));
+            p.setPen(isEnabled() ? c.text : c.faint);
+            p.drawText(body.adjusted(32, 0, -6, 0), Qt::AlignCenter, m_glyph == Glyph::Signal ? tr("Пинг") : tr("Скорость"));
+        }
         if (m_running) {
             QPainterPath clip;
             clip.addRoundedRect(body, 11, 11);
@@ -452,36 +459,24 @@ namespace Fenosa {
 
         const qreal press = isDown() ? 1.5 : 0;
         const QRectF face = disc(65 - press);
-        // The same in the light and in the dark theme. White on their middle has a contrast of more than 3:1.
-        const auto brush = [&](Look look) -> QBrush {
-            if (look == Look::Busy) return c.raised;
-            QLinearGradient g(face.bottomLeft(), face.topRight());
-            g.setColorAt(0, QColor(look == Look::On ? "#12804a" : look == Look::Doubt ? "#a96400" : "#c4273a"));
-            g.setColorAt(1, QColor(look == Look::On ? "#2bb673" : look == Look::Doubt ? "#e0951a" : "#ef5a5f"));
-            return g;
+        const auto ink = [&](Look look) {
+            if (look == Look::On) return c.dark ? QColor("#66caff") : QColor("#226bec");
+            if (look == Look::Doubt) return c.fair;
+            if (look == Look::Busy) return c.strokeStrong;
+            return c.dark ? QColor("#ff626e") : QColor("#d83449");
         };
-        const auto ink = [&](Look look) { return look == Look::Busy ? c.muted : QColor(Qt::white); };
-        const qreal whole = isEnabled() || m_look == Look::Busy ? 1 : 0.45;
+        const QColor edge = mix(ink(m_before), ink(m_look), m_lit);
+        QRadialGradient halo(o, 79 * size);
+        halo.setColorAt(0, c.surface);
+        halo.setColorAt(0.65, mix(c.surface, edge, hot ? 0.18 : 0.08));
+        halo.setColorAt(0.82, alpha(edge, hot ? 0.42 : 0.29));
+        halo.setColorAt(1, alpha(edge, 0));
         p.setPen(Qt::NoPen);
-        // A ring of light around the button, so that not only the colour tells.
-        if (const qreal light = m_look == Look::On ? m_lit : m_before == Look::On ? 1 - m_lit : 0; light > 0) {
-            p.setBrush(alpha(QColor("#2bb673"), 0.24 * light));
-            p.drawEllipse(disc(76));
-        }
-        p.setOpacity(whole);
-        if (m_lit < 1) {
-            p.setBrush(brush(m_before));
-            p.drawEllipse(face);
-        }
-        p.setOpacity(whole * m_lit);
-        p.setBrush(brush(m_look));
+        p.setBrush(halo);
+        p.drawEllipse(disc(79));
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(edge, 4.5 * size));
         p.drawEllipse(face);
-        p.setOpacity(1);
-        if (hot) {
-            p.setBrush(m_look == Look::Busy ? c.hover : isDown() ? alpha(Qt::black, 0.12) : alpha(Qt::white, 0.14));
-            p.drawEllipse(face);
-        }
-
         if (m_look == Look::Busy) {
             p.setPen(QPen(c.strokeStrong, 3 * size, Qt::SolidLine, Qt::RoundCap));
             p.setBrush(Qt::NoBrush);

@@ -191,7 +191,8 @@ def imported(exe):
                 app.type("x", a11y="Вставьте ссылку на подписку")
                 app.click(cls="Fenosa::PillButton", text="Вручную")
             else:
-                app.click(cls="Fenosa::PillButton", text="Добавить")
+                app.click(cls="Fenosa::SubscriptionButton")
+                app.menu("Добавить подписку")
             app.type(fixtures.url("/sub/" + name), cls="QLineEdit", a11y="Ссылка или ключ от провайдера")
             app.click(cls="QPushButton", name="primary")
             app.until(lambda: count() > before, 30, f"servers of {name}")

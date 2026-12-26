@@ -20,7 +20,7 @@ namespace Fenosa {
 
     public:
         explicit Hero(Backend *backend, QWidget *parent = nullptr);
-        QSize sizeHint() const override { return {720, m_showDetails ? 146 : 110}; }
+        QSize sizeHint() const override { return {400, 600}; }
 
     protected:
         void paintEvent(QPaintEvent *event) override;
@@ -66,7 +66,7 @@ namespace Fenosa {
         explicit SubscriptionButton(QWidget *parent = nullptr);
         void show(const Subscription &subscription);
         QSize sizeHint() const override;
-        QSize minimumSizeHint() const override { return {180, sizeHint().height()}; }
+        QSize minimumSizeHint() const override { return {92, sizeHint().height()}; }
 
     protected:
         void paintEvent(QPaintEvent *event) override;
@@ -93,6 +93,7 @@ namespace Fenosa {
     public:
         explicit Home(Backend *backend, QWidget *parent = nullptr);
         void focusSearch();
+        QWidget *subscriptionControls() const { return m_controls; }
 
     protected:
         void resizeEvent(QResizeEvent *event) override;
@@ -110,6 +111,7 @@ namespace Fenosa {
 
         Backend *m_backend;
         QStackedLayout *m_stack;
+        QWidget *m_controls;
         SubscriptionButton *m_subscription;
         GlyphButton *m_more;
         Hero *m_hero;

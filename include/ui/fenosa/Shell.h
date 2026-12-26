@@ -6,13 +6,12 @@
 #include <QWidget>
 
 class QButtonGroup;
+class QBoxLayout;
 class QStackedWidget;
 
 namespace Fenosa {
     class Home;
-    class GlyphButton;
     class NavButton;
-    class Segments;
     class Toast;
 
     // What the window shows: the pages, and the rail that leads to them.
@@ -34,7 +33,7 @@ namespace Fenosa {
         void updateAsked();
 
     protected:
-#ifdef Q_OS_MACOS
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
         void showEvent(QShowEvent *event) override;
 #endif
         void resizeEvent(QResizeEvent *event) override;
@@ -52,9 +51,10 @@ namespace Fenosa {
         QButtonGroup *m_nav;
         QList<NavButton *> m_buttons;
         NavButton *m_update;
-        QWidget *m_themeRow;
-        GlyphButton *m_compactTheme;
-        Segments *m_scheme;
+        QWidget *m_settings;
+        QBoxLayout *m_settingsLayout;
+        QBoxLayout *m_appearance;
+        QButtonGroup *m_scheme;
         Home *m_home = nullptr;
         QWidget *m_lazy[4] = {};
         Toast *m_toast;

@@ -1087,3 +1087,7 @@ target_link_libraries(FenOsa PRIVATE
 )
 
 qt_finalize_executable(FenOsa)
+
+if(WIN32)
+    target_link_libraries(FenOsa PRIVATE dwmapi)
+endif()

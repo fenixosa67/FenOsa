@@ -8,13 +8,17 @@
 #include "include/sys/macos/MacOS.h"
 #endif
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <dwmapi.h>
+#endif
 #include <QTimer>
 #include <QButtonGroup>
 #include <QEvent>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMenu>
+#include <QFontMetrics>
 #include <QPainter>
 #include <QShortcut>
 #include <QStackedWidget>
@@ -23,7 +27,20 @@
 
 namespace Fenosa {
     namespace {
-        constexpr int foldBelow = 900;
+#ifdef Q_OS_WIN
+        void syncCaption(WId id) {
+            const HWND hwnd = reinterpret_cast<HWND>(id);
+            const auto &c = colors();
+            const BOOL dark = c.dark;
+            const auto rgb = [](QColor v) { return RGB(v.red(), v.green(), v.blue()); };
+            const COLORREF background = rgb(c.window), foreground = rgb(c.text);
+            // Older Windows SDKs lack these enum names. Unsupported attributes leave native defaults.
+            DwmSetWindowAttribute(hwnd, 20 /* immersive dark mode */, &dark, sizeof(dark));
+            DwmSetWindowAttribute(hwnd, 35 /* caption color */, &background, sizeof(background));
+            DwmSetWindowAttribute(hwnd, 36 /* text color */, &foreground, sizeof(foreground));
+        }
+#endif
+        constexpr int foldBelow = 940;
 
         class Rail final : public QWidget {
         public:
@@ -35,22 +52,76 @@ namespace Fenosa {
                 const auto &c = colors();
                 QPainter p(this);
                 p.setRenderHint(QPainter::Antialiasing);
-                // Fade the sidebar into the window colour at the native title bar.
-                QLinearGradient backdrop(0, 0, 0, 120);
+                QLinearGradient backdrop(0, 0, 0, height());
                 backdrop.setColorAt(0, c.window);
                 backdrop.setColorAt(1, c.side);
                 p.fillRect(rect(), backdrop);
-                p.fillRect(QRect(width() - 1, 16, 1, height() - 32), c.stroke);
-                const QRectF badge(folded ? (width() - 36) / 2.0 : 24, 18, 36, 36);
-                p.setPen(Qt::NoPen);
-                p.setBrush(wingBrush(badge));
-                p.drawRoundedRect(badge, 11, 11);
-                p.fillPath(wingMark(badge.adjusted(6, 6, -6, -6)), c.onAccent);
+                p.fillRect(QRect(0, height() - 1, width(), 1), c.stroke);
+                const QRectF badge(18, (height() - 32) / 2.0, 32, 32);
+                p.fillPath(wingMark(badge), wingBrush(badge));
                 if (folded) return;
                 p.setPen(c.text);
                 p.setFont(Fenosa::font(21, QFont::Bold));
-                p.drawText(QRectF(71, 18, width() - 76, 36), Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("Feno"));
+                p.drawText(QRectF(58, 0, 65, height()), Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("Feno"));
+                p.fillRect(QRect(124, 17, 1, height() - 34), c.stroke);
             }
+        };
+
+        class ThemeChoice final : public QAbstractButton {
+        public:
+            ThemeChoice(int scheme, const QString &label, QWidget *parent) : QAbstractButton(parent), m_scheme(scheme) {
+                setText(label);
+                setAccessibleName(label);
+                setCheckable(true);
+                setCursor(Qt::PointingHandCursor);
+                setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            }
+
+            QSize sizeHint() const override { return {96, 98}; }
+
+        protected:
+            void paintEvent(QPaintEvent *) override {
+                const auto &c = colors();
+                QPainter p(this);
+                p.setRenderHint(QPainter::Antialiasing);
+                const QRectF panel(2, 2, width() - 4, height() - 29);
+                QPainterPath clip;
+                clip.addRoundedRect(panel, 9, 9);
+                p.save();
+                p.setClipPath(clip);
+                const QColor light(229, 239, 255), dark(16, 29, 49);
+                p.fillRect(panel, m_scheme == 2 ? dark : light);
+                if (m_scheme == 0) {
+                    QPainterPath half;
+                    half.moveTo(panel.topRight());
+                    half.lineTo(panel.bottomLeft());
+                    half.lineTo(panel.bottomRight());
+                    p.fillPath(half, dark);
+                }
+                p.setPen(QPen(QColor(48, 132, 238, 120), 0.9));
+                for (int y = 16; y < height(); y += 6) {
+                    QPainterPath curve;
+                    curve.moveTo(0, y + 15);
+                    curve.cubicTo(width() * .42, y + 16, width() * .48, y - 18, width(), y - 7);
+                    p.drawPath(curve);
+                }
+                p.restore();
+                p.setPen(QPen(isChecked() || hasFocus() ? c.accent : underMouse() ? c.accentText : c.stroke, isChecked() ? 2 : 1));
+                p.drawPath(clip);
+                if (isChecked()) {
+                    const QRectF dot(width() - 26, 7, 18, 18);
+                    p.setPen(Qt::NoPen);
+                    p.setBrush(c.accent);
+                    p.drawEllipse(dot);
+                    drawGlyph(p, Glyph::Check, dot.adjusted(3, 3, -3, -3), c.onAccent);
+                }
+                p.setPen(isChecked() ? c.accentText : c.text);
+                p.setFont(Fenosa::font(13, QFont::Medium));
+                p.drawText(QRect(0, height() - 24, width(), 24), Qt::AlignCenter, text());
+            }
+
+        private:
+            int m_scheme;
         };
     } // namespace
 
@@ -61,12 +132,12 @@ namespace Fenosa {
         outer->addWidget(m_content);
         m_content->setObjectName("fenosa");
         m_content->setAttribute(Qt::WA_StyledBackground);
-        auto *columns = new QHBoxLayout(m_content);
+        auto *columns = new QVBoxLayout(m_content);
         columns->setContentsMargins(0, 0, 0, 0);
         columns->setSpacing(0);
         m_rail = new Rail(m_content);
-        auto *rail = new QVBoxLayout(m_rail);
-        rail->setContentsMargins(12, 80, 13, 18);
+        auto *rail = new QHBoxLayout(m_rail);
+        m_rail->setFixedHeight(68);
         rail->setSpacing(5);
         m_nav = new QButtonGroup(this);
         const struct {
@@ -86,41 +157,35 @@ namespace Fenosa {
             rail->addWidget(button);
         }
         rail->addStretch(1);
-        m_update = new NavButton(Glyph::Update, tr("Проверить обновления"), m_rail);
+        m_settings = new QWidget(m_content);
+        m_settings->hide();
+        m_settingsLayout = new QHBoxLayout(m_settings);
+        m_settingsLayout->setContentsMargins(0, 0, 0, 0);
+        m_appearance = new QVBoxLayout;
+        m_appearance->addWidget(makeLabel(tr("Оформление"), "strong", m_settings));
+        auto *choices = new QHBoxLayout;
+        m_scheme = new QButtonGroup(this);
+        const QStringList labels{tr("Системная"), tr("Светлая"), tr("Тёмная")};
+        for (int i = 0; i < labels.size(); ++i) {
+            auto *choice = new ThemeChoice(i, labels.at(i), m_settings);
+            m_scheme->addButton(choice, i);
+            choices->addWidget(choice);
+        }
+        m_appearance->addLayout(choices);
+        m_update = new NavButton(Glyph::Update, tr("Проверить обновления"), m_settings);
         m_update->setObjectName("update");
         m_update->setCheckable(false);
-        rail->addWidget(m_update);
-        rail->addSpacing(4);
+        m_update->setMinimumWidth(222);
+        m_appearance->addWidget(m_update);
         connect(m_update, &QAbstractButton::clicked, this, &Shell::updateAsked);
-        m_scheme = new Segments({{Glyph::Screen, tr("Как в системе"), tr("Тема как в системе")}, {Glyph::Sun, tr("Светлая"), tr("Светлая тема (по умолчанию)")}, {Glyph::Moon, tr("Тёмная"), tr("Тёмная тема")}},
-                                tr("Тема"), true, m_rail);
-        m_themeRow = new QWidget(m_rail);
-        auto *themeRow = new QHBoxLayout(m_themeRow);
-        themeRow->setContentsMargins(14, 0, 10, 0);
-        themeRow->addWidget(makeLabel(tr("Тема"), "muted", m_themeRow));
-        themeRow->addStretch();
-        themeRow->addWidget(m_scheme);
-        rail->addWidget(m_themeRow);
-        m_compactTheme = new GlyphButton(Glyph::Sun, tr("Тема"), m_rail);
-        rail->addWidget(m_compactTheme, 0, Qt::AlignHCenter);
-        connect(m_compactTheme, &QAbstractButton::clicked, this, [this] {
-            auto *menu = makeMenu(m_compactTheme);
-            const QStringList labels{tr("Как в системе"), tr("Светлая"), tr("Тёмная")};
-            for (int i = 0; i < labels.size(); ++i) {
-                QAction *action = menu->addAction(labels.at(i));
-                action->setCheckable(true);
-                action->setChecked(i == m_scheme->current());
-                connect(action, &QAction::triggered, this, [this, i] { selectScheme(i); });
-            }
-            menu->popup(m_compactTheme->mapToGlobal(QPoint(m_compactTheme->width(), 0)));
-        });
+        m_settingsLayout->addLayout(m_appearance);
         columns->addWidget(m_rail);
         m_pages = new QStackedWidget(m_content);
         columns->addWidget(m_pages, 1);
         m_toast = new Toast(this);
 
         connect(m_nav, &QButtonGroup::idClicked, this, [this](int id) { open(static_cast<Page>(id)); });
-        connect(m_scheme, &Segments::picked, this, &Shell::selectScheme);
+        connect(m_scheme, &QButtonGroup::idClicked, this, &Shell::selectScheme);
         connect(m_backend, &Backend::notice, m_toast, &Toast::say);
         connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] { dress(); });
 
@@ -135,16 +200,16 @@ namespace Fenosa {
         });
         for (int i = 0; i < 4; ++i) shortcut(QKeySequence(Qt::ALT | static_cast<Qt::Key>(Qt::Key_1 + i)), [this, i] { open(static_cast<Page>(i)); });
 
-        m_scheme->setCurrent(m_backend->scheme());
+        if (auto *choice = m_scheme->button(m_backend->scheme())) choice->setChecked(true);
         dress();
         open(Connection);
+        rail->addWidget(m_home->subscriptionControls());
         fold();
         // Warm the application index after the first frame, before the tab is opened.
         QTimer::singleShot(350, this, [this] { pageAt(ViaVpn); });
     }
 
     void Shell::selectScheme(int index) {
-        m_scheme->setCurrent(index);
         m_backend->setScheme(index);
         dress();
     }
@@ -157,6 +222,8 @@ namespace Fenosa {
         if (m_content->styleSheet() != sheet) m_content->setStyleSheet(sheet);
 #ifdef Q_OS_MACOS
         if (isVisible()) Mac_SetTitleBarBackground(window()->winId(), colors().window);
+#elif defined(Q_OS_WIN)
+        if (isVisible()) syncCaption(window()->winId());
 #endif
         update();
     }
@@ -169,7 +236,10 @@ namespace Fenosa {
             case Connection: widget = m_home = new Home(m_backend, m_pages); break;
             case ViaVpn: widget = m_backend->makeRoutes(true, m_pages); break;
             case Bypass: widget = m_backend->makeRoutes(false, m_pages); break;
-            case Shields: widget = new Protection(m_backend, m_pages); break;
+            case Shields:
+                widget = m_settings;
+                m_settingsLayout->insertWidget(0, new Protection(m_backend, m_settings), 1);
+                break;
         }
         m_pages->addWidget(widget);
         return m_lazy[page] = widget;
@@ -192,18 +262,29 @@ namespace Fenosa {
     void Shell::fold() {
         const bool folded = width() < foldBelow;
         static_cast<Rail *>(m_rail)->folded = folded;
-        m_rail->setFixedWidth(folded ? 73 : 228);
-        for (auto *button : m_buttons) button->setCompact(folded);
-        m_update->setCompact(folded);
-        m_themeRow->setVisible(!folded);
-        m_compactTheme->setVisible(folded);
+        m_rail->layout()->setContentsMargins(folded ? 60 : 138, 6, 12, 6);
+        for (auto *button : m_buttons) {
+            button->setCompact(folded);
+            const int label = QFontMetrics(Fenosa::font(15, QFont::DemiBold)).horizontalAdvance(button->text());
+            button->setFixedWidth(folded ? 48 : label + 58);
+        }
+        m_home->subscriptionControls()->setMaximumWidth(qBound(180, width() - (folded ? 300 : 760), 310));
+        m_settingsLayout->setDirection(folded ? QBoxLayout::BottomToTop : QBoxLayout::LeftToRight);
+        m_appearance->setContentsMargins(folded ? 6 : 14, 14, folded ? 6 : 20, 12);
+        m_appearance->setDirection(folded ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
+        for (auto *choice : m_scheme->buttons()) choice->setFixedSize(folded ? 82 : 96, folded ? 62 : 98);
+        m_settingsLayout->setAlignment(m_appearance, folded ? Qt::AlignVCenter : Qt::AlignTop);
         m_rail->update();
     }
 
-#ifdef Q_OS_MACOS
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
     void Shell::showEvent(QShowEvent *event) {
         QWidget::showEvent(event);
+#ifdef Q_OS_WIN
+        syncCaption(window()->winId());
+#else
         Mac_SetTitleBarBackground(window()->winId(), colors().window);
+#endif
     }
 #endif
 

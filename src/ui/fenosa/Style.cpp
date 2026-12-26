@@ -23,52 +23,52 @@ namespace Fenosa {
         Palette darkPalette() {
             Palette c;
             c.dark = true;
-            c.window = QColor("#101320");
-            c.side = QColor("#0e1120");
-            c.surface = QColor("#191d2d");
-            c.raised = QColor("#23293e");
-            c.hover = QColor("#2e354e");
-            c.stroke = QColor("#2b3249");
-            c.strokeStrong = QColor("#424e6b");
+            c.window = QColor("#090e16");
+            c.side = QColor("#0c121c");
+            c.surface = QColor("#101823");
+            c.raised = QColor("#192536");
+            c.hover = QColor("#203148");
+            c.stroke = QColor("#253446");
+            c.strokeStrong = QColor("#435873");
             c.text = QColor("#f3f5ff");
             c.muted = QColor("#afbad1");
             c.faint = QColor("#919fbc");
-            c.accent = QColor("#aca6ff");
-            c.accentText = QColor("#c5bfff");
-            c.onAccent = QColor("#17153a");
-            c.accentSoft = QColor("#302d58");
-            c.good = QColor("#81ceff");
+            c.accent = QColor("#1464d9");
+            c.accentText = QColor("#78c5ff");
+            c.onAccent = QColor("#ffffff");
+            c.accentSoft = QColor("#11325a");
+            c.good = QColor("#67ceff");
             c.fair = QColor("#f4c56d");
             c.slow = QColor("#ffaa78");
             c.bad = QColor("#ff929d");
-            c.heart = QColor("#ff91b5");
-            c.linked = QColor("#62d99c");
+            c.heart = QColor("#399fff");
+            c.linked = QColor("#60c6ff");
             return c;
         }
 
         Palette lightPalette() {
             Palette c;
             c.dark = false;
-            c.window = QColor("#f5f7fd");
-            c.side = QColor("#eff2fc");
+            c.window = QColor("#f3f7ff");
+            c.side = QColor("#eaf1ff");
             c.surface = QColor("#ffffff");
-            c.raised = QColor("#f0f3fb");
-            c.hover = QColor("#e6eafa");
+            c.raised = QColor("#edf4ff");
+            c.hover = QColor("#dfeaff");
             c.stroke = QColor("#dee4f2");
             c.strokeStrong = QColor("#bac5dd");
             c.text = QColor("#182039");
             c.muted = QColor("#52607b");
             c.faint = QColor("#66728c");
-            c.accent = QColor("#5146df");
-            c.accentText = QColor("#4539c9");
+            c.accent = QColor("#1256dd");
+            c.accentText = QColor("#104fca");
             c.onAccent = QColor("#ffffff");
-            c.accentSoft = QColor("#e5e6ff");
+            c.accentSoft = QColor("#dceaff");
             c.good = QColor("#2062af");
             c.fair = QColor("#905d09");
             c.slow = QColor("#b14a13");
             c.bad = QColor("#c12f49");
-            c.heart = QColor("#c53567");
-            c.linked = QColor("#14794a");
+            c.heart = QColor("#165ee6");
+            c.linked = QColor("#155bca");
             return c;
         }
 

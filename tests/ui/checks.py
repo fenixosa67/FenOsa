@@ -67,7 +67,8 @@ class Case:
             app.type(self.fx.url("/sub/" + name), a11y="Вставьте ссылку на подписку")
             app.click(cls="Fenosa::PillButton", text="Вручную")
         else:
-            app.click(cls="Fenosa::PillButton", text="Добавить")
+            app.click(cls="Fenosa::SubscriptionButton")
+            app.menu("Добавить подписку")
         app.type(self.fx.url("/sub/" + name), cls="QLineEdit", a11y="Ссылка или ключ от провайдера")
         app.click(cls="QPushButton", name="primary")
         app.until(lambda: self.fx.times("/sub/" + name), what="the subscription is requested")
@@ -1190,7 +1191,8 @@ def device_id(t):
             app.type(url, a11y="Вставьте ссылку на подписку")
             app.click(cls="Fenosa::PillButton", text="Вручную")
         else:
-            app.click(cls="Fenosa::PillButton", text="Добавить")
+            app.click(cls="Fenosa::SubscriptionButton")
+            app.menu("Добавить подписку")
         app.type(url, cls="QLineEdit", a11y="Ссылка или ключ от провайдера")
         app.click(cls="QPushButton", name="primary")
 
@@ -1228,7 +1230,8 @@ def known_names(t):
             app.type(t.fx.url("/sub/" + name), a11y="Вставьте ссылку на подписку")
             app.click(cls="Fenosa::PillButton", text="Вручную")
         else:
-            app.click(cls="Fenosa::PillButton", text="Добавить")
+            app.click(cls="Fenosa::SubscriptionButton")
+            app.menu("Добавить подписку")
         app.type(t.fx.url("/sub/" + name), cls="QLineEdit", a11y="Ссылка или ключ от провайдера")
         app.click(cls="QPushButton", name="primary")
         said = app.wait(cls="Fenosa::Toast")["about"]
@@ -1362,13 +1365,17 @@ def lists(t):
             clipped = [w for w in app.find() if w["windowClass"] == "Fenosa::Window" and w["geometry"][0] + w["geometry"][2] > width + 1]
             t.expect(not clipped, f"{count} at {width}x{height}: nothing beyond the edge {[w['class'] for w in clipped]}")
             scroll = app.send("scroll", sel={"name": "servers"})
+            app.key("Ctrl+F", name="servers")
             typed = app.type("фин", a11y="Найти сервер")
             found = app.rows(limit=0)["count"]
             cleared = app.type("", a11y="Найти сервер")
             t.expect(found == len([1 for i in range(count) if i % 4 == 2]), f"search finds {found}")
             t.note(f"{count} at {width}x{height}: scroll {scroll['average']:.1f} ms a frame, worst {scroll['worst']:.1f}; search {typed:.0f} ms, clearing {cleared:.0f} ms")
+            app.key("Esc", a11y="Найти сервер")
+            app.until(lambda: not app.find(a11y="Найти сервер"), what="search is dismissed")
             shot(app, f"list-{count}-{width}")
     before = memory_mb(app.process.pid)
+    app.key("Ctrl+F", name="servers")
     for _ in range(40):
         app.type("гер", a11y="Найти сервер")
         app.type("", a11y="Найти сервер")
@@ -1473,6 +1480,7 @@ def latency(t):
         results = dict(db.execute("SELECT name, latency FROM profiles"))
     t.expect(results["Быстрый"] > 0 and results["Медленный 1"] > results["Быстрый"] and results["Мёртвый"] == -1, f"results: {results}")
     # The filter: the tile measures what is shown, "Самый быстрый" the whole subscription.
+    app.key("Ctrl+F", name="servers")
     app.type("Медленный", a11y="Найти сервер")
     seen = len(t.fx.proxied[fast])
     app.click(cls="Fenosa::ActionTile", has="Проверить задержку")

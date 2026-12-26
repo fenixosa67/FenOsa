@@ -364,8 +364,8 @@ class Segments(private val kit: Kit, private val labels: List<Pair<Glyph?, Strin
 @SuppressLint("ViewConstructor")
 class PowerButton(private val kit: Kit) : View(kit.context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val glyph = GlyphDrawable(Glyph.Power, kit.dp(34), kit.colors.muted, 1.9f)
-    private val lit = GlyphDrawable(Glyph.Power, kit.dp(34), Color.WHITE, 1.9f)
+    private val glyph = GlyphDrawable(Glyph.Power, kit.dp(52), kit.colors.muted, 1.9f)
+    private val lit = GlyphDrawable(Glyph.Power, kit.dp(52), kit.colors.text, 1.9f)
     private var look = lookNow()
     private var before = look
     private var share = 1f // how far the new look has taken over
@@ -384,11 +384,10 @@ class PowerButton(private val kit: Kit) : View(kit.context) {
     init {
         isClickable = true
         isFocusable = true
-        layoutParams = LinearLayout.LayoutParams(kit.dp(88), kit.dp(88))
     }
 
     private enum class Look(val low: String, val high: String) {
-        Off("#c4273a", "#ef5a5f"), Busy("", ""), On("#12804a", "#2bb673"), Silent("#a96400", "#e0951a")
+        Off("#c4273a", "#ef5a5f"), Busy("", ""), On("#1470fa", "#6bd4ff"), Silent("#a96400", "#e0951a")
     }
 
     private fun lookNow() = when (Link.phase) {
@@ -438,27 +437,32 @@ class PowerButton(private val kit: Kit) : View(kit.context) {
     override fun onDraw(canvas: Canvas) {
         val c = kit.colors
         val middle = width / 2f
-        val radius = middle - kit.dp(6)
+        val radius = middle - kit.dp(17)
         paint.style = Paint.Style.FILL
-        // A ring of light around the button, so that not only the colour tells.
-        val light = if (look == Look.On) share else if (before == Look.On) 1 - share else 0f
-        if (light > 0) {
-            paint.color = withAlpha(Color.parseColor(Look.On.high), 0.26f * light)
-            canvas.drawCircle(middle, middle, middle, paint)
-        }
-        fun disc(look: Look, opacity: Float) {
-            if (look == Look.Busy) {
-                paint.color = c.raised
-            } else {
-                paint.color = Color.BLACK
-                paint.shader = LinearGradient(0f, height.toFloat(), width.toFloat(), 0f, Color.parseColor(look.low), Color.parseColor(look.high), Shader.TileMode.CLAMP)
+        paint.color = c.surface
+        canvas.drawCircle(middle, middle, radius, paint)
+        fun ring(state: Look, opacity: Float) {
+            val low = if (state == Look.Busy) c.strokeStrong else Color.parseColor(state.low)
+            val high = when {
+                state == Look.Busy -> c.strokeStrong
+                state == Look.On && !c.dark -> Color.rgb(45, 154, 255)
+                else -> Color.parseColor(state.high)
             }
+            paint.style = Paint.Style.STROKE
+            for (spread in 1..5) {
+                paint.strokeWidth = kit.dp(5 + spread * 4).toFloat()
+                paint.color = withAlpha(high, opacity * 0.045f)
+                canvas.drawCircle(middle, middle, radius, paint)
+            }
+            paint.strokeWidth = kit.dp(5).toFloat()
+            paint.shader = LinearGradient(0f, height.toFloat(), width.toFloat(), 0f, low, high, Shader.TileMode.CLAMP)
             paint.alpha = (255 * opacity).toInt()
             canvas.drawCircle(middle, middle, radius, paint)
             paint.shader = null
         }
-        if (share < 1) disc(before, 1f)
-        disc(look, share)
+        if (share < 1) ring(before, 1f - share)
+        ring(look, share)
+        paint.style = Paint.Style.FILL
         if (isPressed) {
             paint.color = withAlpha(if (c.dark) Color.WHITE else Color.BLACK, 0.12f)
             canvas.drawCircle(middle, middle, radius, paint)

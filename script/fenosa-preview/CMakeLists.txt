@@ -26,3 +26,7 @@ target_compile_options(preview PRIVATE -Wall -Wextra)
 add_executable(icons ../fenosa-icons.cpp ${ROOT}/src/ui/fenosa/Style.cpp ${ROOT}/include/ui/fenosa/Style.h)
 target_include_directories(icons PRIVATE ${ROOT})
 target_link_libraries(icons PRIVATE Qt6::Widgets)
+
+if(WIN32)
+    target_link_libraries(preview PRIVATE dwmapi)
+endif()

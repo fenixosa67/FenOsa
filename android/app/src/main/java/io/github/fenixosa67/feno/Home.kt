@@ -8,9 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.SystemClock
-import android.text.Editable
 import android.text.TextUtils
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -49,8 +47,36 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private val name = kit.text("", 21, bold = true, lines = 2)
     private val about = kit.text("", 14, c.muted)
     private val flow = kit.text("", 14, bold = true, lines = 1)
+    private val trafficLine = object : View(activity) {
+        private val history = FloatArray(40)
+        private val path = android.graphics.Path()
+        private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = kit.dp(1.5f).toFloat()
+            color = c.good
+        }
+
+        fun sample(rate: Long) {
+            history.copyInto(history, 0, 1)
+            history[history.lastIndex] = rate.toFloat()
+            invalidate()
+        }
+
+        fun reset() = history.fill(0f)
+
+        override fun onDraw(canvas: Canvas) {
+            val scale = (height - 2 * ink.strokeWidth) / (history.maxOrNull() ?: 0f).coerceAtLeast(1f)
+            path.rewind()
+            for (i in history.indices) {
+                val y = height - ink.strokeWidth - history[i] * scale
+                if (i == 0) path.moveTo(0f, y) else path.lineTo(width * i.toFloat() / history.lastIndex, y)
+            }
+            canvas.drawPath(path, ink)
+        }
+    }
+    private val trafficRow = kit.row(flow.at(0, WRAP, 1f), trafficLine.at(kit.dp(86), kit.dp(24), start = 8)).apply { visibility = View.GONE }
     private val power = PowerButton(kit)
-    private val fastest = kit.button("Самый быстрый", glyph = Glyph.Bolt) { connectFastest() }
+    private val fastest = kit.button("Самый быстрый", main = true, glyph = Glyph.Bolt) { connectFastest() }
     private val count = kit.text("", 16, bold = true, lines = 1)
     private val arrow = kit.image(Glyph.Down, c.muted)
     private val group = kit.row(arrow, count.at(0, WRAP, 1f, start = 10))
@@ -58,8 +84,6 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private val pulse = kit.iconButton(Glyph.Signal, "Проверить задержку", framed = true) { measure(Measure.Kind.Latency) }
     private val gauge = kit.iconButton(Glyph.Gauge, "Проверить скорость", framed = true) { measure(Measure.Kind.Speed) }
     private val tools = kit.row()
-    private val search = kit.input("Найти сервер")
-    private val searchRow = kit.row()
     private val empty = kit.column()
     private val adapter = Servers()
     private val list = ListView(activity)
@@ -73,7 +97,11 @@ class HomePage(activity: MainActivity) : Page(activity) {
     init {
         val root = view as LinearLayout
         val names = kit.column(kit.row(title.at(WRAP, WRAP, 1f), kit.image(Glyph.Down, c.muted, 20).at(WRAP, WRAP, start = 2)).at(WRAP, WRAP), usage)
-        val head = kit.row(kit.tile(Glyph.Link), names.at(0, WRAP, 1f, start = 12)).apply {
+        val logo = ImageView(activity).apply {
+            setImageResource(R.drawable.ic_feno)
+            setColorFilter(c.accentText)
+        }
+        val head = kit.row(logo.at(kit.dp(36), kit.dp(36)), names.at(0, WRAP, 1f, start = 12)).apply {
             background = kit.pressable(Color.TRANSPARENT, 14)
             contentDescription = "Список подписок"
             isFocusable = true
@@ -84,28 +112,47 @@ class HomePage(activity: MainActivity) : Page(activity) {
             kit.row(
                 head.at(0, WRAP, 1f),
                 kit.iconButton(Glyph.Dots, "Действия с подпиской") { subscriptionMenu() },
-                kit.iconButton(Glyph.Plus, "Добавить подписку", c.accentText, framed = true) { AddSheet(activity).show() },
             ).at(top = 6, start = 10, end = 16),
         )
-        searchRow.addView(search, LinearLayout.LayoutParams(0, WRAP, 1f))
-        searchRow.addView(kit.iconButton(Glyph.Close, "Закрыть поиск") { closeSearch() })
-        searchRow.visibility = View.GONE
-        root.addView(searchRow.at(top = 6, start = 16, end = 8))
-        search.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(text: Editable) = refresh()
-            override fun beforeTextChanged(text: CharSequence, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(text: CharSequence, a: Int, b: Int, c: Int) {}
-        })
-
         state.compoundDrawablePadding = kit.dp(6)
-        val line = kit.row(flag.at(kit.dp(34), kit.dp(24), end = 10), name.at(0, WRAP, 1f))
-        val card = kit.card(
-            kit.row(
-                kit.column(state.at(WRAP, WRAP), line.at(top = 10), about.at(top = 4), flow.at(top = 8)).at(0, WRAP, 1f, end = 12),
-                power,
-            ),
-            fastest.at(top = 12),
-        )
+        name.gravity = Gravity.CENTER
+        about.gravity = Gravity.CENTER
+        val line = kit.row(flag.at(kit.dp(30), kit.dp(21), end = 8), name.at(WRAP, WRAP))
+        val halo = object : android.widget.FrameLayout(activity) {
+            private val contour = android.graphics.Path()
+            private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = resources.displayMetrics.density * 0.75f
+                color = withAlpha(c.accentText, if (c.dark) 0.21f else 0.16f)
+            }
+            init {
+                setWillNotDraw(false)
+                addView(power, android.widget.FrameLayout.LayoutParams(kit.dp(156), kit.dp(156), Gravity.CENTER))
+            }
+            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+                super.onSizeChanged(w, h, oldw, oldh)
+                contour.rewind()
+                val unit = resources.displayMetrics.density
+                for (i in -15..15) {
+                    val y = h / 2f + i * unit * 8
+                    val wave = unit * kotlin.math.sin(i * 0.28).toFloat() * 32
+                    contour.moveTo(0f, y)
+                    contour.cubicTo(w * .19f, y + wave, w * .23f, y - wave, w * .5f, y)
+                    contour.cubicTo(w * .71f, y + wave, w * .83f, y - wave, w.toFloat(), y)
+                }
+            }
+            override fun onDraw(canvas: Canvas) {
+                canvas.drawPath(contour, ink)
+            }
+        }
+        val card = kit.column(
+            halo.at(height = kit.dp(156)),
+            fastest.at(WRAP, WRAP, top = 4),
+            state.at(WRAP, WRAP, top = 12),
+            line.at(WRAP, WRAP, top = 6),
+            about.at(WRAP, WRAP, top = 2),
+            trafficRow.at(top = 8, start = 8, end = 8),
+        ).apply { gravity = Gravity.CENTER_HORIZONTAL }
         group.apply {
             background = kit.pressable(c.surface, 14, c.stroke)
             minimumHeight = kit.dp(50)
@@ -114,8 +161,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
             setOnClickListener { fold() }
         }
         val sort = kit.iconButton(Glyph.Sort, "Сортировка серверов", framed = true) { chooseSort() }
-        val find = kit.iconButton(Glyph.Search, "Найти сервер", framed = true) { openSearch() }
-        for ((place, button) in listOf(reload, pulse, gauge, sort, find).withIndex()) tools.addView(button.at(0, kit.dp(44), 1f, start = if (place == 0) 0 else 6))
+        for ((place, button) in listOf(reload, pulse, gauge, sort).withIndex()) tools.addView(button.at(0, kit.dp(44), 1f, start = if (place == 0) 0 else 6))
         val header = kit.column(note.at(top = 2, start = 4, end = 4, bottom = 4), card.at(top = 6), group.at(top = 12), tools.at(top = 8, bottom = 6), empty)
         header.setPadding(kit.dp(16), 0, kit.dp(16), 0)
         list.apply {
@@ -194,7 +240,10 @@ class HomePage(activity: MainActivity) : Page(activity) {
             else -> ""
         }
         about.visibility = if (about.text.isEmpty()) View.GONE else View.VISIBLE
-        if (!Link.isUp) flow.visibility = View.GONE
+        if (!Link.isUp) {
+            trafficRow.visibility = View.GONE
+            trafficLine.reset()
+        }
     }
 
     private fun time(): String {
@@ -212,7 +261,8 @@ class HomePage(activity: MainActivity) : Page(activity) {
                 val now = SystemClock.elapsedRealtime()
                 if (Link.isUp && lastTime > 0 && up >= lastUp && down >= lastDown && now > lastTime) {
                     flow.text = "↓ ${sized((down - lastDown) * 1000 / (now - lastTime))}/с    ↑ ${sized((up - lastUp) * 1000 / (now - lastTime))}/с"
-                    flow.visibility = View.VISIBLE
+                    trafficLine.sample(((down - lastDown) + (up - lastUp)) * 1000 / (now - lastTime))
+                    trafficRow.visibility = View.VISIBLE
                 }
                 lastUp = up
                 lastDown = down
@@ -257,7 +307,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
 
     private fun measure(kind: Measure.Kind) {
         if (Measure.kind != null) return Measure.cancel()
-        val servers = if (search.text.isNotBlank() && searchRow.visibility == View.VISIBLE) shown else Store.shown()?.servers.orEmpty()
+        val servers = Store.shown()?.servers.orEmpty()
         if (kind == Measure.Kind.Latency || servers.size <= 3) return Measure.run(kind, servers)
         val chosen = Store.selectedServer()
         Sheet(activity, "Проверить скорость").apply {
@@ -268,25 +318,13 @@ class HomePage(activity: MainActivity) : Page(activity) {
         }
     }
 
-    private fun openSearch() {
-        searchRow.visibility = View.VISIBLE
-        search.showKeyboard()
-    }
-
-    private fun closeSearch() {
-        search.hideKeyboard()
-        search.setText("")
-        searchRow.visibility = View.GONE
-        refresh()
-    }
-
     /** Hides the servers of the subscription, or shows them again. */
     private fun fold() {
         val item = Store.shown() ?: return
         item.isFolded = !item.isFolded
         Store.save()
         arrow.animate().rotation(if (item.isFolded) -90f else 0f).setDuration(180).start()
-        if (searchRow.visibility == View.VISIBLE) closeSearch() else refresh()
+        refresh()
     }
 
     private fun chooseSort() = Sheet(activity, "Сортировка серверов").apply {
@@ -372,13 +410,11 @@ class HomePage(activity: MainActivity) : Page(activity) {
 
     private fun refreshServers(item: Subscription?) {
         val all = item?.servers.orEmpty()
-        val wanted = search.text.toString().trim().lowercase()
-        val found = if (wanted.isEmpty()) all else all.filter { wanted in it.name.lowercase() || wanted == it.flag.lowercase() }
         val sorted = when (Store.sort) {
-            "ms" -> found.sortedBy { server -> Store.ms[server.key]?.takeIf { it > 0 } ?: Int.MAX_VALUE }
-            "speed" -> found.sortedByDescending { Store.speeds[it.key]?.down ?: 0.0 }
-            "name" -> found.sortedBy { it.name.lowercase() }
-            else -> found
+            "ms" -> all.sortedBy { server -> Store.ms[server.key]?.takeIf { it > 0 } ?: Int.MAX_VALUE }
+            "speed" -> all.sortedByDescending { Store.speeds[it.key]?.down ?: 0.0 }
+            "name" -> all.sortedBy { it.name.lowercase() }
+            else -> all
         }
         val isFolded = item != null && item.isFolded && all.isNotEmpty()
         shown = if (isFolded) emptyList() else sorted.sortedByDescending { item != null && it.key in item.favourites }
@@ -404,7 +440,6 @@ class HomePage(activity: MainActivity) : Page(activity) {
                 say("Добавьте подписку", "Скопируйте ссылку у провайдера и вставьте её сюда.")
                 empty.addView(kit.button("Вставить ссылку", main = true, glyph = Glyph.Link) { AddSheet(activity, activity.clipboard()).show() }.at(top = 14))
             }
-            wanted.isNotEmpty() -> say("Серверы не найдены", "Введите название страны или её код, например DE.")
             else -> say("Список пуст", "Обновите подписку или добавьте другую.")
         }
         adapter.notifyDataSetChanged()
