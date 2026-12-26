@@ -73,7 +73,7 @@ namespace Fenosa {
         : QWidget(parent), m_backend(backend), m_power(new PowerButton(this)),
           m_modes(new QWidget(this)),
           m_fix(new PillButton(Glyph::Refresh, tr("Применить"), false, this)),
-          m_fastest(new PillButton(Glyph::Bolt, tr("Самый быстрый"), true, this)) {
+          m_fastest(new PillButton(Glyph::Bolt, tr("Самый быстрый"), false, this)) {
         m_fastest->setToolTip(tr("Проверить все серверы подписки и подключиться к серверу с минимальным пингом"));
         m_fastest->setAccessibleDescription(m_fastest->toolTip());
         connect(m_fastest, &QAbstractButton::clicked, this, [this] {

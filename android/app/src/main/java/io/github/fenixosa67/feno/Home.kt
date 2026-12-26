@@ -80,7 +80,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
     }
     private val trafficRow = kit.row(flow.at(0, WRAP, 1f), trafficLine.at(kit.dp(86), kit.dp(24), start = 8)).apply { visibility = View.GONE }
     private val power = PowerButton(kit)
-    private val fastest = kit.button("Самый быстрый", main = true, glyph = Glyph.Bolt) { connectFastest() }
+    private val fastest = kit.button("Самый быстрый", glyph = Glyph.Bolt) { connectFastest() }
     private val serverDivider = View(activity).apply { setBackgroundColor(c.stroke) }
     private val progress = kit.text("", 13, c.muted).apply { gravity = Gravity.CENTER }
     private val reload = kit.iconButton(Glyph.Refresh, "Обновить подписку", framed = true) { update() }
