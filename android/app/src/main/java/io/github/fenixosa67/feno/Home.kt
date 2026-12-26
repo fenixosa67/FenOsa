@@ -446,10 +446,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private fun pick(server: Server) {
         val item = Store.shown() ?: return
         Store.select(item, server)
-        // Selecting a server is also the connect action when the tunnel is off.
-        // This keeps the server list usable on phones where the large power button
-        // is not visible after the list has been scrolled.
-        if (Link.isOff || Link.server?.key != server.key) activity.connect() else refresh()
+        if (!Link.isOff && Link.server?.key != server.key) activity.connect() else refresh()
     }
 
     private fun like(server: Server) {
