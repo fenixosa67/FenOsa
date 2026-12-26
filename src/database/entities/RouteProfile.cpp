@@ -68,7 +68,7 @@ namespace Configs {
     RouteProfile::RouteProfile(const RouteProfile &other) :
         id(other.id), name(other.name), defaultOutboundID(other.defaultOutboundID),
         isRaw(other.isRaw), rawRoute(other.rawRoute), preventModifications(other.preventModifications),
-        isRemote(other.isRemote), remoteURL(other.remoteURL), autoUpdate(other.autoUpdate), remoteLastUpdate(other.remoteLastUpdate), source_gid(other.source_gid),
+        isRemote(other.isRemote), remoteURL(other.remoteURL), autoUpdate(other.autoUpdate), remoteLastUpdate(other.remoteLastUpdate), source_gid(other.source_gid), listFallback(other.listFallback),
         endpointProfileIDs(other.endpointProfileIDs), innerHopEndpointIDs(other.innerHopEndpointIDs),
         customDns(other.customDns), dns(other.dns) {
         Rules.reserve(other.Rules.size());
@@ -78,9 +78,20 @@ namespace Configs {
     std::shared_ptr<RouteProfile> RouteProfile::GetDefaultChain() {
         auto profile = std::make_shared<RouteProfile>();
         profile->name = u"Default"_s;
-        // Only the initial user profile starts in list-only mode. Imports and custom routes keep their own defaults.
-        profile->defaultOutboundID = directID;
+        profile->defaultOutboundID = proxyID;
+        profile->listFallback = true;
         return profile;
+    }
+
+    bool RouteProfile::useAllWhenEmpty() const {
+        if (defaultOutboundID != directID || isRaw || isRemote || preventModifications) return false;
+        // The default and subscription profiles predate the explicit list preference.
+        if (!listFallback && source_gid < 0 && name != u"Default"_s) return false;
+        return std::none_of(Rules.cbegin(), Rules.cend(), [](const auto &rule) {
+            if (rule->disabled || rule->outboundID != proxyID) return false;
+            const auto field = FenosaRouting::ownedField(*rule);
+            return !field.isEmpty() && !rule->get_current_value_string(field).isEmpty();
+        });
     }
 
     QString RouteProfile::RuleLabel(qsizetype index) const {

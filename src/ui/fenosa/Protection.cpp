@@ -126,7 +126,7 @@ namespace Fenosa {
         box->setContentsMargins(24, 16, 20, 20);
         box->setSpacing(8);
         auto *header = new QHBoxLayout;
-        header->addWidget(makeLabel(tr("Настройки"), "title", page), 1);
+        header->addStretch(1);
         auto *probes = new PillButton(Glyph::Signal, tr("Проверки и обновления"), false, page);
         probes->setObjectName("probeOptions");
         header->addWidget(probes);

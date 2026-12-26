@@ -46,6 +46,8 @@ namespace Configs {
         qint64 remoteLastUpdate = 0; // seconds
         // Such a source can be a subscription: the number of its group, or -1. Never shared.
         int source_gid = -1;
+        bool listFallback = false;
+        [[nodiscard]] bool useAllWhenEmpty() const;
 
         // Server profiles that run along with it as endpoints.
         QList<int> endpointProfileIDs;

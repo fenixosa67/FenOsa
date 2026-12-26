@@ -243,7 +243,7 @@ class Tunnel : VpnService() {
         val text = when (Link.phase) {
             Phase.Starting, Phase.Off -> "Подключаемся…"
             Phase.Checking -> "Проверяем ответ…"
-            Phase.On -> if (Store.isOnlySelected(Store.subscription(Link.from))) "Подключено · только выбранное" else "Подключено"
+            Phase.On -> if (Store.isOnlySelected()) "Подключено · только выбранные" else "Подключено"
             Phase.Silent -> "Сервер не отвечает"
             Phase.Stopping -> "Отключаемся…"
             Phase.Failed -> Link.problem

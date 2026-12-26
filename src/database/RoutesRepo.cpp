@@ -26,7 +26,7 @@ namespace Configs {
         const std::vector<std::string> RouteColumns = {"name", "default_outbound_id", "is_raw", "raw_route", "prevent_modifications",
                                                        "is_remote", "remote_url", "auto_update", "remote_last_update",
                                                        "endpoint_profile_ids", "inner_hop_endpoint_ids", "dns_json", "custom_dns",
-                                                       "source_gid"};
+                                                       "source_gid", "list_fallback"};
 
         template<typename Route, typename Visit>
         void eachRouteField(Route &route, Visit &&visit) {
@@ -44,6 +44,7 @@ namespace Configs {
             visit(route.dns);
             visit(route.customDns);
             visit(route.source_gid);
+            visit(route.listFallback);
         }
 
         // Most of a rule are attributes, which know their columns themselves.
@@ -190,6 +191,7 @@ namespace Configs {
                                           {"dns_json", text},
                                           {"custom_dns", zero},
                                           {"source_gid", none},
+                                          {"list_fallback", zero},
                                           {"remote_rules", "TEXT"},
                                           {"created_at", time},
                                           {"updated_at", time}});

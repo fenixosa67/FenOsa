@@ -217,7 +217,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
             Phase.Off -> Triple(Glyph.Power, c.muted, "Отключено")
             Phase.Starting -> Triple(Glyph.Clock, c.accentText, "Подключаемся…")
             Phase.Checking -> Triple(Glyph.Clock, c.accentText, "Проверяем ответ…")
-            Phase.On -> Triple(Glyph.Check, c.linked, if (Store.isOnlySelected(Store.subscription(Link.from))) "Подключено · только выбранное" else "Подключено")
+            Phase.On -> Triple(Glyph.Check, c.linked, if (Store.isOnlySelected()) "Подключено · только выбранные" else "Подключено")
             Phase.Silent -> Triple(Glyph.Warning, c.fair, "Сервер не отвечает")
             Phase.Stopping -> Triple(Glyph.Clock, c.muted, "Отключаемся…")
             Phase.Failed -> Triple(Glyph.Warning, c.bad, "Ошибка подключения")
@@ -446,7 +446,10 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private fun pick(server: Server) {
         val item = Store.shown() ?: return
         Store.select(item, server)
-        if (!Link.isOff && Link.server?.key != server.key) activity.connect() else refresh()
+        // Selecting a server is also the connect action when the tunnel is off.
+        // This keeps the server list usable on phones where the large power button
+        // is not visible after the list has been scrolled.
+        if (Link.isOff || Link.server?.key != server.key) activity.connect() else refresh()
     }
 
     private fun like(server: Server) {

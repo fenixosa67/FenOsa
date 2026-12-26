@@ -174,6 +174,7 @@ namespace Configs::Building {
             // Where everything goes that no rule is about. Blocking is done by a last rule instead.
             [[nodiscard]] QString finalTag() const {
                 if (route_.isRaw) return raw_.contains("final"_L1) ? raw_.value("final"_L1).toString() : Tag::Proxy;
+                if (route_.useAllWhenEmpty()) return Tag::Proxy;
                 switch (route_.defaultOutboundID) {
                     case blockID: return Tag::Direct;
                     case warpBypassID: return draft_.routeGround.tagOf.at(warpBypassID);

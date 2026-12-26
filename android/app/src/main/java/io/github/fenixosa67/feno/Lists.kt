@@ -80,14 +80,16 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
     private val others = if (isDirect) Store.proxy else Store.direct
     private var isSites = false
     private val kind = Segments(kit, listOf(Glyph.Apps to "Приложения", Glyph.Globe to "Сайты"), 0) { showKind(it == 1) }
-    private val scope = Toggle(kit, false) { setScope(it) }
+    private val scope = Segments(kit, listOf(null to "Все", null to "Только выбранные"), 0) { setScope(it == 1) }.apply {
+        // Leave the longer option enough room even on narrow screens.
+        (getChildAt(0).layoutParams as LinearLayout.LayoutParams).weight = 0.5f
+    }
     private val hint = kit.text("", 14, c.muted)
     private val rules = kit.button("Правила провайдера", glyph = Glyph.Shield) { ProviderSheet(activity).show() }
     private val add = kit.button("", main = true, glyph = Glyph.Plus) { if (isSites) addSites() else addApps() }
     private val count = kit.text("", 14, c.muted)
     private val disableAll = kit.button("Выключить все") {
         entries.forEach { it.on = false }
-        if (!isDirect) Store.onlySelected = true
         changed()
     }
     private val empty = kit.column()
@@ -98,15 +100,12 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
 
     init {
         val card = kit.card()
-        if (isDirect) card.addView(kit.text("Исключения", 16, bold = true)) else {
-            val label = kit.text("Только по списку", 16, bold = true)
-            label.setOnClickListener { scope.performClick() }
-            card.addView(kit.row(label.at(0, WRAP, 1f), scope))
-        }
-        card.addView(hint.at(top = 9))
+        card.addView(if (isDirect) kit.text("Исключения", 16, bold = true) else hint.at(top = 0))
+        if (isDirect) card.addView(hint.at(top = 9))
         card.addView(rules.at(top = 11))
         val header = kit.column(
-            kind.at(top = 4), card.at(top = 12), add.at(top = 12),
+            kit.row(kind.at(0, WRAP, 1f), if (isDirect) kit.text("") else scope.at(0, WRAP)).at(top = 4),
+            card.at(top = 8), add.at(top = 10),
             kit.row(kit.text("Список", 18, bold = true), count.at(0, WRAP, 1f, start = 8), disableAll.at(WRAP, WRAP, start = 4)).at(top = 18, start = 4, bottom = 6), empty,
         )
         header.setPadding(kit.dp(16), 0, kit.dp(16), 0)
@@ -132,18 +131,18 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
 
     override fun refresh() {
         val from = Store.shown()
-        val isOnly = Store.isOnlySelected(from)
-        scope.show(isOnly)
-        scope.contentDescription = if (isOnly) "Вернуть весь трафик" else "Включить режим по списку"
+        val isOnly = Store.isOnlySelected()
+        scope.chosen = if (Store.onlySelected) 1 else 0
         val hasRules = ProviderSheet.rulesOf(from).isNotEmpty()
         rules.visibility = if (hasRules) View.VISIBLE else View.GONE
         var words = when {
             isDirect -> "Эти приложения и сайты всегда подключаются напрямую, даже если они есть в списке «Через VPN» или в правилах провайдера."
             isOnly -> "Только выбранные приложения и сайты идут через VPN. Остальные подключаются напрямую."
+            Store.onlySelected -> "Пока ничего не выбрано, VPN работает для всех. Включите приложение или сайт, чтобы ограничить VPN списком."
             else -> "Весь трафик идёт через VPN, кроме исключений из раздела «Без VPN»."
         }
         if (hasRules) words += when {
-            isDirect -> " Для всего остального действуют правила провайдера."
+            isDirect || !isOnly -> " Также действуют правила провайдера."
             isSites -> " Сайты из этого списка важнее правил провайдера, для остальных действуют его правила."
             else -> " Внутри этих приложений действуют и правила провайдера: например, сайты, которые он пускает напрямую."
         }
@@ -151,7 +150,7 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
         add.text = if (isSites) "Добавить сайты" else "Выбрать приложения"
         val on = entries.count { it.on }
         disableAll.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
-        disableAll.isEnabled = on > 0 || (!isDirect && !isOnly)
+        disableAll.isEnabled = on > 0
         disableAll.alpha = if (disableAll.isEnabled) 1f else 0.5f
         count.text = if (entries.isEmpty()) "" else "включено $on из ${entries.size}"
         empty.removeAllViews()
@@ -183,7 +182,6 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
     private fun addEntries(target: MutableList<Entry>, values: Collection<String>) {
         val existing = target.mapTo(HashSet()) { it.value }
         if (!target.addAll(values.filter { existing.add(it) }.map { Entry(it, true) })) return
-        if (!isDirect) Store.onlySelected = true
         changed()
     }
 
@@ -239,7 +237,6 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
         private var entry: Entry? = null
         private val toggle = Toggle(kit, false) { on ->
             entry?.on = on
-            if (on && !isDirect) Store.onlySelected = true
             changed()
         }
 

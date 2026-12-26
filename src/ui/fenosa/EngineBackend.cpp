@@ -447,7 +447,7 @@ namespace Fenosa {
             s.restartNeeded = link->restartPending();
             // What runs, not what the lists say by now: a change waits for a reconnect.
             if (const auto route = Configs::dataManager->routesRepo->GetRouteProfile(Session::RunningRouteId()))
-                s.selectedOnly = route->defaultOutboundID == Configs::directID && !s.restartNeeded;
+                s.selectedOnly = route->defaultOutboundID == Configs::directID && !route->useAllWhenEmpty() && !s.restartNeeded;
         }
         s.mode = m_mode;
         s.port = settings().disable_mixed_inbound ? tr("порт выключен") : DisplayAddress(LocalNetwork::InboundConnectHost(), settings().inbound_socks_port);

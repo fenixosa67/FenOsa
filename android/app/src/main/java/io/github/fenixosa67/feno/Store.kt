@@ -104,7 +104,7 @@ object Store {
 
     val direct = Lists() // «Без VPN»
     val proxy = Lists() // «Через VPN»
-    var onlySelected: Boolean? = true // Existing profiles without a saved mode still inherit provider policy in fill().
+    var onlySelected = false
 
     var theme = "system"
     var sort = "none"
@@ -192,7 +192,7 @@ object Store {
                 saved?.objects(kind)?.forEach { list += Entry(it.getString("value"), it.optBoolean("on", true)) }
             }
         }
-        onlySelected = if (state.has("onlySelected")) state.getBoolean("onlySelected") else null
+        onlySelected = state.optBoolean("onlySelected", false)
         theme = state.optString("theme", "system")
         sort = state.optString("sort", "none")
         blockAds = state.optBoolean("blockAds")
@@ -220,7 +220,7 @@ object Store {
         put("ms", JSONObject(ms as Map<*, *>))
         put("speeds", JSONObject().also { all -> speeds.forEach { (key, speed) -> all.put(key, JSONArray(listOf(speed.down, speed.up))) } })
         for ((name, lists) in listOf("direct" to direct, "proxy" to proxy)) put(name, JSONObject().put("apps", saved(lists.apps)).put("sites", saved(lists.sites)))
-        onlySelected?.let { put("onlySelected", it) }
+        put("onlySelected", onlySelected)
         put("theme", theme).put("sort", sort).put("blockAds", blockAds).put("ipv6", ipv6).put("lan", lan).put("dns", dns)
         put("performance", performance.json())
         put("onBoot", onBoot).put("onOpen", onOpen).put("autoUpdate", autoUpdate).put("wanted", wanted).put("wantedBoot", wantedBoot)
@@ -293,13 +293,13 @@ object Store {
 
     // ---- what goes where
 
-    /** Whether only what is chosen goes through the VPN. */
-    fun isOnlySelected(from: Subscription? = shown()) = onlySelected ?: (from?.routing?.optBoolean("onlySelected") == true)
+    /** Keep the selection while empty, but route as “All” until the first active entry. */
+    fun isOnlySelected() = onlySelected && (proxy.apps.any { it.on } || proxy.sites.any { it.on })
 
     /** All that the engine has to know to connect. */
     fun request(from: Subscription, server: Server): String = JSONObject().apply {
         put("server", server.json)
-        put("onlySelected", isOnlySelected(from))
+        put("onlySelected", isOnlySelected())
         put("direct", working(direct))
         put("proxy", working(proxy))
         put("routing", from.routing)
