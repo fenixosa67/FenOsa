@@ -50,6 +50,9 @@
 namespace FenosaRouting {
     using Configs::RouteProfile;
     using Profile = std::shared_ptr<RouteProfile>;
+    constexpr int panelWidth = 288;
+    constexpr int columnGap = 16;
+    constexpr int headerGap = 6;
 
     // Read launch metadata on demand. Never start, source or shell-expand a launcher.
     static QList<QPair<QString, QString>> installedApps() {
@@ -274,7 +277,7 @@ namespace FenosaRouting {
         Installed installedCache;
         QElapsedTimer indexedAt;
         QSettings removedServices{QDir::current().filePath("removed-services.ini"), QSettings::IniFormat};
-        QLabel *hint, *message, *emptyTitle, *count;
+        QLabel *hint, *message, *emptyTitle, *heading, *count;
         QWidget *empty;
         Fenosa::Segments *scope = nullptr;
         QPushButton *disableAll;
@@ -510,6 +513,7 @@ namespace FenosaRouting {
                 for (const auto &children : std::as_const(groups)) services += children.size();
                 count->setText(tr("приложений: %1 · служб: %2").arg(rows.size() - services).arg(services));
             } else count->setText(rows.isEmpty() ? QString() : tr("включено %1 из %2").arg(on).arg(rows.size()));
+            fitHeading();
             list->setVisible(!rows.isEmpty());
             empty->setVisible(rows.isEmpty());
         }
@@ -754,10 +758,20 @@ namespace FenosaRouting {
             }
         }
 
+        Fenosa::SavedPrograms savedPrograms() const {
+            Fenosa::SavedPrograms saved;
+            for (const auto &entry : rows) {
+                if (entry.attr == "process_path") saved.files.insert(entry.value, entry.enabled);
+                else if (entry.attr == "process_name") saved.names.insert(entry.value, entry.enabled);
+                else if (entry.attr == "process_path_regex") saved.folders.insert(entry.value, entry.enabled);
+            }
+            return saved;
+        }
+
         void pickRunning() {
             const int before = shownId;
             using Match = Fenosa::ProgramMatch;
-            Fenosa::pickPrograms(this, [page = QPointer(this), before](Match match, const QStringList &values, const QStringList &paths) {
+            Fenosa::pickPrograms(this, savedPrograms(), [page = QPointer(this), before](Match match, const QStringList &values, const QStringList &paths) {
                 if (!page) return;
                 if (page->shownId != before) return page->feedback(tr("Правила изменились. Выберите программу ещё раз."), true);
                 QList<Entry> input;
@@ -804,7 +818,7 @@ namespace FenosaRouting {
             const auto picked = [items] {
                 QStringList paths;
                 for (int i = 0; i < items->count(); ++i)
-                    if (items->item(i)->checkState() == Qt::Checked) paths << items->item(i)->data(Qt::UserRole).toString();
+                    if (Fenosa::SavedPrograms::pending(items->item(i))) paths << items->item(i)->data(Qt::UserRole).toString();
                 return paths;
             };
             connect(items, &QListWidget::itemChanged, &dialog, [=] {
@@ -813,6 +827,7 @@ namespace FenosaRouting {
                 choose->setText(n > 0 ? tr("Добавить: %1").arg(n) : tr("Добавить"));
             });
             connect(items, &QListWidget::itemClicked, &dialog, [=](QListWidgetItem *item) {
+                if (!item->flags().testFlag(Qt::ItemIsUserCheckable)) return;
                 // A click on the box itself has already changed it.
                 const QRect box = items->visualItemRect(item);
                 if (items->viewport()->mapFromGlobal(QCursor::pos()).x() > box.x() + 36) item->setCheckState(item->checkState() == Qt::Checked ? Qt::Unchecked : Qt::Checked);
@@ -827,11 +842,13 @@ namespace FenosaRouting {
                 if (!page || !alive) return;
                 page->installedCache = programs;
                 const QSignalBlocker blocker(items);
+                const auto saved = page->savedPrograms();
                 for (const auto &[name, path] : programs) {
                     auto *item = new QListWidgetItem(name, items);
                     item->setData(Qt::UserRole, path);
                     item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
                     item->setCheckState(Qt::Unchecked);
+                    saved.mark(item, QFileInfo(path).fileName(), path);
                     item->setHidden(!(name + path).contains(search->text().trimmed(), Qt::CaseInsensitive));
                     item->setToolTip(Qt::convertFromPlainText(path));
                 }
@@ -881,6 +898,19 @@ namespace FenosaRouting {
             feedback({});
             refresh();
             preparePrograms();
+        }
+
+        void fitHeading() {
+            // Reserve the entire line for the counts on narrow windows.
+            const auto available = width() - panelWidth - columnGap;
+            const auto actions = disableAll->sizeHint().width() + deleteAll->width();
+            heading->setVisible(count->text().isEmpty() ||
+                heading->sizeHint().width() + count->sizeHint().width() + actions + 4 * headerGap <= available);
+        }
+
+        void resizeEvent(QResizeEvent *event) override {
+            QWidget::resizeEvent(event);
+            fitHeading();
         }
 
         void showEvent(QShowEvent *event) override {
@@ -941,11 +971,11 @@ namespace FenosaRouting {
         }
 
     public:
-        Page(bool isApps, bool bypass, QWidget *parent) : QWidget(parent), apps(isApps), direct(bypass) {
+        Page(bool isApps, bool bypass, QStackedWidget *headers, QWidget *parent) : QWidget(parent), apps(isApps), direct(bypass) {
             using namespace Fenosa;
             auto *columns = new QHBoxLayout(this);
             columns->setContentsMargins(0, 0, 0, 0);
-            columns->setSpacing(16);
+            columns->setSpacing(columnGap);
             auto *layout = new QVBoxLayout;
             layout->setSpacing(10);
             columns->addLayout(layout, 3);
@@ -954,15 +984,13 @@ namespace FenosaRouting {
             scroll->setFrameShape(QFrame::NoFrame);
             scroll->setWidgetResizable(true);
             scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-            scroll->setMinimumWidth(288);
-            scroll->setMaximumWidth(312);
-            columns->addWidget(scroll, 1);
+            scroll->setFixedWidth(panelWidth);
+            columns->addWidget(scroll);
             auto *panel = new QWidget;
             auto *controls = new QVBoxLayout(panel);
             controls->setContentsMargins(0, 0, 4, 0);
             controls->setSpacing(12);
             scroll->setWidget(panel);
-            controls->addSpacing(48);
             auto *card = new QFrame;
             card->setObjectName("card");
             auto *actions = new QVBoxLayout(card);
@@ -1040,10 +1068,14 @@ namespace FenosaRouting {
             controls->addWidget(message);
             controls->addStretch();
 
-            auto *bar = new QHBoxLayout;
-            bar->setSpacing(8);
-            bar->addWidget(makeLabel(tr("Список"), "heading"));
-            count = label({});
+            auto *header = new QWidget;
+            headers->addWidget(header);
+            auto *bar = new QHBoxLayout(header);
+            bar->setContentsMargins(0, 0, 0, 0);
+            bar->setSpacing(headerGap);
+            heading = makeLabel(tr("Список"), "heading");
+            bar->addWidget(heading);
+            count = makeLabel({}, "muted");
             bar->addWidget(count);
             bar->addStretch();
             disableAll = new QPushButton(tr("Выключить все"));
@@ -1054,7 +1086,6 @@ namespace FenosaRouting {
             deleteAll->setToolTip(apps ? tr("Удалить все приложения и их службы из этого списка") : tr("Удалить все сайты из этого списка"));
             connect(deleteAll, &GlyphButton::clicked, this, &Page::deleteCurrentList);
             bar->addWidget(deleteAll);
-            layout->addLayout(bar);
             list = new QListWidget;
             list->setAccessibleName(direct
                 ? (apps ? tr("Приложения без VPN") : tr("Сайты без VPN"))
@@ -1104,23 +1135,32 @@ QWidget *makeFenosaRoutes(bool viaVpn, QWidget *parent) {
     using namespace Fenosa;
     auto *root = new QWidget(parent);
     auto *outer = new QHBoxLayout(root);
-    outer->setContentsMargins(24, 22, 24, 20);
+    outer->setContentsMargins(24, 12, 24, 16);
     auto *column = new QWidget(root);
     column->setMaximumWidth(1180);
     outer->addWidget(column, 1);
     auto *layout = new QVBoxLayout(column);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(12);
+    layout->setSpacing(10);
     auto *kind = new Segments({{Glyph::Apps, QObject::tr("Приложения"), {}}, {Glyph::Globe, QObject::tr("Сайты"), {}}},
                               QObject::tr("Тип правила"));
     auto *kindRow = new QHBoxLayout;
-    kindRow->addStretch();
-    kindRow->addWidget(kind);
+    kindRow->setSpacing(FenosaRouting::columnGap);
+    auto *headers = new QStackedWidget(column);
+    headers->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    kindRow->addWidget(headers, 1);
+    auto *selector = new QWidget(column);
+    selector->setFixedWidth(FenosaRouting::panelWidth);
+    auto *align = new QHBoxLayout(selector);
+    align->setContentsMargins(0, 0, 4, 0);
+    align->addWidget(kind, 0, Qt::AlignCenter);
+    kindRow->addWidget(selector);
     layout->addLayout(kindRow);
     auto *pages = new QStackedWidget(column);
-    pages->addWidget(new FenosaRouting::Page(true, !viaVpn, pages));
-    pages->addWidget(new FenosaRouting::Page(false, !viaVpn, pages));
+    pages->addWidget(new FenosaRouting::Page(true, !viaVpn, headers, pages));
+    pages->addWidget(new FenosaRouting::Page(false, !viaVpn, headers, pages));
     layout->addWidget(pages, 1);
+    QObject::connect(pages, &QStackedWidget::currentChanged, headers, &QStackedWidget::setCurrentIndex);
     QObject::connect(kind, &Segments::picked, pages, [kind, pages](int index) {
         kind->setCurrent(index);
         pages->setCurrentIndex(index);

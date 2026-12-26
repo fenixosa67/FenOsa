@@ -39,6 +39,34 @@
 #endif
 
 namespace Fenosa {
+    void SavedPrograms::mark(QListWidgetItem *item, const QString &name, const QString &path,
+                             std::optional<ProgramMatch> mode) const {
+        // Initially show membership regardless of how the rule was added. An explicit
+        // change of matching mode still permits creating a different rule.
+        std::optional<bool> enabled;
+        const auto lookup = [&](ProgramMatch kind, const auto &rules, const QString &key) {
+            if (mode && *mode != kind) return;
+            if (auto it = rules.constFind(key); it != rules.cend())
+                enabled = enabled.value_or(false) || it.value();
+        };
+        lookup(ProgramMatch::File, files, path);
+        lookup(ProgramMatch::Name, names, name);
+        if (!folders.isEmpty() && !path.isEmpty())
+            lookup(ProgramMatch::Folder, folders, Configs::ProcessRules::FolderPattern(path));
+        if (!enabled.has_value()) return;
+        auto title = item->text();
+        const auto end = title.indexOf(u'\n');
+        title.insert(end < 0 ? title.size() : end, *enabled ? QObject::tr("   ·   Уже добавлено")
+                                                           : QObject::tr("   ·   В списке · выключено"));
+        item->setText(title);
+        item->setCheckState(Qt::Checked);
+        item->setFlags(item->flags() & ~Qt::ItemIsUserCheckable);
+    }
+
+    bool SavedPrograms::pending(const QListWidgetItem *item) {
+        return item->flags().testFlag(Qt::ItemIsUserCheckable) && item->checkState() == Qt::Checked;
+    }
+
     namespace {
         struct Program {
             QString name;
@@ -216,8 +244,8 @@ namespace Fenosa {
 
         class Picker final : public QDialog {
         public:
-            Picker(QWidget *parent, ProgramsChosen chosen)
-                : QDialog(parent), m_chosen(std::move(chosen)) {
+            Picker(QWidget *parent, SavedPrograms saved, ProgramsChosen chosen)
+                : QDialog(parent), m_saved(std::move(saved)), m_chosen(std::move(chosen)) {
                 setAttribute(Qt::WA_DeleteOnClose);
                 setWindowTitle(QObject::tr("Выбрать программы"));
                 dressDialog(this);
@@ -275,7 +303,11 @@ namespace Fenosa {
                 connect(m_search, &QLineEdit::textChanged, this, [this] { filter(); });
                 connect(m_system, &QCheckBox::toggled, this, [this] { fill(ticked()); });
                 connect(m_list, &QListWidget::itemChanged, this, [this] { explain(); });
-                connect(m_match, &Segments::picked, this, [this] { explain(); });
+                connect(m_match, &Segments::picked, this, [this](int index) {
+                    m_match->setCurrent(index);
+                    m_explicitMode = static_cast<ProgramMatch>(index);
+                    fill(ticked());
+                });
                 connect(file, &QPushButton::clicked, this, [this] { chooseFile(); });
                 connect(again, &QPushButton::clicked, this, [this] { load(); });
                 connect(no, &QPushButton::clicked, this, &QDialog::reject);
@@ -341,6 +373,7 @@ namespace Fenosa {
                     item->setToolTip(program.path.isEmpty() ? QObject::tr("Где лежит программа, узнать не удалось.") : program.path);
                     item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
                     item->setCheckState(isOn ? Qt::Checked : Qt::Unchecked);
+                    m_saved.mark(item, program.name, program.path, m_explicitMode);
                 }
                 filter();
             }
@@ -376,7 +409,7 @@ namespace Fenosa {
                 const auto wanted = m_search->text().trimmed();
                 for (int row = 0; row < m_list->count(); ++row) {
                     const auto &program = m_programs.at(m_visible.at(row));
-                    const bool isOn = m_list->item(row)->checkState() == Qt::Checked;
+                    const bool isOn = SavedPrograms::pending(m_list->item(row));
                     const bool fits = wanted.isEmpty() || program.name.contains(wanted, Qt::CaseInsensitive)
                                       || program.path.contains(wanted, Qt::CaseInsensitive) || program.service.contains(wanted, Qt::CaseInsensitive);
                     const bool hide = !isOn && !fits;
@@ -389,7 +422,7 @@ namespace Fenosa {
             QList<Program> ticked() const {
                 QList<Program> on;
                 for (int row = 0; row < m_list->count(); ++row)
-                    if (m_list->item(row)->checkState() == Qt::Checked) on.append(m_programs.at(m_visible.at(row)));
+                    if (SavedPrograms::pending(m_list->item(row))) on.append(m_programs.at(m_visible.at(row)));
                 return on;
             }
 
@@ -459,6 +492,8 @@ namespace Fenosa {
                 m_list->scrollToTop();
             }
 
+            SavedPrograms m_saved;
+            std::optional<ProgramMatch> m_explicitMode;
             ProgramsChosen m_chosen;
             QLineEdit *m_search;
             QListWidget *m_list;
@@ -479,7 +514,7 @@ namespace Fenosa {
         snapshot.refresh();
     }
 
-    void pickPrograms(QWidget *parent, ProgramsChosen chosen) {
-        (new Picker(parent, std::move(chosen)))->open();
+    void pickPrograms(QWidget *parent, SavedPrograms saved, ProgramsChosen chosen) {
+        (new Picker(parent, std::move(saved), std::move(chosen)))->open();
     }
 } // namespace Fenosa

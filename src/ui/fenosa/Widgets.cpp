@@ -23,13 +23,20 @@ namespace Fenosa {
             button->setAttribute(Qt::WA_Hover); // repaints on enter and leave
         }
 
+        void finishOnDisable(QVariantAnimation &animation) {
+            QObject::connect(Theme::instance(), &Theme::animationsChanged, &animation, [&animation] {
+                if (!animationsEnabled() && animation.state() == QAbstractAnimation::Running)
+                    animation.setCurrentTime(animation.duration());
+            });
+        }
+
         // Runs to `end` or jumps there when animations are off or nobody can see them.
         void slide(QVariantAnimation &animation, const QWidget *widget, qreal from, qreal end, int ms) {
             animation.stop();
             animation.setStartValue(from);
             animation.setEndValue(end);
             animation.setEasingCurve(QEasingCurve::OutCubic);
-            animation.setDuration(animationsEnabled() && widget->isVisible() ? ms : 0);
+            animation.setDuration(animationsEnabled() && widget->isVisible() && !widget->window()->isMinimized() ? ms : 0);
             animation.start();
         }
     } // namespace
@@ -179,6 +186,7 @@ namespace Fenosa {
         prepare(this, name);
         setCheckable(true);
         setFixedSize(sizeHint());
+        finishOnDisable(m_slide);
         connect(&m_slide, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
             m_at = value.toReal();
             update();
@@ -220,6 +228,7 @@ namespace Fenosa {
         setFocusPolicy(Qt::StrongFocus);
         setMouseTracking(true);
         setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        finishOnDisable(m_slide);
         connect(&m_slide, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
             m_at = value.toReal();
             update();
@@ -332,6 +341,7 @@ namespace Fenosa {
         setFixedSize(sizeHint());
         setToolTip(title);
         m_timer->setInterval(33);
+        connect(Theme::instance(), &Theme::animationsChanged, this, &ActionTile::syncTimer);
         connect(m_timer, &QTimer::timeout, this, [this] {
             m_phase = std::fmod(m_phase + 0.014, 1.0);
             update(0, height() - 6, width(), 6);
@@ -362,14 +372,14 @@ namespace Fenosa {
     }
 
     void ActionTile::syncTimer() {
-        const bool turn = m_running && m_total == 0 && isVisible() && animationsEnabled();
+        const bool turn = m_running && m_total == 0 && isVisible() && !window()->isMinimized() && animationsEnabled();
         if (turn && !m_timer->isActive()) m_timer->start();
         if (!turn) m_timer->stop();
     }
 
     void ActionTile::showEvent(QShowEvent *) { syncTimer(); }
 
-    void ActionTile::hideEvent(QHideEvent *) { syncTimer(); }
+    void ActionTile::hideEvent(QHideEvent *) { m_timer->stop(); }
 
     void ActionTile::paintEvent(QPaintEvent *) {
         const auto &c = colors();
@@ -411,6 +421,8 @@ namespace Fenosa {
     // ---- PowerButton ----
 
     PowerButton::PowerButton(QWidget *parent) : QAbstractButton(parent), m_timer(new QTimer(this)) {
+        finishOnDisable(m_light);
+        connect(Theme::instance(), &Theme::animationsChanged, this, &PowerButton::syncTimer);
         prepare(this, tr("Подключиться"));
         setFixedSize(sizeHint());
         m_timer->setInterval(33);
@@ -434,14 +446,14 @@ namespace Fenosa {
     }
 
     void PowerButton::syncTimer() {
-        const bool turn = m_look == Look::Busy && isVisible() && animationsEnabled();
+        const bool turn = m_look == Look::Busy && isVisible() && !window()->isMinimized() && animationsEnabled();
         if (turn && !m_timer->isActive()) m_timer->start();
         if (!turn) m_timer->stop();
     }
 
     void PowerButton::showEvent(QShowEvent *) { syncTimer(); }
 
-    void PowerButton::hideEvent(QHideEvent *) { syncTimer(); }
+    void PowerButton::hideEvent(QHideEvent *) { m_timer->stop(); }
 
     bool PowerButton::hitButton(const QPoint &pos) const {
         const QPointF d = QPointF(pos) - QRectF(rect()).center();

@@ -343,7 +343,12 @@ def connection(t):
     hero = app.wait(20, cls="Fenosa::Hero", has="Проверяем ответ")["a11y"]
     t.expect("мс" not in hero, f"connected again, the old latency is gone: {hero}")
     app.wait(20, cls="Fenosa::Hero", has="Подключено")
-    time.sleep(12)
+    time.sleep(3)
+    app.send("events")
+    time.sleep(9)
+    paints = app.send("events")["paints"]
+    t.expect(paints.get("Fenosa::Hero", 0) > 0 and paints.get("Fenosa::PowerButton", 0) <= 1,
+             f"traffic updates leave the power button idle: {paints}")
     hero = app.wait(cls="Fenosa::Hero")["a11y"]
     t.expect("Сервер А" in hero, f"after 12 s: {hero}")
     strangers = sorted({h for h, _ in t.fx.proxied[port]} - {"127.0.0.1"})
@@ -796,6 +801,60 @@ def list_default(t):
 
 
 @check
+def program_picker(t):
+    """Saved programs in the running picker belong to one direction and are never pending additions."""
+    from pathlib import Path
+    folder = t.data(sub_auto_update="-5")
+    path = Path(folder).resolve() / "FenoPickerSample.exe"
+    now = int(time.time())
+    with sqlite3.connect(next(Path(folder).rglob("fenosa_stats.db"))) as db:
+        db.execute("INSERT INTO app_meta (process_name, last_path, first_seen, last_seen) VALUES (?, ?, ?, ?)",
+                   (path.name, str(path), now, now))
+    db.close()
+    app = t.start(folder)
+    t.subscribe(app, "local", "Local", [link(t.fx.server(), "Sample")])
+    app.click(cls="Fenosa::NavButton", text="Через VPN")
+    app.type(str(path), a11y="Имя программы или полный путь")
+    app.click(cls="QPushButton", text="Добавить")
+    app.wait(30, cls="QListWidget", a11y="Приложения, которые идут через сервер")
+    picker = dict(cls="QListWidget", a11y="Программы")
+    add = dict(cls="QPushButton", name="primary", window="Выбрать программы")
+
+    def open_sample():
+        app.click(cls="Fenosa::PillButton", text="Запущенные и файлы")
+        app.wait(**picker)
+        app.type(path.name, a11y="Найти программу")
+        return app.until(lambda: next(((i, row) for i, row in enumerate(app.rows(limit=5000, **picker)["rows"])
+                                       if path.name in row["display"]), None), what="sample from traffic history")
+
+    def cancel():
+        app.click(cls="QPushButton", text="Отмена", window="Выбрать программы")
+        app.gone(**picker)
+
+    for label in ("Уже добавлено", "В списке · выключено"):
+        if label == "В списке · выключено":
+            app.click(name="disableAll", text="Выключить все")
+            app.wait(name="disableAll", text="Включить все")
+        index, row = open_sample()
+        t.expect(label in row["display"] and row["checked"], f"saved checkmark: {label}")
+        app.send("row", sel=picker, n=index)
+        app.key("Space", **picker)
+        t.expect(not app.wait(**add)["enabled"], "a saved program cannot be added twice")
+        app.key("Right", a11y="Как узнавать программу")
+        t.expect(app.rows(limit=5000, **picker)["rows"][index]["checked"] and not app.wait(**add)["enabled"],
+                 "file mode recognizes the saved path")
+        cancel()
+    app.click(cls="Fenosa::NavButton", text="Без VPN")
+    index, row = open_sample()
+    t.expect(not row["checked"] and "Уже добавлено" not in row["display"] and "В списке" not in row["display"],
+             "the other direction is independent")
+    app.send("row", sel=picker, n=index)
+    app.key("Space", **picker)
+    t.expect(app.wait(**add)["enabled"], "selecting a new program enables Add")
+    cancel()
+
+
+@check
 def route_lists(t):
     """Both destinations retain separate sites and apps across an update and restart."""
     a, b = t.fx.server(), t.fx.server()
@@ -813,6 +872,16 @@ def route_lists(t):
         app.type("sample-" + tag + ".exe", a11y="Имя программы или полный путь")
         app.click(cls="QPushButton", text="Добавить")
         app.wait(30, cls="QListWidget", a11y=apps)
+        for width, height in ((720, 640), (1170, 790)):
+            app.send("resize", sel={"cls": "QMainWindow"}, w=width, h=height)
+            count = app.wait(cls="QLabel", has="приложений:")
+            selector = app.wait(a11y="Тип правила")["geometry"]
+            actions = app.wait(name="disableAll")["geometry"]
+            t.expect(not count["cut"] and count["geometry"][3] <= actions[3],
+                     f"{direction}: app and service counts fit at {width}")
+            t.expect(actions[1] == selector[1], f"{direction}: shared header row at {width}")
+            top = app.wait(cls="QListWidget", a11y=apps)["geometry"][1]
+            t.expect(0 <= top - (selector[1] + selector[3]) <= 12, f"{direction}: compact list spacing")
         open_sites(app, direction)
         app.type("own-" + tag + ".test\nshared.test", a11y="Адреса сайтов, по одному на строку")
         app.click(cls="QPushButton", text="Добавить")

@@ -312,6 +312,7 @@ namespace Fenosa {
         setObjectName("servers");
         m_wave.setInterval(33);
         connect(m_model, &ServerModel::pendingChanged, this, &ServerList::syncWave);
+        connect(Theme::instance(), &Theme::animationsChanged, this, &ServerList::syncWave);
         connect(&m_wave, &QTimer::timeout, this, [this] {
             m_frame = (m_frame + 1) % 30;
             viewport()->update(viewport()->width() - 100, 0, 48, viewport()->height());
@@ -323,7 +324,7 @@ namespace Fenosa {
     }
 
     void ServerList::syncWave() {
-        if (isVisible() && m_model->hasPending() && animationsEnabled()) m_wave.start();
+        if (isVisible() && !window()->isMinimized() && m_model->hasPending() && animationsEnabled()) m_wave.start();
         else m_wave.stop();
     }
 

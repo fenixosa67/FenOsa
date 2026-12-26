@@ -228,6 +228,8 @@ namespace {
                     QJsonObject row;
                     const auto index = model->index(i, 0, view->rootIndex());
                     row["display"] = index.data().toString();
+                    if (const auto state = index.data(Qt::CheckStateRole); state.isValid())
+                        row["checked"] = state.toInt() == Qt::Checked;
                     for (int role = Qt::UserRole; role < Qt::UserRole + 24; ++role)
                         if (const auto value = index.data(role); value.isValid()) row[QString::number(role - Qt::UserRole)] = toJson(value);
                     rows << row;

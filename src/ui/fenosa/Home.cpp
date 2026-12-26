@@ -22,6 +22,7 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPaintEvent>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QScrollBar>
@@ -159,7 +160,11 @@ namespace Fenosa {
             m_down.removeFirst();
             m_up.removeFirst();
         }
-        if (isVisible()) update();
+        if (isVisible() && !window()->isMinimized()) {
+            // Samples only change the elapsed time, rates and graph.
+            const int top = m_fastest->geometry().bottom() + 70;
+            update(0, top, width(), m_modes->y() - top);
+        }
     }
 
     Hero::Words Hero::words() const {
@@ -232,7 +237,7 @@ namespace Fenosa {
         m_fastest->move(center - m_fastest->width() / 2, margin + powerSize + 4);
     }
 
-    void Hero::paintEvent(QPaintEvent *) {
+    void Hero::paintEvent(QPaintEvent *event) {
         const auto &c = colors();
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
@@ -244,11 +249,13 @@ namespace Fenosa {
         p.drawPath(card);
 
         // A family of contour lines fades before the status label.
-        p.save();
-        p.setClipPath(card);
         const qreal horizon = m_fastest->y() + 20;
-        drawContours(p, width(), horizon);
-        p.restore();
+        if (event->rect().top() <= horizon) {
+            p.save();
+            p.setClipPath(card);
+            drawContours(p, width(), horizon);
+            p.restore();
+        }
         p.drawLine(18, m_modes->y() - 6, width() - 18, m_modes->y() - 6);
         const Words w = words();
         const bool traffic = m_status.link == Link::On && !m_down.isEmpty() && trafficRect().height() >= 18;

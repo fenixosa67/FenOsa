@@ -58,6 +58,7 @@ namespace Fenosa {
 
     signals:
         void changed();
+        void animationsChanged();
 
     private:
         Theme();

@@ -439,7 +439,11 @@ namespace Fenosa {
 
     bool animationsEnabled() { return g_animations; }
 
-    void setAnimationsEnabled(bool enabled) { g_animations = enabled; }
+    void setAnimationsEnabled(bool enabled) {
+        if (g_animations == enabled) return;
+        g_animations = enabled;
+        emit Theme::instance()->animationsChanged();
+    }
 
     QString Theme::sheet() const {
         const auto &c = m_colors;
@@ -459,6 +463,7 @@ namespace Fenosa {
     background: %raised; color: %text; border: 1px solid %stroke; border-radius: 10px;
     padding: 8px 16px; min-height: 20px; font-weight: 500;
 }
+#fenosa QPushButton#disableAll { padding: 8px; }
 #fenosa QPushButton:hover, #fenosaDialog QPushButton:hover { background: %hover; }
 #fenosa QPushButton:pressed, #fenosaDialog QPushButton:pressed { background: %surface; }
 #fenosa QPushButton:focus, #fenosaDialog QPushButton:focus { border: 1px solid %accent; }
