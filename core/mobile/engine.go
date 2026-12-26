@@ -322,10 +322,12 @@ type connection struct {
 func (e *Engine) Connections() string {
 	connections := []connection{}
 	if traffic := e.traffic(); traffic != nil {
-		for _, item := range slices.Concat(traffic.ClosedConnections(), traffic.Connections()) {
+		closed := traffic.ClosedConnections()
+		for i, item := range slices.Concat(closed, traffic.Connections()) {
 			about := &item.Metadata
 			c := connection{Where: about.Domain, VPN: item.Outbound == proxyTag, Time: item.CreatedAt.UnixMilli(),
-				Up: item.Upload.Load(), Down: item.Download.Load(), Open: item.ClosedAt.IsZero()}
+				Up: item.Upload.Load(), Down: item.Download.Load(),
+				Open: i >= len(closed)} // ClosedAt of a live one may be written right now
 			if c.Where == "" {
 				c.Where = about.Destination.String()
 			}

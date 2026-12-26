@@ -185,6 +185,7 @@ class App:
                            QT_QPA_GENERIC_PLUGINS=f"fenosadriver:{self._listener.getsockname()[1]}", **(env or {}))
         self.output = open(os.path.join(self.data, "output.txt"), "ab")
         self.started = time.time()
+        self.stopped = False  # by kill(), not by itself
         self.process = subprocess.Popen([exe, "-appdata", self.data, *args], env=environment, stdout=self.output,
                                         stderr=self.output, stdin=subprocess.DEVNULL)
         self._listener.settimeout(60)
@@ -277,6 +278,7 @@ class App:
     def kill(self):
         """Stops only the process this object started."""
         if self.alive():
+            self.stopped = True
             self.process.kill()
             self.process.wait(10)
         self.output.close()

@@ -118,9 +118,10 @@ func TestConnectionsEndWithTheTest(t *testing.T) {
 	late := make(chan struct{})
 	var dialed context.Context
 	exit, err := newExit(newTestBox(&outbound{tag: "exit", dial: func(ctx context.Context, network string, to M.Socksaddr) (net.Conn, error) {
-		dialed = ctx
 		if to.Port == 2 {
 			<-late
+		} else {
+			dialed = ctx
 		}
 		return countedConn{closed: closed}, nil
 	}}), "exit")

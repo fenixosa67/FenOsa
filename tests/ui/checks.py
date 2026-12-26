@@ -77,6 +77,8 @@ class Case:
     def close(self):
         for app in self.apps:
             app.kill()
+            if not app.stopped and app.process.returncode != 0:  # a crash on the way out is otherwise seen by nobody
+                self.failures.append(f"the program ended with the code {app.process.returncode}")
         for folder in self.folders:
             for where, _, files in os.walk(folder):
                 for name in files:
@@ -540,7 +542,7 @@ def dumped(t, folder):
     t.folders += [out, copy]
     shutil.copytree(folder, copy, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.lock", "*.txt"))  # the program holds its own
     subprocess.run([t.exe, "-dump-configs", out, "-appdata", copy], check=True, timeout=60, capture_output=True,
-                   env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
+                   env=dict(os.environ, QT_QPA_PLATFORM=PLATFORM))
     files = {}
     for name in sorted(os.listdir(out)):
         if match := re.fullmatch(r"profile-(\d+)(\.tun)?\.json", name):
@@ -1299,7 +1301,7 @@ def headless(t):
         code, answer = command("--print-connection")
         t.expect(code == 0 and "127.0.0.1" in answer, f"--print-connection: exit {code}, {len(answer.splitlines())} lines")
         code, _ = command("--headless", "--api-listen", "off")
-        t.expect(code not in (0, None), f"a second one in the same folder refuses to start: exit {code}")
+        t.expect(0 < code < 128, f"a second one in the same folder refuses to start: exit {code}")
         # With -tray the window version explains itself only in stderr; a message on the screen would wait for a click.
         window = subprocess.run([t.exe, "-appdata", folder, "-tray"], env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.PIPE, timeout=30)
@@ -1511,7 +1513,7 @@ def run(name, exe):
 def main():
     global SHOTS
     arguments = sys.argv[1:]
-    jobs = 2
+    jobs = 2 if PLATFORM == "offscreen" else 1  # on a real screen only one window at a time is the active one, which gets the keys
     if "--jobs" in arguments:
         at = arguments.index("--jobs")
         jobs = int(arguments[at + 1])

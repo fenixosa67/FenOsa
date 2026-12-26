@@ -128,6 +128,8 @@ mkdir -p plugins/generic && cp build/tests/*fenosadriver* plugins/generic/
 FENOSA_PLATFORM=cocoa QT_PLUGIN_PATH=$PWD/plugins python3 tests/ui/checks.py ../mac-build/Feno.app/Contents/MacOS/Feno
 ```
 
+Сценарии идут по одному, и другие окна в это время лучше не трогать: клавиши получает только активное окно.
+
 У каждого сценария свои папка данных и локальные серверы. Системный прокси и Tun не включаются: если настройка окажется другой, сценарий останавливается. `--shots <папка>` сохраняет снимки окна.
 
 | Сценарий | О чём |
