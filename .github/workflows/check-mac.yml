@@ -17,9 +17,7 @@ jobs:
         include:
           - { os: macos-15-intel, target: macos-amd64, n: 1 }
           - { os: macos-15-intel, target: macos-amd64, n: 2 }
-          - { os: macos-15-intel, target: macos-amd64, n: 3 }
           - { os: macos-15, target: macos-arm64, n: 1 }
-          - { os: macos-26, target: macos-arm64, n: 1 }
     name: ${{ matrix.os }} ${{ matrix.n }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -39,19 +37,15 @@ jobs:
           ditto -x -k new/Feno-${{ matrix.target }}.zip app
           echo "QT_PLUGIN_PATH=$PWD/plugins" >> "$GITHUB_ENV"
         env: { GH_TOKEN: '${{ github.token }}' }
-      - name: The active program
-        run: python3 -u .github/check/focus.py app/Feno.app/Contents/MacOS/Feno
-      - name: All checks, two at once, again and again
-        if: "!cancelled()"
+      - name: Closed right after the start, again and again
         run: |
-          end=$((SECONDS + 1700))
-          for n in $(seq 20); do
+          end=$((SECONDS + 420))
+          for n in $(seq 40); do
             [ $SECONDS -lt $end ] || break
-            echo "== round $n"
-            python3 -u tests/ui/checks.py app/Feno.app/Contents/MacOS/Feno --jobs 2 | grep -E '^(ok|FAIL)|!!!|passed|^ +[0-9]+ ' || true
-            sleep 15; python3 .github/check/crashes.py "round-$n"
+            python3 -u tests/ui/checks.py app/Feno.app/Contents/MacOS/Feno quit_early headless quit_early headless --jobs 2 | grep -E '^FAIL|!!!|passed|exit codes' || true
           done
-          sleep 60; python3 .github/check/crashes.py end
+          echo "rounds: $n"
+          sleep 60; python3 .github/check/crashes.py early
           ! ls crashes
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
