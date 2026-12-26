@@ -85,7 +85,6 @@ namespace Fenosa {
         void onModes();
         void onTraffic(const Stats::TrafficSample &sample);
         void probe();
-        void forgetResults(int id);
         bool applyMode(Mode mode, bool reconnect);
         void syncProxyPassword(Mode mode);
         void storeMode(Mode mode);

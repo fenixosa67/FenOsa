@@ -6,6 +6,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,9 @@ func speedPages(started chan<- struct{}) http.Handler {
 	pages := http.NewServeMux()
 	pages.HandleFunc("/api/js/servers", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, `[{"url":"http://speed.fenosa-test.com/upload.php","name":"Town","country":"Land","id":"1","host":"speed.fenosa-test.com:80","distance":3}]`)
+	})
+	pages.HandleFunc("/denied", func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, strings.Repeat("x", 100_000), http.StatusForbidden)
 	})
 	pages.HandleFunc("/file", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(make([]byte, 300_000)) })
 	pages.HandleFunc("/endless", func(w http.ResponseWriter, r *http.Request) {
@@ -52,6 +56,9 @@ func TestSimpleDownload(t *testing.T) {
 	}
 	if shown, running := SpTQuerier.Result(); running || shown != *file {
 		t.Errorf("%v %+v", running, shown)
+	}
+	if denied := run("/denied", "exit")[0]; denied.Error == nil || denied.DlBytes != 0 || denied.DlSpeed != "" {
+		t.Errorf("error page counted as a download: %+v", denied)
 	}
 	// The time limit ends a download, but does not make it a failure.
 	if endless := run("/endless", "exit")[0]; endless.Error != nil || endless.Cancelled || endless.DlBytes != 100_000 {
@@ -96,5 +103,17 @@ func TestSpeedText(t *testing.T) {
 	}
 	if perSecond(100, 0) != 0 || perSecond(100, 2*time.Second) != 50 {
 		t.Error("wrong division")
+	}
+}
+
+func TestVerifiedUploadRejected(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer server.Close()
+	var sent meter
+	if err := verifiedUpload(t.Context(), server.Client(), server.URL, time.Second, &sent); err == nil || sent.bytes.Load() != 0 {
+		t.Fatal("rejected uploads must not count")
 	}
 }

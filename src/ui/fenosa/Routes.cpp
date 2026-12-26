@@ -277,7 +277,8 @@ namespace FenosaRouting {
         QLabel *hint, *message, *emptyTitle, *count;
         QWidget *empty;
         Fenosa::Segments *scope = nullptr;
-        QPushButton *disableAll, *deleteAll;
+        QPushButton *disableAll;
+        Fenosa::GlyphButton *deleteAll;
         QPushButton *provider = nullptr;
         QCheckBox *exact = nullptr;
         QLineEdit *process = nullptr;
@@ -501,6 +502,7 @@ namespace FenosaRouting {
             }
             const auto on = std::count_if(rows.cbegin(), rows.cend(), [](const Entry &e) { return e.enabled; });
             disableAll->setText(on == 0 ? tr("Включить все") : tr("Выключить все"));
+            disableAll->setToolTip(disableAll->text());
             disableAll->setEnabled(enabled && !adding && !rows.isEmpty());
             deleteAll->setEnabled(enabled && !adding && !rows.isEmpty());
             if (apps && !rows.isEmpty()) {
@@ -569,42 +571,38 @@ namespace FenosaRouting {
             });
         }
 
-        void disableCurrentList() {
-            const bool enable = std::any_of(rows.cbegin(), rows.cend(), [](const Entry &e) { return !e.enabled; });
+        // A whole tab can contain thousands of values in just a few rules.
+        // Remove those rules in one pass, leaving the other tab and provider alone.
+        void clearTab(RouteProfile &profile) const {
+            profile.Rules.removeIf([this](const auto &rule) {
+                if ((rule->outboundID == Configs::directID) != direct) return false;
+                const auto field = ownedField(*rule);
+                return !field.isEmpty() && field.startsWith("process_") == apps;
+            });
+        }
+
+        void toggleCurrentList() {
+            const bool enable = std::none_of(rows.cbegin(), rows.cend(), [](const Entry &e) { return e.enabled; });
             change([this, enable](RouteProfile &profile) {
-                QList<Entry> changed;
-                for (const auto &e : std::as_const(rows)) {
-                    if (e.enabled == enable) continue;
-                    auto copy = e;
-                    copy.enabled = enable;
-                    changed.append(copy);
-                }
-                for (const auto &e : std::as_const(changed)) remove(profile, e, direct);
-                return append(profile, changed, direct);
+                auto updated = rows;
+                for (auto &entry : updated) entry.enabled = enable;
+                clearTab(profile);
+                return append(profile, updated, direct);
             });
         }
 
         void deleteCurrentList() {
-            change([this](RouteProfile &profile) {
-                for (const auto &e : std::as_const(rows)) remove(profile, e, direct);
-                return true;
-            });
-        }
-
-        void disableCurrentListLegacy() {
-            change([this](RouteProfile &profile) {
-                // Move whole personal rules, including hidden services, into the
-                // corresponding disabled groups in a single save.
-                QList<Entry> disabled;
-                profile.Rules.removeIf([&](const auto &rule) {
-                    if (rule->disabled || (rule->outboundID == Configs::directID) != direct) return false;
-                    const auto field = ownedField(*rule);
-                    if (field.isEmpty() || field.startsWith("process_") != apps) return false;
-                    for (const auto &value : rule->get_current_value_string(field))
-                        disabled.append({field, value, false});
+            Fenosa::ask(this, apps ? tr("Удалить все приложения?") : tr("Удалить все сайты?"),
+                        tr("Будут удалены все записи этой вкладки."), tr("Удалить"), true,
+                        [this, id = shownId, rev = revision] {
+                if (shownId != id || revision != rev) {
+                    feedback(tr("Список изменился. Проверьте его и повторите."));
+                    return;
+                }
+                change([this](RouteProfile &profile) {
+                    clearTab(profile);
                     return true;
                 });
-                return append(profile, disabled, direct);
             });
         }
 
@@ -653,6 +651,7 @@ namespace FenosaRouting {
             if (mode != Scan::Display) {
                 adding = true;
                 disableAll->setEnabled(false);
+                deleteAll->setEnabled(false);
                 if (scope) scope->setEnabled(false);
                 feedback(tr("Ищем службы приложений…"));
                 editor->setEnabled(false);
@@ -1049,15 +1048,11 @@ namespace FenosaRouting {
             bar->addStretch();
             disableAll = new QPushButton(tr("Выключить все"));
             disableAll->setObjectName("disableAll");
-            disableAll->setToolTip(apps ? tr("Выключить все приложения и их службы в этом списке") : tr("Выключить все сайты в этом списке"));
-            connect(disableAll, &QPushButton::clicked, this, &Page::disableCurrentList);
+            connect(disableAll, &QPushButton::clicked, this, &Page::toggleCurrentList);
             bar->addWidget(disableAll);
-            deleteAll = new QPushButton(QStringLiteral("🗑"));
-            deleteAll->setObjectName("danger");
-            deleteAll->setAccessibleName(tr("Удалить все"));
+            deleteAll = new GlyphButton(Glyph::Trash, tr("Удалить все"));
             deleteAll->setToolTip(apps ? tr("Удалить все приложения и их службы из этого списка") : tr("Удалить все сайты из этого списка"));
-            deleteAll->setFixedSize(38, 38);
-            connect(deleteAll, &QPushButton::clicked, this, &Page::deleteCurrentList);
+            connect(deleteAll, &GlyphButton::clicked, this, &Page::deleteCurrentList);
             bar->addWidget(deleteAll);
             layout->addLayout(bar);
             list = new QListWidget;

@@ -83,7 +83,7 @@ namespace Fenosa {
             p.setBrush(isChecked() ? c.accentSoft : isDown() ? c.raised : c.hover);
             p.drawRoundedRect(rect(), 11, 11);
         }
-        const QColor ink = !isEnabled() ? c.faint : isChecked() ? c.accentText : hot ? c.text : c.muted;
+        const QColor ink = !isEnabled() ? c.faint : m_glyph == Glyph::Trash ? c.bad : isChecked() ? c.accentText : hot ? c.text : c.muted;
         drawGlyph(p, m_glyph, QRectF(width() / 2.0 - 10, height() / 2.0 - 10, 20, 20), ink);
         focusRing(p, this, rect(), 10);
     }

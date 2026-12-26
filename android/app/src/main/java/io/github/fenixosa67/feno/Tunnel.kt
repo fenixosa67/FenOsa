@@ -121,7 +121,7 @@ class Tunnel : VpnService() {
         val ms = result.getOrDefault(0)
         if (ms > 0) {
             Link.ms = ms
-            Link.server?.let { Store.ms[it.key] = ms }
+            // Keep the connection probe separate from the measurements used for sorting.
             Link.set(Phase.On)
             show()
             Updates.watch()

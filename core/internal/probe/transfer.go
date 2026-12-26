@@ -3,11 +3,13 @@
 package probe
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -32,6 +34,9 @@ func download(ctx context.Context, exit *exit, result *SpeedTestResult, address 
 			return err
 		}
 		defer response.Body.Close()
+		if response.StatusCode < 200 || response.StatusCode >= 300 {
+			return fmt.Errorf("download: HTTP %d", response.StatusCode)
+		}
 		loaded.start(time.Since(begin))
 		_, _ = io.Copy(&loaded, response.Body) // timeout ends most downloads, and that is not a failure
 		return nil
@@ -74,30 +79,81 @@ func exchange(ctx context.Context, exit *exit, result *SpeedTestResult, testDl, 
 	defer disconnect()
 	result.at(server)
 
-	var directions []func(context.Context) error
-	if testDl {
-		directions = append(directions, server.DownloadTestContext)
-	}
-	if testUl {
-		directions = append(directions, server.UploadTestContext)
-	}
+	// The Speedtest upload reader counts bytes as soon as the local socket
+	// accepts them. On buffered tunnels that can be the entire warm-up burst.
+	// Only count finished POSTs, using the same exit as the download.
+	var uploaded meter
 	transfer := func() error {
-		for _, direction := range directions {
-			if err := limited(ctx, timeout, direction); err != nil && !errors.Is(err, context.Canceled) {
+		if testDl {
+			if err := limited(ctx, timeout, server.DownloadTestContext); err != nil && !errors.Is(err, context.Canceled) {
 				return err
 			}
 		}
-		return nil
+		if testUl && ctx.Err() == nil {
+			dialer := exit.connectPlain()
+			defer dialer.close()
+			return verifiedUpload(ctx, dialer.client(), server.URL, timeout, &uploaded)
+		}
+		return ctx.Err()
 	}
 	return observe(ctx, result, transfer, func(final bool) {
-		down, up := server.Context.GetEWMADownloadRate(), server.Context.GetEWMAUploadRate()
+		down := server.Context.GetEWMADownloadRate()
 		if final {
-			down, up = float64(server.DLSpeed), float64(server.ULSpeed)
+			down = float64(server.DLSpeed)
 		}
-		result.DlSpeed, result.UlSpeed = speedText(down), speedText(up)
-		result.DlBytes, result.UlBytes = server.Context.GetTotalDownload(), server.Context.GetTotalUpload()
+		result.DlSpeed = speedText(down)
+		result.DlBytes, result.UlBytes = server.Context.GetTotalDownload(), uploaded.bytes.Load()
+		if start := uploaded.answer.Load(); start != nil && result.UlBytes > 0 {
+			result.UlSpeed = speedText(perSecond(result.UlBytes, time.Since(start.at)))
+		}
 		result.Latency = int32(server.Latency.Milliseconds())
 	})
+}
+
+// Start with small requests so slow links can complete at least one.
+// Grow the body on faster links to amortise the round trip.
+func verifiedUpload(ctx context.Context, client *http.Client, address string, timeout time.Duration, sent *meter) error {
+	window, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	body := make([]byte, 1<<20)
+	var workers sync.WaitGroup
+	sent.start(0)
+	for range speedConnections {
+		workers.Go(func() {
+			size := 128 << 10
+			for window.Err() == nil {
+				begin := time.Now()
+				reader := bytes.NewReader(body[:size])
+				req, err := http.NewRequestWithContext(window, http.MethodPost, address, reader)
+				if err != nil {
+					return
+				}
+				req.Header.Set("Content-Type", "application/octet-stream")
+				resp, err := client.Do(req)
+				if err != nil {
+					return
+				}
+				_, err = io.Copy(io.Discard, resp.Body)
+				resp.Body.Close()
+				if err != nil || resp.StatusCode < 200 || resp.StatusCode >= 300 {
+					return
+				}
+				sent.bytes.Add(int64(size))
+				if time.Since(begin) < 400*time.Millisecond && size < len(body) {
+					size *= 2
+				}
+			}
+		})
+	}
+	workers.Wait()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if sent.bytes.Load() == 0 {
+		return errors.New("no completed uploads")
+	}
+	return nil
 }
 
 func limited(ctx context.Context, timeout time.Duration, run func(context.Context) error) error {

@@ -39,9 +39,8 @@ func (c *core) Test(_ context.Context, in *gen.TestReq) (*gen.TestResp, error) {
 	ctx := testContext(live)
 	outage, stopWatching := probe.WatchOutage(netmon.Monitor())
 	defer stopWatching()
-	// The first request can measure the handshakes as well: a box made for the test has no connections yet, and most protocols open one for
-	// each request in the running box too. Asked twice, both give figures that can be compared.
-	const warmUp = true
+	// One answer proves the live connection works. Only compare warm requests for the server list.
+	warmUp := !live
 	test := func(tags []string) []*probe.URLTestResult {
 		return probe.BatchURLTest(ctx, env.Box, tags, in.GetUrl(), int(in.GetMaxConcurrency()), warmUp, milliseconds(in.GetTestTimeoutMs()))
 	}

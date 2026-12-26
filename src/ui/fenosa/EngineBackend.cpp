@@ -573,7 +573,7 @@ namespace Fenosa {
             m_probeTries = 0;
             m_setupWaits = 0;
             m_error.clear();
-            forgetResults(m_onId);
+            // A live probe updates the connection header only. Keep the list in its measured order.
             // The mixed port and the first handshake settle a moment after the start returns.
             QTimer::singleShot(250, this, [this, token = ++m_probe] {
                 if (token == m_probe) probe();
@@ -589,18 +589,6 @@ namespace Fenosa {
         }
         emit statusChanged();
         if (m_wanted >= 0) QTimer::singleShot(0, this, [this] { pump(); });
-    }
-
-    // What was measured before this connection says nothing about it. The probe brings a new latency in a moment, the speed waits for a test.
-    void EngineBackend::forgetResults(int id) {
-        const auto profile = profiles().GetProfile(id);
-        if (profile == nullptr) return;
-        profile->SetLatency(0);
-        profile->dl_speed.clear();
-        profile->ul_speed.clear();
-        using Column = Configs::ProfileColumn;
-        profiles().SaveColumns({profile}, Configs::ProfileColumns(Column::Latency) | Column::Speed);
-        emit serversChanged({id});
     }
 
     // One small request through the running server: only its answer proves that the connection works.
@@ -637,6 +625,7 @@ namespace Fenosa {
                     options.useProxy = true;
                     options.strictTls = true;
                     options.maxBytes = 1024 * 1024;
+                    options.deadlineMs = 5000;
                     const auto response = Http::Get(url, options);
                     if (!response.error.isEmpty() || response.status < 200 || response.status >= 400) ms = 0;
                 }
@@ -648,16 +637,11 @@ namespace Fenosa {
                     m_proof = Proof::Answered;
                     m_latency = ms;
                     m_probeTries = 0;
-                    if (const auto profile = profiles().GetProfile(m_onId)) {
-                        profile->SetLatency(ms);
-                        profiles().SaveColumns({profile}, Configs::ProfileColumn::Latency);
-                        emit serversChanged({m_onId});
-                    }
                     if (proxy) next = 90000;
                 } else {
                     // Ignore a single transient failure. Never claim a successful initial connection.
                     if (++m_probeTries >= 2) m_proof = Proof::Silent;
-                    next = m_probeTries == 1 ? 3000 : m_probeTries == 2 ? 8000 : 30000;
+                    next = m_probeTries == 1 ? 750 : m_probeTries == 2 ? 3000 : 30000;
                 }
                 if (next) QTimer::singleShot(next, this, [this, token] {
                     if (token == m_probe && m_wasOn) probe();

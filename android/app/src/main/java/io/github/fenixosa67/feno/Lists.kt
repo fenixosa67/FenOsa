@@ -80,17 +80,23 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
     private val others = if (isDirect) Store.proxy else Store.direct
     private var isSites = false
     private val kind = Segments(kit, listOf(Glyph.Apps to "Приложения", Glyph.Globe to "Сайты"), 0) { showKind(it == 1) }
-    private val scope = Segments(kit, listOf(null to "Все", null to "Только выбранные"), 0) { setScope(it == 1) }.apply {
-        // Leave the longer option enough room even on narrow screens.
-        (getChildAt(0).layoutParams as LinearLayout.LayoutParams).weight = 0.5f
-    }
+    private val scope = Segments(kit, listOf(null to "Все", null to "Выбранные"), 0) { setScope(it == 1) }
     private val hint = kit.text("", 14, c.muted)
     private val rules = kit.button("Правила провайдера", glyph = Glyph.Shield) { ProviderSheet(activity).show() }
     private val add = kit.button("", main = true, glyph = Glyph.Plus) { if (isSites) addSites() else addApps() }
     private val count = kit.text("", 14, c.muted)
     private val disableAll = kit.button("Выключить все") {
-        entries.forEach { it.on = false }
+        val enable = entries.none { it.on }
+        entries.forEach { it.on = enable }
         changed()
+    }
+    private val deleteAll = kit.iconButton(Glyph.Trash, "Удалить все", c.bad) {
+        val target = entries
+        val title = if (isSites) "Удалить все сайты?" else "Удалить все приложения?"
+        Sheet.ask(activity, title, "Будут удалены все записи этой вкладки.", "Удалить") {
+            target.clear()
+            changed()
+        }
     }
     private val empty = kit.column()
     private val adapter = Entries()
@@ -104,9 +110,9 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
         if (isDirect) card.addView(hint.at(top = 9))
         card.addView(rules.at(top = 11))
         val header = kit.column(
-            kit.row(kind.at(0, WRAP, 1f), if (isDirect) kit.text("") else scope.at(0, WRAP)).at(top = 4),
+            kind.at(top = 10), scope.at(top = 8).apply { if (isDirect) visibility = View.GONE },
             card.at(top = 8), add.at(top = 10),
-            kit.row(kit.text("Список", 18, bold = true), count.at(0, WRAP, 1f, start = 8), disableAll.at(WRAP, WRAP, start = 4)).at(top = 18, start = 4, bottom = 6), empty,
+            kit.row(kit.text("Список", 18, bold = true), count.at(0, WRAP, 1f, start = 8), disableAll.at(WRAP, WRAP, start = 4), deleteAll).at(top = 18, start = 4, bottom = 6), empty,
         )
         header.setPadding(kit.dp(16), 0, kit.dp(16), 0)
         val list = ListView(activity).apply {
@@ -119,7 +125,6 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
             itemsCanFocus = true
         }
         (view as LinearLayout).apply {
-            addView(kit.text(if (isDirect) "Без VPN" else "Через VPN", 24, bold = true).at(top = 14, start = 20, end = 20, bottom = 10))
             addView(list, LinearLayout.LayoutParams(MATCH, 0, 1f))
         }
     }
@@ -150,8 +155,8 @@ class ListsPage(activity: MainActivity, private val isDirect: Boolean) : Page(ac
         add.text = if (isSites) "Добавить сайты" else "Выбрать приложения"
         val on = entries.count { it.on }
         disableAll.visibility = if (entries.isEmpty()) View.GONE else View.VISIBLE
-        disableAll.isEnabled = on > 0
-        disableAll.alpha = if (disableAll.isEnabled) 1f else 0.5f
+        deleteAll.visibility = disableAll.visibility
+        disableAll.text = if (on > 0) "Выключить все" else "Включить все"
         count.text = if (entries.isEmpty()) "" else "включено $on из ${entries.size}"
         empty.removeAllViews()
         if (entries.isEmpty()) {

@@ -14,7 +14,7 @@ import (
 
 const (
 	serverSearchTimeout = 8 * time.Second
-	sampleInterval      = 50 * time.Millisecond
+	sampleInterval      = 100 * time.Millisecond
 	speedConnections    = 8
 )
 
@@ -57,6 +57,9 @@ func (s *speedometer) show(result *SpeedTestResult) {
 func (s *speedometer) turn(on bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if on {
+		s.shown = SpeedTestResult{}
+	}
 	s.running = on
 }
 

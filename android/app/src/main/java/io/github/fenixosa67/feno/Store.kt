@@ -107,14 +107,14 @@ object Store {
     var onlySelected = false
 
     var theme = "system"
-    var sort = "none"
-    var blockAds = false
+    var sort = "ms"
+    var blockAds = true
     var ipv6 = false
     var lan = true
     var dns = ""
     var performance = Performance()
     var onBoot = false
-    var onOpen = false
+    var onOpen = true
     var autoUpdate = true
     var wanted = false // the user has connected and not disconnected
     var wantedBoot = 0L // when the phone had started, as of that moment
@@ -194,14 +194,14 @@ object Store {
         }
         onlySelected = state.optBoolean("onlySelected", false)
         theme = state.optString("theme", "system")
-        sort = state.optString("sort", "none")
-        blockAds = state.optBoolean("blockAds")
+        sort = state.optString("sort", "ms")
+        blockAds = state.optBoolean("blockAds", true)
         ipv6 = state.optBoolean("ipv6")
         lan = state.optBoolean("lan", true)
         dns = state.optString("dns")
         performance = Performance.of(state.optJSONObject("performance"))
         onBoot = state.optBoolean("onBoot")
-        onOpen = state.optBoolean("onOpen")
+        onOpen = state.optBoolean("onOpen", true)
         autoUpdate = state.optBoolean("autoUpdate", true)
         wanted = state.optBoolean("wanted")
         wantedBoot = state.optLong("wantedBoot")

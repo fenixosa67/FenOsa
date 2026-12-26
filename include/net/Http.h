@@ -35,6 +35,7 @@ namespace Http {
         bool strictTls = false;            // check the certificate even when the settings do not
         bool sameOriginOnly = false;       // do not carry the headers to another host, port or scheme
         bool subscriptionDownload = false; // may go out directly while no profile runs, whatever the system proxy mode says
+        int deadlineMs = 0; // total time, including slow responses
     };
 
     // How a request leaves this computer. Tun Mode captures it without a proxy, which looks like a direct one here.

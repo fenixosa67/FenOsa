@@ -4,6 +4,7 @@ package mobile
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -415,6 +416,29 @@ func TestLatencyAsksQuietly(t *testing.T) {
 	}
 	if ms := measure(choosing("proxy-dead"), socksServer(vpn.port), socksServer(1)); len(ms) != 3 || ms[0] < 1 || ms[1] < 1 || ms[2] != 0 {
 		t.Errorf("the best server is not the first: %v", ms)
+	}
+}
+
+func TestSpeedCurrentLifetime(t *testing.T) {
+	e := NewEngine(nil)
+	if e.CurrentSpeedTest() != nil {
+		t.Fatal("no active exit")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	e.running = &running{ctx: ctx}
+	first := e.CurrentSpeedTest()
+	if first == nil || first.current != e.running {
+		t.Fatal("active exit not reused")
+	}
+	first.Cancel()
+	if ctx.Err() != nil {
+		t.Fatal("test stopped the VPN")
+	}
+	second := e.CurrentSpeedTest()
+	cancel()
+	if second.ctx.Err() == nil || e.CurrentSpeedTest() != nil {
+		t.Fatal("test outlived its VPN connection")
 	}
 }
 

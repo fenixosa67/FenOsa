@@ -24,15 +24,30 @@ type TestListener interface {
 	Speed(index int32, down, up float64)
 }
 
-// ServerTest measures servers without a tunnel. It works beside a running connection.
+// ServerTest measures servers independently, or uses the active exit for a single speed test.
 type ServerTest struct {
-	ctx    context.Context
-	cancel context.CancelFunc
+	ctx     context.Context
+	cancel  context.CancelFunc
+	current *running
 }
 
 func NewServerTest() *ServerTest {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &ServerTest{ctx, cancel}
+	return &ServerTest{ctx: ctx, cancel: cancel}
+}
+
+// CurrentSpeedTest snapshots the active exit without blocking the UI during a switch.
+// Disconnecting cancels this test, but cancelling the test never stops the VPN.
+func (e *Engine) CurrentSpeedTest() *ServerTest {
+	if !e.mu.TryLock() {
+		return nil
+	}
+	defer e.mu.Unlock()
+	if e.running == nil || e.running.ctx.Err() != nil {
+		return nil
+	}
+	ctx, cancel := context.WithCancel(e.running.ctx)
+	return &ServerTest{ctx: ctx, cancel: cancel, current: e.running}
 }
 
 // Cancel makes the test return soon.
@@ -149,6 +164,9 @@ func (t *ServerTest) Speed(platform Platform, servers string, timeoutMs int32, m
 	if err := json.Unmarshal([]byte(servers), &all); err != nil {
 		return err
 	}
+	if t.current != nil && len(all) != 1 {
+		return errors.New("expected one active server")
+	}
 	for i, server := range all {
 		if t.ctx.Err() != nil {
 			break
@@ -162,16 +180,29 @@ func (t *ServerTest) Speed(platform Platform, servers string, timeoutMs int32, m
 }
 
 func (t *ServerTest) speedOf(platform Platform, server *Server, timeout time.Duration, mozilla bool) (down, up float64) {
-	bench := newBench(platform, []*Server{server}, mozilla, false)
-	defer bench.close()
-	if !bench.usable[0] {
-		return 0, 0
+	box, tag := t.current, proxyTag
+	if box == nil {
+		bench := newBench(platform, []*Server{server}, mozilla, false)
+		defer bench.close()
+		if !bench.usable[0] {
+			return 0, 0
+		}
+		box, tag = bench.box, "0"
 	}
-	results := probe.BatchSpeedTest(t.ctx, bench.box, []string{"0"}, true, true, false, "", timeout)
+	results := probe.BatchSpeedTest(t.ctx, box, []string{tag}, true, true, false, "", timeout)
 	if len(results) == 0 {
 		return 0, 0
 	}
 	return megabits(results[0].DlSpeed), megabits(results[0].UlSpeed)
+}
+
+// SpeedSample returns the ongoing transfer in Mbps. Android runs one batch at a time.
+func (t *ServerTest) SpeedSample() string {
+	sample, running := probe.SpTQuerier.Result()
+	if !running || t.ctx.Err() != nil {
+		return ""
+	}
+	return fmt.Sprintf("[%f,%f]", megabits(sample.DlSpeed), megabits(sample.UlSpeed))
 }
 
 // megabits reads what the test writes, for instance "12.34Mbps".

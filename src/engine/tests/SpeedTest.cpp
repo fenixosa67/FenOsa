@@ -20,7 +20,7 @@
 
 namespace Engine::Measuring {
     namespace {
-        constexpr int speedLookMs = 100;
+        constexpr int speedLookMs = 250;
 
         class SpeedRun {
         public:
@@ -124,7 +124,7 @@ namespace Engine::Measuring {
             if (address == "http://cachefly.cachefly.net/5mb.test") address = "https://cachefly.cachefly.net/5mb.test";
             measure();
 
-            // The page of an HTTP error counts as a download too, a very small one.
+            // A tiny response is not enough for a useful fallback measurement.
             constexpr qint64 enoughBytes = 65536;
             for (auto &result : results) {
                 if (result.cancelled.value() || !result.error.value().empty() || result.dl_bytes.value() >= enoughBytes) continue;
@@ -154,7 +154,9 @@ namespace Engine::Measuring {
 
             if (!error.isEmpty()) {
                 errors.report(EngineText::tr("[%1] speed test error: %2"), *profile, error);
-                down = up = QStringLiteral("N/A");
+                // An upload can fail after a valid download, or vice versa.
+                if (request.simple_download.value() || result.dl_bytes.value() == 0 || down.isEmpty()) down = QStringLiteral("N/A");
+                if (result.ul_bytes.value() == 0 || up.isEmpty()) up = QStringLiteral("N/A");
             }
             updates.append({profile, [down, up](Configs::Profile &p) {
                 p.dl_speed = down;

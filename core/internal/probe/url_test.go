@@ -23,6 +23,12 @@ func TestURLTest(t *testing.T) {
 			if n > 1 {
 				time.Sleep(time.Second)
 			}
+		case "/headers":
+			w.(http.Flusher).Flush()
+			select {
+			case <-r.Context().Done():
+			case <-time.After(time.Second):
+			}
 		case "/dead":
 			time.Sleep(time.Second)
 		case "/moved":
@@ -42,6 +48,7 @@ func TestURLTest(t *testing.T) {
 		{path: "/once", twice: true, requests: 2},
 		{path: "/dead", twice: true, error: "context deadline exceeded", requests: 1},
 		{path: "/moved", requests: 1},
+		{path: "/headers", requests: 1},
 	}
 	for _, test := range tests {
 		requests.Store(0)
@@ -55,6 +62,9 @@ func TestURLTest(t *testing.T) {
 		}
 		if requests.Load() != test.requests || result.Finished.Before(result.Started) {
 			t.Errorf("%s: %d requests", test.path, requests.Load())
+		}
+		if test.path == "/headers" && result.Finished.Sub(result.Started) > 200*time.Millisecond {
+			t.Errorf("connection check waited for the body: %v", result.Finished.Sub(result.Started))
 		}
 		if test.notLonger > 0 && result.Duration > test.notLonger {
 			t.Errorf("%s: %v", test.path, result.Duration)

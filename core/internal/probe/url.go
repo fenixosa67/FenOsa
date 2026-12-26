@@ -67,19 +67,19 @@ func (t urlTest) measure(ctx context.Context, exit *exit) (time.Duration, error)
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 	first, later := exit.timeouts(t.twice, t.timeout)
-	took, err := timeRequest(ctx, client, t.url, first)
+	took, err := timeRequest(ctx, client, t.url, first, t.twice)
 	if err != nil {
 		return 0, err
 	}
 	if t.twice {
-		if again, err := timeRequest(ctx, client, t.url, later); err == nil {
+		if again, err := timeRequest(ctx, client, t.url, later, false); err == nil {
 			took = min(took, again)
 		}
 	}
 	return took, nil
 }
 
-func timeRequest(ctx context.Context, client *http.Client, url string, timeout time.Duration) (time.Duration, error) {
+func timeRequest(ctx context.Context, client *http.Client, url string, timeout time.Duration, reuse bool) (time.Duration, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	begin := time.Now()
@@ -93,6 +93,8 @@ func timeRequest(ctx context.Context, client *http.Client, url string, timeout t
 	}
 	defer response.Body.Close()
 	took := time.Since(begin)
-	_, _ = io.CopyN(io.Discard, response.Body, drainLimit)
+	if reuse {
+		_, _ = io.CopyN(io.Discard, response.Body, drainLimit)
+	}
 	return took, nil
 }

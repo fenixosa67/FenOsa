@@ -153,7 +153,7 @@ namespace Http {
             tooLong = options.maxBytes > 0 && response.data.size() > options.maxBytes;
             if (tooLong) get.reply->abort();
         };
-        auto &reply = get.run(take, options.subscriptionDownload ? 20000 : 0);
+        auto &reply = get.run(take, options.subscriptionDownload ? 20000 : options.deadlineMs);
         if (reply.isOpen()) take();
 
         response.headers = reply.rawHeaderPairs();

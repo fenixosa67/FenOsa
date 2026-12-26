@@ -539,7 +539,7 @@ class Checks:
         p.open()
         self.page("Через VPN")
         p.wait(re.compile("^Весь трафик идёт через VPN"))
-        p.tap("Только выбранные")
+        p.tap("Выбранные")
         p.wait(re.compile("^Пока ничего не выбрано"))  # still routes both probes via VPN
         self.page("Подключение")
         self.pick("Простой сервер")
@@ -928,6 +928,7 @@ class Checks:
         item = p.wait(lambda n: n["text"] == "Проверить скорость")  # the button above the list has the same name, but no text
         p.shot("server-menu")
         p.tap(item)
+        p.wait(re.compile("^Замер "), 60, gone=True)
         p.wait(re.compile("Мбит/с"), 60)
         p.shot("speed")
 

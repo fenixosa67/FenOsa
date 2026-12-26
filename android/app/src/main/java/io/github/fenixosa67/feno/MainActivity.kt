@@ -39,7 +39,7 @@ class MainActivity : Activity() {
     private val pages = arrayOfNulls<Page>(4)
     private var place = 0
     private var isVisible = false
-    private val refresh = { pages[place]?.refresh() ?: Unit }
+    private val refresh: () -> Unit = { if (isVisible) pages[place]?.refresh() }
     private var opened: ((Uri) -> Unit)? = null
 
     override fun onCreate(state: Bundle?) {

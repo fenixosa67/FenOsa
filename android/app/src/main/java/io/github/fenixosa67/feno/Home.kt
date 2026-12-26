@@ -50,7 +50,8 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private val name = kit.text("", 21, bold = true, lines = 2)
     private val serverLine = kit.row(flag.at(kit.dp(30), kit.dp(21), end = 8), name.at(WRAP, WRAP))
     private val about = kit.text("", 14, c.muted)
-    private val flow = kit.text("", 14, bold = true, lines = 1)
+    private val incoming = kit.text("", 15, c.accentText, bold = true, lines = 1).apply { gravity = Gravity.CENTER }
+    private val outgoing = kit.text("", 15, bold = true, lines = 1).apply { gravity = Gravity.CENTER }
     private val trafficLine = object : View(activity) {
         private val history = FloatArray(40)
         private val path = android.graphics.Path()
@@ -78,11 +79,12 @@ class HomePage(activity: MainActivity) : Page(activity) {
             canvas.drawPath(path, ink)
         }
     }
-    private val trafficRow = kit.row(flow.at(0, WRAP, 1f), trafficLine.at(kit.dp(86), kit.dp(24), start = 8)).apply { visibility = View.GONE }
+    private val trafficRow = kit.row(incoming.at(0, WRAP, 1f), trafficLine.at(kit.dp(64), kit.dp(24)), outgoing.at(0, WRAP, 1f)).apply { visibility = View.GONE }
     private val power = PowerButton(kit)
     private val fastest = kit.button("Самый быстрый", glyph = Glyph.Bolt) { connectFastest() }
     private val serverDivider = View(activity).apply { setBackgroundColor(c.stroke) }
-    private val progress = kit.text("", 13, c.muted).apply { gravity = Gravity.CENTER }
+    private val progress = kit.text("", 13, c.muted, lines = 1).apply { gravity = Gravity.CENTER }
+    private val sample = kit.text("", 16, c.accentText, bold = true).apply { gravity = Gravity.CENTER }
     private val reload = kit.iconButton(Glyph.Refresh, "Обновить подписку", framed = true) { update() }
     private val pulse = kit.iconButton(Glyph.Signal, "Проверить задержку", framed = true) { measure(Measure.Kind.Latency) }
     private val gauge = kit.iconButton(Glyph.Gauge, "Проверить скорость", framed = true) { measure(Measure.Kind.Speed) }
@@ -160,15 +162,15 @@ class HomePage(activity: MainActivity) : Page(activity) {
             state.at(WRAP, WRAP, top = 4),
             serverLine.at(WRAP, WRAP, top = 6),
             about.at(WRAP, WRAP, top = 2),
-            trafficRow.at(top = 8, start = 8, end = 8),
             halo.at(height = kit.dp(188)),
+            trafficRow.at(bottom = 6),
             fastest.at(WRAP, WRAP, top = 4),
         ).apply { gravity = Gravity.CENTER_HORIZONTAL }
         val sort = kit.iconButton(Glyph.Sort, "Сортировка серверов", framed = true) { chooseSort() }
         for ((place, button) in listOf(reload, pulse, gauge, sort).withIndex()) tools.addView(button.at(0, kit.dp(44), 1f, start = if (place == 0) 0 else 6))
         val header = kit.column(
             note.at(top = 2, start = 4, end = 4, bottom = 4), card.at(top = 6), tools.at(top = 16),
-            progress.at(top = 6), serverDivider.at(height = kit.dp(1), top = 12, bottom = 4), empty,
+            progress.at(top = 6), sample.at(top = 2), serverDivider.at(height = kit.dp(1), top = 12, bottom = 4), empty,
         )
         header.setPadding(kit.dp(16), 0, kit.dp(16), 0)
         list.apply {
@@ -262,13 +264,15 @@ class HomePage(activity: MainActivity) : Page(activity) {
     private val clock = object : Runnable {
         override fun run() {
             tick()
+            if (Measure.kind == Measure.Kind.Speed) showSample()
             if (Link.isUp) Core.background({ JSONObject(Core.engine.traffic()) }) { result ->
                 val traffic = result.getOrNull() ?: return@background
                 val up = traffic.optLong("up")
                 val down = traffic.optLong("down")
                 val now = SystemClock.elapsedRealtime()
                 if (Link.isUp && lastTime > 0 && up >= lastUp && down >= lastDown && now > lastTime) {
-                    flow.text = "↓ ${sized((down - lastDown) * 1000 / (now - lastTime))}/с    ↑ ${sized((up - lastUp) * 1000 / (now - lastTime))}/с"
+                    incoming.text = "↓ ${sized((down - lastDown) * 1000 / (now - lastTime))}/с"
+                    outgoing.text = "↑ ${sized((up - lastUp) * 1000 / (now - lastTime))}/с"
                     trafficLine.sample(((down - lastDown) + (up - lastUp)) * 1000 / (now - lastTime))
                     trafficRow.visibility = View.VISIBLE
                 }
@@ -319,7 +323,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
         if (kind == Measure.Kind.Latency || servers.size <= 3) return Measure.run(kind, servers)
         val chosen = Store.selectedServer()
         Sheet(activity, "Проверить скорость").apply {
-            say("Каждый сервер проверяется около 15 секунд и расходует трафик, до сотни мегабайт на быстром сервере.")
+            say("Каждый сервер проверяется около 15 секунд и расходует трафик, на быстром соединении возможен расход в несколько сотен мегабайт.")
             if (chosen != null) choice(Glyph.Check, "Только выбранный", chosen.name) { Measure.run(kind, listOf(chosen)) }
             choice(Glyph.Gauge, "Все серверы в списке", counted(servers.size, "сервер", "сервера", "серверов")) { Measure.run(kind, servers) }
             show()
@@ -407,6 +411,23 @@ class HomePage(activity: MainActivity) : Page(activity) {
 
     // ---- servers
 
+    private fun rate(value: Double): String = when {
+        value <= 0 -> "—"
+        value < 0.1 -> "<0,1"
+        else -> String.format(russian, if (value >= 10) "%.0f" else "%.1f", value)
+    }
+
+    private fun rates(speed: Speed) = "↓ ${rate(speed.down)}     ↑ ${rate(speed.up)}  Мбит/с"
+
+    private fun showSample() {
+        val current = Measure.currentSpeedServer
+        progress.visibility = if (current == null) View.GONE else View.VISIBLE
+        sample.visibility = progress.visibility
+        if (current == null) return
+        progress.text = "Замер ${Measure.done + 1} из ${Measure.all} · ${current.name}"
+        sample.text = Measure.speedSample()?.let(::rates) ?: "Подготовка…"
+    }
+
     private fun refreshServers(item: Subscription?) {
         val all = item?.servers.orEmpty()
         val sorted = when (Store.sort) {
@@ -418,8 +439,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
         shown = sorted.sortedByDescending { item != null && it.key in item.favourites }
         tools.visibility = if (item == null) View.GONE else View.VISIBLE
         serverDivider.visibility = tools.visibility
-        progress.text = if (Measure.kind == Measure.Kind.Speed) "Скорость: ${Measure.done} из ${Measure.all}" else ""
-        progress.visibility = if (progress.text.isEmpty()) View.GONE else View.VISIBLE
+        showSample()
         val isLoading = item != null && Refresh.isBusy(item)
         reload.alpha = if (isLoading) 0.4f else 1f
         pulse.setImageDrawable(kit.icon(if (Measure.kind == Measure.Kind.Latency) Glyph.Close else Glyph.Signal))
@@ -492,7 +512,9 @@ class HomePage(activity: MainActivity) : Page(activity) {
         private val picture = ImageView(activity)
         private val label = kit.text("", 15, bold = true, lines = 1)
         private val tags = kit.text("", 12f, c.muted, bold = true, lines = 1)
-        private val detail = kit.text("", 12.5f, c.muted, lines = 2)
+        private val detail = kit.text("", 12.5f, c.muted, lines = 1)
+        private val result = kit.text("", 14, c.accentText, bold = true).apply { gravity = Gravity.END }
+        private val summary = kit.row(detail.at(0, WRAP, 1f), result.at(WRAP, WRAP))
         private val answer = kit.text("", 14, bold = true, lines = 1)
         private val bars = Bars()
         private val heart = kit.iconButton(Glyph.Heart, "В избранное") {}
@@ -504,11 +526,15 @@ class HomePage(activity: MainActivity) : Page(activity) {
             body.minimumHeight = kit.dp(56)
             body.isFocusable = true
             body.addView(picture, LayoutParams(kit.dp(32), kit.dp(23)))
-            body.addView(kit.column(label, tags, detail), LayoutParams(0, WRAP, 1f).apply { setMargins(kit.dp(12), 0, kit.dp(8), 0) })
+            body.addView(kit.column(label, tags), LayoutParams(0, WRAP, 1f).apply { setMargins(kit.dp(12), 0, kit.dp(8), 0) })
             body.addView(answer)
             body.addView(bars, LayoutParams(kit.dp(20), kit.dp(16)).apply { marginStart = kit.dp(6) })
             body.addView(heart)
+            orientation = VERTICAL
             addView(body, LayoutParams(MATCH, WRAP))
+            addView(summary.at(start = 16, end = 16, bottom = 8))
+            summary.setOnClickListener { body.performClick() }
+            summary.setOnLongClickListener { body.performLongClick() }
         }
 
         fun show(server: Server) {
@@ -520,7 +546,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
             label.ellipsize = TextUtils.TruncateAt.MIDDLE
             tags.text = Tag.line(server.tags, c)
             tags.visibility = if (server.tags.isEmpty()) View.GONE else View.VISIBLE
-            val speed = Store.speeds[server.key]?.takeIf { it.down > 0 || it.up > 0 }
+            val speed = Store.speeds[server.key]
             val status = when {
                 isLinked && Link.phase == Phase.On -> "Подключён"
                 isLinked && Link.phase == Phase.Silent -> "Нет ответа"
@@ -529,12 +555,18 @@ class HomePage(activity: MainActivity) : Page(activity) {
                 isSelected -> "Выбран"
                 else -> ""
             }
-            val rate = speed?.let { "↓ ${rounded(it.down)}  ↑ ${rounded(it.up)} Мбит/с" }.orEmpty()
-            detail.text = listOf(status, rate).filter { it.isNotEmpty() }.joinToString("\n") // side by side they do not fit on most phones
-            detail.visibility = if (detail.text.isEmpty()) View.GONE else View.VISIBLE
+            detail.text = status
+            result.text = when {
+                Measure.currentSpeedServer?.key == server.key -> "Идёт замер…"
+                speed == null -> ""
+                speed.down <= 0 && speed.up <= 0 -> "Не удалось измерить скорость"
+                else -> rates(speed)
+            }
+            result.visibility = if (result.text.isEmpty()) View.GONE else View.VISIBLE
+            summary.visibility = if (status.isEmpty() && result.text.isEmpty()) View.GONE else View.VISIBLE
             detail.setTextColor(if (status.isEmpty()) c.muted else if (isLinked && Link.phase == Phase.Silent) c.fair else c.accentText)
-            val ms = Store.ms[server.key]
-            val isWaiting = Measure.isWaiting(server)
+            val ms = Store.ms[server.key] ?: Link.ms.takeIf { isLinked && it > 0 }
+            val isWaiting = Measure.kind == Measure.Kind.Latency && Measure.isWaiting(server)
             answer.text = when {
                 isWaiting -> "…"
                 ms == null -> ""
@@ -549,13 +581,12 @@ class HomePage(activity: MainActivity) : Page(activity) {
             heart.setImageDrawable(kit.icon(if (isLiked) Glyph.HeartFull else Glyph.Heart, if (isLiked) c.heart else c.faint))
             heart.contentDescription = if (isLiked) "Убрать из избранного" else "В избранное"
             heart.setOnClickListener { like(server) }
-            body.background = kit.pressable(if (isSelected || isLinked) c.accentSoft else Color.TRANSPARENT, 14)
+            background = if (isSelected || isLinked) kit.shape(c.accentSoft, 14) else null
+            body.background = kit.pressable(Color.TRANSPARENT, 14)
             body.contentDescription = listOf(server.name, status, answer.text).filter { it.isNotEmpty() }.joinToString(", ")
             body.setOnClickListener { pick(server) }
             body.setOnLongClickListener { serverMenu(server); true }
         }
-
-        private fun rounded(value: Double) = if (value >= 10) "%.0f".format(value) else String.format(russian, "%.1f", value)
     }
 
     private fun inkOf(ms: Int) = if (ms < 150) c.good else if (ms < 350) c.fair else c.slow

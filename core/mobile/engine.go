@@ -374,7 +374,7 @@ func (e *Engine) Ping(address string, timeoutMs int32) (int32, error) {
 	if now == nil {
 		return 0, errors.New("нет подключения")
 	}
-	results := probe.BatchURLTest(probe.LiveInstance(now.ctx), now, []string{proxyTag}, address, 1, true, time.Duration(timeoutMs)*time.Millisecond)
+	results := probe.BatchURLTest(probe.LiveInstance(now.ctx), now, []string{proxyTag}, address, 1, false, time.Duration(timeoutMs)*time.Millisecond)
 	ms, err := milliseconds(results[0])
 	if err != nil {
 		e.note("warn no answer through the server: " + err.Error())
