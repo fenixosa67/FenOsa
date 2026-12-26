@@ -1,4 +1,5 @@
 // FenOsa · 2026-12-21 · GPL-3.0
+#include <QScrollArea>
 #include "include/ui/fenosa/Routes.h"
 #include "include/ui/fenosa/RoutePrograms.h"
 #include "include/database/TrafficStatsRepo.h"
@@ -251,23 +252,6 @@ namespace FenosaRouting {
         }
 
         mutable QHash<QString, QPixmap> m_icons;
-    };
-
-    class RouteEmblem final : public QWidget {
-        const bool direct;
-    public:
-        explicit RouteEmblem(bool bypass) : direct(bypass) { setFixedSize(76, 64); }
-        void paintEvent(QPaintEvent *) override {
-            using namespace Fenosa;
-            QPainter p(this);
-            p.setRenderHint(QPainter::Antialiasing);
-            drawContours(p, width(), height());
-            const QRectF disc(width() / 2.0 - 29, 3, 58, 58);
-            p.setPen(Qt::NoPen);
-            p.setBrush(colors().surface);
-            p.drawEllipse(disc);
-            drawGlyph(p, direct ? Glyph::Globe : Glyph::Shield, disc.adjusted(8, 8, -8, -8), colors().accentText, 3);
-        }
     };
 
     class Page final : public QWidget {
@@ -936,22 +920,30 @@ namespace FenosaRouting {
     public:
         Page(bool isApps, bool bypass, QWidget *parent) : QWidget(parent), apps(isApps), direct(bypass) {
             using namespace Fenosa;
-            auto *layout = new QVBoxLayout(this);
-            layout->setContentsMargins(0, 0, 0, 0);
-            layout->setSpacing(12);
+            auto *columns = new QHBoxLayout(this);
+            columns->setContentsMargins(0, 0, 0, 0);
+            columns->setSpacing(16);
+            auto *layout = new QVBoxLayout;
+            layout->setSpacing(10);
+            columns->addLayout(layout, 3);
+
+            auto *scroll = new QScrollArea;
+            scroll->setFrameShape(QFrame::NoFrame);
+            scroll->setWidgetResizable(true);
+            scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+            scroll->setMinimumWidth(288);
+            scroll->setMaximumWidth(312);
+            columns->addWidget(scroll, 1);
+            auto *panel = new QWidget;
+            auto *controls = new QVBoxLayout(panel);
+            controls->setContentsMargins(0, 0, 4, 0);
+            controls->setSpacing(12);
+            scroll->setWidget(panel);
             auto *card = new QFrame;
             card->setObjectName("card");
-            auto *row = new QHBoxLayout(card);
-            row->setContentsMargins(14, 10, 14, 10);
-            row->setSpacing(14);
-            row->addWidget(new RouteEmblem(direct));
-            auto *info = new QVBoxLayout;
-            info->setSpacing(4);
-            info->addWidget(makeLabel(direct ? tr("Исключения") : tr("Режим VPN"), "strong"));
-            hint = label({});
-            info->addWidget(hint);
-            row->addLayout(info, 1);
-            auto *actions = new QVBoxLayout;
+            auto *actions = new QVBoxLayout(card);
+            actions->setContentsMargins(12, 12, 12, 12);
+            actions->setSpacing(10);
             if (!direct) {
                 scope = new Toggle(tr("Только по списку"));
                 scope->setObjectName("changeScope");
@@ -960,35 +952,39 @@ namespace FenosaRouting {
                 mode->addWidget(scope);
                 actions->addLayout(mode);
                 connect(scope, &Toggle::clicked, this, &Page::setScope);
+            } else {
+                actions->addWidget(makeLabel(tr("Исключения"), "strong"));
             }
+            hint = label({});
+            actions->addWidget(hint);
             provider = new QPushButton(tr("Правила провайдера"));
             connect(provider, &QPushButton::clicked, this, &Page::showProvider);
             actions->addWidget(provider);
-            row->addLayout(actions);
-            layout->addWidget(card);
+            controls->addWidget(card);
 
             editor = new QFrame;
             editor->setObjectName("card");
             auto *form = new QVBoxLayout(editor);
-            form->setContentsMargins(18, 16, 18, 16);
+            form->setContentsMargins(12, 12, 12, 12);
             form->setSpacing(10);
             auto *addButton = new QPushButton(tr("Добавить"));
             if (apps) {
                 form->addWidget(makeLabel(tr("Добавить приложение"), "strong"));
-                auto *picker = new QHBoxLayout;
+                auto *picker = new QVBoxLayout;
                 picker->setSpacing(8);
                 auto *installed = new PillButton(Glyph::Apps, tr("Выбрать из установленных"), true);
                 auto *running = new PillButton(Glyph::Folder, tr("Запущенные и файлы"));
+                installed->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+                running->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
                 picker->addWidget(installed);
                 picker->addWidget(running);
-                picker->addStretch();
                 form->addLayout(picker);
                 connect(installed, &QAbstractButton::clicked, this, &Page::pickInstalled);
                 connect(running, &QAbstractButton::clicked, this, &Page::pickRunning);
-                auto *fields = new QHBoxLayout;
+                auto *fields = new QVBoxLayout;
                 fields->setSpacing(8);
                 process = new QLineEdit;
-                process->setPlaceholderText(tr("или впишите имя, например chrome.exe"));
+                process->setPlaceholderText(tr("Имя или путь к программе"));
                 process->setAccessibleName(tr("Имя программы или полный путь"));
                 process->setClearButtonEnabled(true);
                 connect(process, &QLineEdit::returnPressed, this, &Page::addTyped);
@@ -1000,31 +996,33 @@ namespace FenosaRouting {
                 addButton->setObjectName("primary");
                 sites = new QPlainTextEdit;
                 sites->setTabChangesFocus(true);
-                sites->setPlaceholderText(tr("example.com\nМожно вставить сразу много, по одному на строку. Подойдут ссылки и IP-адреса."));
+                sites->setPlaceholderText(tr("example.com\nПо одному адресу на строку. Можно вставить ссылки и IP."));
                 sites->setAccessibleName(tr("Адреса сайтов, по одному на строку"));
                 sites->setFixedHeight(fontMetrics().height() * 3 + 34);
                 form->addWidget(sites);
-                auto *fields = new QHBoxLayout;
                 exact = new QCheckBox(tr("Без поддоменов"));
                 exact->setToolTip(tr("Только сам адрес: example.com без mail.example.com"));
-                fields->addWidget(exact);
-                fields->addStretch();
-                fields->addWidget(addButton);
-                form->addLayout(fields);
+                form->addWidget(exact);
+                form->addWidget(addButton);
+            }
+            for (auto *button : {provider, addButton}) {
+                button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+                button->setFixedHeight(38);
             }
             connect(addButton, &QPushButton::clicked, this, &Page::addTyped);
             applier = new QTimer(this);
             applier->setSingleShot(true);
             connect(applier, &QTimer::timeout, this, &Page::applyNow);
-            layout->addWidget(editor);
+            controls->addWidget(editor);
             message = label({});
             message->hide();
-            layout->addWidget(message);
+            controls->addWidget(message);
+            controls->addStretch();
 
             auto *bar = new QHBoxLayout;
             bar->setSpacing(8);
             bar->addWidget(makeLabel(tr("Список"), "heading"));
-            count = makeLabel({}, "muted");
+            count = label({});
             bar->addWidget(count);
             bar->addStretch();
             disableAll = new QPushButton(tr("Выключить все"));

@@ -5,8 +5,11 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
 import android.os.SystemClock
 import android.text.TextUtils
 import android.view.Gravity
@@ -122,7 +125,6 @@ class HomePage(activity: MainActivity) : Page(activity) {
             private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = resources.displayMetrics.density * 0.75f
-                color = withAlpha(c.accentText, if (c.dark) 0.21f else 0.16f)
             }
             init {
                 setWillNotDraw(false)
@@ -131,13 +133,23 @@ class HomePage(activity: MainActivity) : Page(activity) {
             override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
                 super.onSizeChanged(w, h, oldw, oldh)
                 contour.rewind()
-                val unit = resources.displayMetrics.density
+                if (w == 0 || h == 0) return
+                // Fade the contours into the surface before they reach any edge.
+                val tint = withAlpha(c.accentText, if (c.dark) .24f else .18f)
+                ink.shader = RadialGradient(
+                    w / 2f, h / 2f, w / 2f,
+                    intArrayOf(tint, tint, withAlpha(tint, 0f)),
+                    floatArrayOf(0f, .54f, 1f), Shader.TileMode.CLAMP,
+                ).apply {
+                    setLocalMatrix(Matrix().apply { setScale(1f, h.toFloat() / w, w / 2f, h / 2f) })
+                }
                 for (i in -15..15) {
-                    val y = h / 2f + i * unit * 8
-                    val wave = unit * kotlin.math.sin(i * 0.28).toFloat() * 32
-                    contour.moveTo(0f, y)
-                    contour.cubicTo(w * .19f, y + wave, w * .23f, y - wave, w * .5f, y)
-                    contour.cubicTo(w * .71f, y + wave, w * .83f, y - wave, w.toFloat(), y)
+                    val y = h * (.5f + i / 24f)
+                    val swell = h * .12f * kotlin.math.sin(i * .21 + .6).toFloat()
+                    val drift = h * .09f * kotlin.math.cos(i * .26).toFloat()
+                    contour.moveTo(0f, y + drift)
+                    contour.cubicTo(w * .22f, y - swell, w * .26f, y + swell, w * .5f, y)
+                    contour.cubicTo(w * .74f, y - swell, w * .78f, y + drift, w.toFloat(), y - drift)
                 }
             }
             override fun onDraw(canvas: Canvas) {
@@ -149,7 +161,7 @@ class HomePage(activity: MainActivity) : Page(activity) {
             serverLine.at(WRAP, WRAP, top = 6),
             about.at(WRAP, WRAP, top = 2),
             trafficRow.at(top = 8, start = 8, end = 8),
-            halo.at(height = kit.dp(156)),
+            halo.at(height = kit.dp(188)),
             fastest.at(WRAP, WRAP, top = 4),
         ).apply { gravity = Gravity.CENTER_HORIZONTAL }
         val sort = kit.iconButton(Glyph.Sort, "Сортировка серверов", framed = true) { chooseSort() }
