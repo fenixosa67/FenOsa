@@ -37,8 +37,25 @@ jobs:
           adb shell wm size 1080x2260
           adb shell wm density 400
           sleep 8
+          python3 - <<'PY' &
+          import socketserver,time
+          class TestServer(socketserver.StreamRequestHandler):
+              def handle(self):
+                  r,w=self.rfile,self.wfile
+                  ver,n=r.read(2)
+                  r.read(n)
+                  w.write(bytes([5,0]))
+                  _,_,_,typ=r.read(4)
+                  r.read({1:4,4:16}[typ] if typ!=3 else r.read(1)[0])
+                  r.read(2)
+                  time.sleep(.021)
+                  w.write(bytes([5,0,0,1,127,0,0,1,0,80]))
+                  if r.read(1) in (b"G",b"H"):
+                      w.write(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+          socketserver.ThreadingTCPServer(("127.0.0.1",1080),TestServer).serve_forever()
+          PY
           pkg=io.github.fenixosa67.feno
-          adb shell am start -n "$pkg/.MainActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'socks://192.0.2.1:1080#Frankfurt'
+          adb shell am start -n "$pkg/.MainActivity" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'socks://10.0.2.2:1080#Frankfurt'
           sleep 8
           adb shell am force-stop com.google.android.apps.nexuslauncher || true
           sleep 4
@@ -53,7 +70,7 @@ jobs:
                   break
           PY
           sleep 4
-          adb shell input keyevent 4
+          adb shell input tap 200 1220
           sleep 3
           sleep 2
           for mode in no yes; do
